@@ -2,7 +2,7 @@
 
 
 import Link from 'next/link';
-;
+import { BRAND } from "@shared/brand";
 import { ArrowRight, Brain, Heart, Activity, Apple, Zap, Scale } from "lucide-react";
 import SiteNav from "@/components/SiteNav";
 import SiteFooter from "@/components/SiteFooter";
@@ -149,6 +149,112 @@ export default function HolisticHealth() {
                   alt="Healthy fresh food bowls" 
                   className="relative z-10 rounded-2xl shadow-xl w-full object-cover h-[450px]"
                 />
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section className="py-24 bg-[oklch(0.98_0.005_160)]">
+          <div className="container px-4 md:px-6">
+            <div className="max-w-4xl mx-auto space-y-6">
+              <h2 className="text-3xl md:text-4xl font-bold text-[oklch(0.22_0.02_160)] leading-tight" style={{ fontFamily: "'Cormorant Garamond', serif" }}>
+                What holistic health coaching for women over 40 actually covers
+              </h2>
+              <div className="space-y-4 text-[oklch(0.45_0.02_160)] text-lg leading-relaxed">
+                <p>
+                  Holistic health over 40 is not a new diet. It means looking at the whole picture: your mind, your body, and the daily habits that shape how you feel. Metabolic health, your nervous system, and those habits are connected. The coaching here works on all of them, not on calorie counting or a meal plan.
+                </p>
+                <p>
+                  Mind work focuses on mindset, your relationship with food, and the patterns that keep you stuck, with thought work and mindset tools instead of a food list. On the body side, Lee Anne specializes in menopause, hormone health, and metabolic reset. The program includes hormonal health education tailored to your stage, including hunger, cravings, and mood. This is coaching education, not a diagnosis or a medical treatment.
+                </p>
+                <p>
+                  Food work here is about food noise, mindful eating, and a steadier relationship with food, without extremes, guilt, or pressure. Stress already belongs on this page, including chronic stress and a nervous system stuck in fight or flight. Sleep belongs in that same picture, alongside meals, stress, and habits. Read more in{" "}
+                  <Link href="/health-wellness-blog/calming-food-noise-drop-the-food-courtroom" className="font-semibold underline" style={{ color: "oklch(0.38 0.10 148)" }}>
+                    How to Calm Food Noise After 40
+                  </Link>{" "}
+                  and{" "}
+                  <Link href="/health-wellness-blog/stop-chasing-plans-lasting-health-transformation" className="font-semibold underline" style={{ color: "oklch(0.38 0.10 148)" }}>
+                    Stop Chasing Plans
+                  </Link>
+                  .
+                </p>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section className="py-24 bg-white border-y border-[oklch(0.95_0.01_160)]">
+          <div className="container px-4 md:px-6">
+            <div className="max-w-4xl mx-auto space-y-6">
+              <h2 className="text-3xl md:text-4xl font-bold text-[oklch(0.22_0.02_160)] leading-tight" style={{ fontFamily: "'Cormorant Garamond', serif" }}>
+                How coaching works with Lee Anne, Sara, and Brittany
+              </h2>
+              <div className="space-y-4 text-[oklch(0.45_0.02_160)] text-lg leading-relaxed">
+                <p>
+                  Mind and Body Reset is a health and life coaching practice for women over 40, led by Lee Anne Chapman, a certified life coach and certified health coach, with Sara and Brittany, certified Mind and Body Coaches. Lee Anne has raised five children and gone through menopause, and that is the season she coaches. Sara, a mom of two under two, helps women find balance with food and energy without extremes, guilt, or pressure. Brittany meets you where you are, with hormone-aware nutrition, mindset coaching, and practical lifestyle tools. Meet them on the{" "}
+                  <Link href="/about" className="font-semibold underline" style={{ color: "oklch(0.38 0.10 148)" }}>
+                    about page
+                  </Link>
+                  , or read more on the{" "}
+                  <Link href="/utah-health-coach" className="font-semibold underline" style={{ color: "oklch(0.38 0.10 148)" }}>
+                    Utah health coach page
+                  </Link>
+                  .
+                </p>
+                <p>
+                  The practice is based in Sandy, Utah, and serves the Wasatch Front, including Sandy, Draper, Lehi, Riverton, South Jordan, and the Salt Lake area. Coaching is virtual on Google Meet. You do not need to drive to Sandy. The practice line is{" "}
+                  <a href={BRAND.phoneHref} className="font-semibold underline" style={{ color: "oklch(0.38 0.10 148)" }}>
+                    {BRAND.phoneDisplay}
+                  </a>
+                  .
+                </p>
+                <p>
+                  Start with a free 30-minute discovery call. It is a real conversation, not a sales pitch, about whether coaching is a fit and whether 6 Habits in 6 Weeks is the right next step. After you book, Google emails a confirmation with the Meet link. If the program is a fit, it is six private 50-minute sessions with Lee Anne on Google Meet, plus email support between sessions.{" "}
+                  <Link href="/book" className="font-semibold underline" style={{ color: "oklch(0.38 0.10 148)" }}>
+                    Book a free discovery call
+                  </Link>
+                  .
+                </p>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section className="py-24 bg-[oklch(0.98_0.005_160)]">
+          <div className="container px-4 md:px-6">
+            <div className="max-w-4xl mx-auto space-y-6">
+              <h2 className="text-3xl md:text-4xl font-bold text-[oklch(0.22_0.02_160)] leading-tight" style={{ fontFamily: "'Cormorant Garamond', serif" }}>
+                Holistic health over 40: common questions
+              </h2>
+              <div className="space-y-8 text-[oklch(0.45_0.02_160)] text-lg leading-relaxed">
+                <div>
+                  <h3 className="text-xl font-bold text-[oklch(0.22_0.02_160)] mb-3">What is holistic health over 40?</h3>
+                  <p>
+                    A whole-person approach to midlife health: mind, body, and daily habits together, including hormones, food noise, stress, sleep, and everyday habits. It is not another diet or calorie counting.
+                  </p>
+                </div>
+                <div>
+                  <h3 className="text-xl font-bold text-[oklch(0.22_0.02_160)] mb-3">What does holistic health coaching for women over 40 look like here?</h3>
+                  <p>
+                    Private coaching, not a meal plan. 6 Habits in 6 Weeks focuses on mindset, hormones, your relationship with food, and sustainable habits, in six 50-minute sessions with Lee Anne on Google Meet.
+                  </p>
+                </div>
+                <div>
+                  <h3 className="text-xl font-bold text-[oklch(0.22_0.02_160)] mb-3">Can I work with a holistic health coach in Utah if I do not live in Sandy?</h3>
+                  <p>
+                    Yes. The practice is based in Sandy and serves the Wasatch Front, and coaching is virtual on Google Meet. More detail is on the{" "}
+                    <Link href="/utah-health-coach" className="font-semibold underline" style={{ color: "oklch(0.38 0.10 148)" }}>
+                      Utah health coach page
+                    </Link>
+                    .
+                  </p>
+                </div>
+                <div>
+                  <h3 className="text-xl font-bold text-[oklch(0.22_0.02_160)] mb-3">Is holistic health coaching a replacement for medical care?</h3>
+                  <p>
+                    No. Coaching is not a substitute for professional medical advice. Work with your healthcare provider for labs, diagnosis, and medical treatment decisions.
+                  </p>
+                </div>
               </div>
             </div>
           </div>
