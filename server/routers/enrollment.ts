@@ -2,7 +2,7 @@ import { z } from "zod";
 import { and, eq, desc, asc } from "drizzle-orm";
 import { router, protectedProcedure } from "../_core/trpc";
 import { getDb } from "../db";
-import { challenges, enrollments, coachingSessions, holidayApplications, users, programModules, moduleProgress } from "../../drizzle/schema";
+import { challenges, enrollments, coachingSessions, holidayApplications, users } from "../../drizzle/schema";
 import { TRPCError } from "@trpc/server";
 import { sendPostSessionEmail, sendPostSessionSMS, sendBalanceReminderEmail, sendModuleUnlockedEmail, sendWelcomeAndSetPasswordEmail } from "../notifications";
 import Stripe from "stripe";
@@ -15,6 +15,7 @@ import { acceptHolidayApplication, EnrollmentConflictError, enrollInPrograms } f
 import { enrollUserInSequence } from "../sequences";
 import { drizzleIntakeLeadStore } from "../intakeEnrollment";
 import { loadProgramRoster } from "../programRoster";
+import { unlockPublishedModuleForCompletedSession } from "../moduleUnlock";
 
 function getStripe() {
   return new Stripe(ENV.stripeSecretKey, { apiVersion: "2026-02-25.clover" });
@@ -431,16 +432,17 @@ export const enrollmentRouter = router({
 
           // Fetch client info via enrollment
           const enrollmentRows = await db
-            .select({ userId: enrollments.userId })
+            .select({ userId: enrollments.userId, program: enrollments.program })
             .from(enrollments)
             .where(eq(enrollments.id, session.enrollmentId))
             .limit(1);
-          if (!enrollmentRows[0]) return;
+          const enrollment = enrollmentRows[0];
+          if (!enrollment) return;
 
           const clientRows = await db
             .select({ id: users.id, name: users.name, email: users.email })
             .from(users)
-            .where(eq(users.id, enrollmentRows[0].userId))
+            .where(eq(users.id, enrollment.userId))
             .limit(1);
           const client = clientRows[0];
           if (!client) return;
@@ -460,22 +462,13 @@ export const enrollmentRouter = router({
             portalUrl,
           });
 
-          // Check for LMS module unlock
-          const moduleRows = await db
-            .select()
-            .from(programModules)
-            .where(eq(programModules.order, session.sessionNumber))
-            .limit(1);
-            
-          const unlockedModule = moduleRows[0];
-          if (unlockedModule && unlockedModule.isPublished) {
-            // Give user access
-            await db.insert(moduleProgress).values({
-              userId: client.id,
-              moduleId: unlockedModule.id,
-            });
-            
-            // Notify them
+          // Unlock this program's module for the same week. Order repeats across programs.
+          const unlockedModule = await unlockPublishedModuleForCompletedSession(db, {
+            program: enrollment.program,
+            week: session.sessionNumber,
+            userId: client.id,
+          });
+          if (unlockedModule?.newlyUnlocked) {
             await sendModuleUnlockedEmail({
               clientEmail: client.email ?? "",
               clientName: client.name ?? "there",

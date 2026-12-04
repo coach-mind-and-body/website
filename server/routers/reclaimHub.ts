@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { eq, desc, and, asc } from "drizzle-orm";
+import { eq, desc, and, asc, inArray } from "drizzle-orm";
 import { router, protectedProcedure } from "../_core/trpc";
 import { getDb } from "../db";
 import { 
@@ -16,6 +16,8 @@ import { buildAssignmentFeedbackMessage } from "../assignmentFeedback";
 import { sendTransactionalEmail } from "../notifications";
 import { loadClientHub, loadCoachClientWorkspace } from "../programHubData";
 import { ensureModuleHomeworkAssignments, setHomeworkAnswerBox, syncHomeworkQuestion } from "../moduleHomework";
+import { ensureModuleUnlocked, publishAndUnlockModule } from "../moduleUnlock";
+import { loadProgramRoster } from "../programRoster";
 
 function adminOnly(role: string | undefined) {
   if (role !== "admin") throw new TRPCError({ code: "FORBIDDEN", message: "Admins only" });
@@ -242,28 +244,64 @@ export const reclaimHubRouter = router({
       const db = await getDb();
       if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR" });
 
-      const existing = await db.select().from(moduleProgress)
-        .where(
-          and(
-            eq(moduleProgress.userId, input.userId),
-            eq(moduleProgress.moduleId, input.moduleId)
-          )
-        ).limit(1);
+      await ensureModuleUnlocked(db, input.moduleId, [input.userId]);
+      return { success: true };
+    }),
 
-      if (existing.length === 0) {
-        await db.insert(moduleProgress).values({
-          userId: input.userId,
-          moduleId: input.moduleId,
-          unlockedAt: new Date(),
-        });
-      } else {
-        // Just update unlockedAt if it already existed but perhaps wasn't unlocked
-        await db.update(moduleProgress)
-          .set({ unlockedAt: new Date() })
-          .where(eq(moduleProgress.id, existing[0].id));
+  /**
+   * Publish a module and unlock it for the checked people.
+   * Already-unlocked rows are left as they are. An empty list publishes nobody new.
+   */
+  adminPublishModule: protectedProcedure
+    .input(z.object({
+      moduleId: z.number(),
+      userIds: z.array(z.number()),
+      /** False keeps the current draft/published flag and only unlocks. */
+      publish: z.boolean().default(true),
+    }))
+    .mutation(async ({ ctx, input }) => {
+      adminOnly(ctx.user?.role);
+      const db = await getDb();
+      if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR" });
+      const result = await publishAndUnlockModule(db, input);
+      return { success: true as const, ...result };
+    }),
+
+  /** Active enrollments for this module's program, and who already has it unlocked. */
+  adminModuleAudience: protectedProcedure
+    .input(z.object({ moduleId: z.number() }))
+    .query(async ({ ctx, input }) => {
+      adminOnly(ctx.user?.role);
+      const db = await getDb();
+      if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR" });
+
+      const [mod] = await db.select().from(programModules).where(eq(programModules.id, input.moduleId)).limit(1);
+      if (!mod || !isProgramId(mod.program)) {
+        throw new TRPCError({ code: "NOT_FOUND", message: "Module not found." });
       }
 
-      return { success: true };
+      const roster = await loadProgramRoster(db, mod.program);
+      const userIds = roster.map((row) => row.userId);
+      const progress = userIds.length
+        ? await db
+            .select({ userId: moduleProgress.userId, unlockedAt: moduleProgress.unlockedAt })
+            .from(moduleProgress)
+            .where(and(eq(moduleProgress.moduleId, mod.id), inArray(moduleProgress.userId, userIds)))
+        : [];
+      const unlocked = new Set(progress.filter((row) => row.unlockedAt != null).map((row) => row.userId));
+
+      return {
+        moduleId: mod.id,
+        title: mod.title,
+        program: mod.program,
+        isPublished: mod.isPublished,
+        people: roster.map((row) => ({
+          userId: row.userId,
+          name: row.name,
+          email: row.email,
+          unlocked: unlocked.has(row.userId),
+        })),
+      };
     }),
 
   adminUnassignModule: protectedProcedure
