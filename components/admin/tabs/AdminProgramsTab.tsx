@@ -422,6 +422,7 @@ type RosterRow = {
   formsSubmitted: number;
   foodLogsThisWeek: number;
   uploads: number;
+  moduleUnlocks: { id: number; order: number; title: string; unlocked: boolean }[];
 };
 
 function previewRoster(program: ProgramId): RosterRow[] {
@@ -448,7 +449,45 @@ function sample(name: string, email: string): RosterRow {
     formsSubmitted: 1,
     foodLogsThisWeek: 4,
     uploads: 1,
+    moduleUnlocks: [
+      { id: 1, order: 1, title: "Week 1", unlocked: true },
+      { id: 2, order: 2, title: "Week 2", unlocked: false },
+    ],
   };
+}
+
+function ModuleUnlockCell({
+  modules,
+}: {
+  modules: { id: number; order: number; title: string; unlocked: boolean }[];
+}) {
+  if (modules.length === 0) {
+    return <span style={{ color: muted }}>—</span>;
+  }
+  const unlocked = modules.filter((mod) => mod.unlocked).length;
+  return (
+    <div className="min-w-[7rem]">
+      <div className="text-xs font-semibold mb-1" style={{ color: ink }}>
+        {unlocked} of {modules.length} unlocked
+      </div>
+      <div className="flex flex-wrap gap-1">
+        {modules.map((mod) => (
+          <span
+            key={mod.id}
+            title={`${mod.title} · ${mod.unlocked ? "Unlocked" : "Not unlocked"}`}
+            className="text-[10px] font-bold px-1.5 py-0.5 rounded-full"
+            style={{
+              background: mod.unlocked ? "oklch(0.92 0.04 148)" : "oklch(0.96 0.025 50)",
+              color: mod.unlocked ? "oklch(0.38 0.10 148)" : muted,
+              border: `1px solid ${mod.unlocked ? "transparent" : line}`,
+            }}
+          >
+            {mod.order}
+          </span>
+        ))}
+      </div>
+    </div>
+  );
 }
 
 function RosterTable({
@@ -469,7 +508,7 @@ function RosterTable({
       <table className="w-full text-sm" style={{ background: paper }}>
         <thead>
           <tr style={{ color: muted }}>
-            {["Name", "Enrolled", "Last activity", "Assignments", "Forms", "Food this week", "Uploads", ""].map(
+            {["Name", "Enrolled", "Last activity", "Assignments", "Forms", "Food this week", "Uploads", "Modules", ""].map(
               (heading) => (
                 <th key={heading} className="text-left font-semibold px-3 py-2 whitespace-nowrap">
                   {heading}
@@ -512,6 +551,9 @@ function RosterTable({
               <td className="px-3 py-3">{row.formsSubmitted}</td>
               <td className="px-3 py-3">{row.foodLogsThisWeek}</td>
               <td className="px-3 py-3">{row.uploads}</td>
+              <td className="px-3 py-3">
+                <ModuleUnlockCell modules={row.moduleUnlocks ?? []} />
+              </td>
               <td className="px-3 py-3">
                 <button
                   type="button"

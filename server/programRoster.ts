@@ -1,4 +1,4 @@
-import { and, count, eq, gte, inArray, lte, max } from "drizzle-orm";
+import { and, asc, count, eq, gte, inArray, lte, max } from "drizzle-orm";
 import type { ProgramId } from "@shared/programs";
 import {
   assignmentSubmissions,
@@ -6,7 +6,9 @@ import {
   clientFiles,
   clientIntakes,
   enrollments,
+  moduleProgress,
   programIntakeSubmissions,
+  programModules,
   userHabitLogs,
   users,
 } from "../drizzle/schema";
@@ -27,7 +29,34 @@ export type RosterClient = {
   formsSubmitted: number;
   foodLogsThisWeek: number;
   uploads: number;
+  /** Published modules in this program, and whether this client has them unlocked. */
+  moduleUnlocks: RosterModuleUnlock[];
 };
+
+export type RosterModuleUnlock = {
+  id: number;
+  order: number;
+  title: string;
+  unlocked: boolean;
+};
+
+export function moduleUnlocksForClient(
+  modules: { id: number; order: number; title: string }[],
+  progress: { userId: number; moduleId: number; unlockedAt: Date | string | null }[],
+  userId: number,
+): RosterModuleUnlock[] {
+  const unlocked = new Set(
+    progress.filter((row) => row.userId === userId && row.unlockedAt != null).map((row) => row.moduleId),
+  );
+  return [...modules]
+    .sort((a, b) => a.order - b.order || a.id - b.id)
+    .map((mod) => ({
+      id: mod.id,
+      order: mod.order,
+      title: mod.title,
+      unlocked: unlocked.has(mod.id),
+    }));
+}
 
 /** Monday–Sunday in America/Denver, as YYYY-MM-DD. */
 export function mountainWeekRange(now: Date): { start: string; end: string } {
@@ -84,7 +113,17 @@ export async function loadProgramRoster(db: Db, program: ProgramId, now = new Da
   const emails = enrolled.map((row) => (row.email ?? "").trim().toLowerCase()).filter(Boolean);
   const week = mountainWeekRange(now);
 
-  const [assignmentRows, foodRows, uploadRows, intakeRows, shortRows, foodActivity, assignmentActivity, fileActivity, habitActivity] =
+  const publishedModulesPromise = db
+    .select({
+      id: programModules.id,
+      order: programModules.order,
+      title: programModules.title,
+    })
+    .from(programModules)
+    .where(and(eq(programModules.program, program), eq(programModules.isPublished, true)))
+    .orderBy(asc(programModules.order), asc(programModules.id));
+
+  const [assignmentRows, foodRows, uploadRows, intakeRows, shortRows, foodActivity, assignmentActivity, fileActivity, habitActivity, publishedModules] =
     await Promise.all([
       db
         .select({ id: assignmentSubmissions.userId, total: count() })
@@ -146,7 +185,21 @@ export async function loadProgramRoster(db: Db, program: ProgramId, now = new Da
         .from(userHabitLogs)
         .where(inArray(userHabitLogs.userId, userIds))
         .groupBy(userHabitLogs.userId),
+      publishedModulesPromise,
     ]);
+
+  const publishedIds = publishedModules.map((mod) => mod.id);
+  const unlockRows =
+    publishedIds.length === 0
+      ? []
+      : await db
+          .select({
+            userId: moduleProgress.userId,
+            moduleId: moduleProgress.moduleId,
+            unlockedAt: moduleProgress.unlockedAt,
+          })
+          .from(moduleProgress)
+          .where(and(inArray(moduleProgress.userId, userIds), inArray(moduleProgress.moduleId, publishedIds)));
 
   const assignments = countMap(assignmentRows);
   const foods = countMap(foodRows);
@@ -180,6 +233,7 @@ export async function loadProgramRoster(db: Db, program: ProgramId, now = new Da
         formsSubmitted: (intakeByEmail.get(email) ?? 0) + (shortByEmail.get(email) ?? 0),
         foodLogsThisWeek: foods.get(row.userId) ?? 0,
         uploads: uploads.get(row.enrollmentId) ?? 0,
+        moduleUnlocks: moduleUnlocksForClient(publishedModules, unlockRows, row.userId),
       };
     })
     .sort((a, b) => b.enrolledAt.getTime() - a.enrolledAt.getTime());

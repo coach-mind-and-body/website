@@ -11,6 +11,25 @@ import { RichTextEditor } from "@/components/RichTextEditor";
 import { PROGRAM_LIST, type ProgramId } from "@shared/programs";
 import { MODULE_HOMEWORK_TITLE, homeworkPromptFromHtml } from "@shared/moduleHomework";
 import { ProgramFilesForms } from "@/components/admin/ProgramFilesForms";
+import { ModuleAudienceDialog } from "@/components/admin/ModuleAudienceDialog";
+
+const gold = "oklch(0.72 0.12 75)";
+const muted = "oklch(0.52 0.015 50)";
+const line = "oklch(0.90 0.015 80)";
+
+function ModuleStatusBadge({ published }: { published: boolean }) {
+  return (
+    <span
+      className="text-[10px] px-2 py-0.5 rounded-full font-bold uppercase tracking-wide"
+      style={{
+        background: published ? "oklch(0.92 0.04 148)" : "oklch(0.93 0.06 75)",
+        color: published ? "oklch(0.38 0.10 148)" : "oklch(0.45 0.12 65)",
+      }}
+    >
+      {published ? "Published" : "Draft"}
+    </span>
+  );
+}
 
 export default function ProgramBuilderTab({ program: lockedProgram }: { program?: ProgramId } = {}) {
   const [picked, setPicked] = useState<ProgramId>(lockedProgram ?? "reclaim");
@@ -51,6 +70,25 @@ export default function ProgramBuilderTab({ program: lockedProgram }: { program?
 
   const [view, setView] = useState<"modules" | "submissions">("modules");
   const [editingModule, setEditingModule] = useState<any | null>(null);
+  const [audience, setAudience] = useState<{ moduleId: number; mode: "publish" | "unlock" } | null>(null);
+
+  const unpublishModule = trpc.reclaimHub.adminUpdateModule.useMutation({
+    onSuccess: (_result, vars) => {
+      toast.success("Module unpublished.");
+      refetchModules();
+      setEditingModule((current: { id?: number } | null) =>
+        current && current.id === vars.id ? { ...current, isPublished: false } : current,
+      );
+    },
+    onError: (e) => toast.error(e.message),
+  });
+
+  function askUnpublish(mod: { id: number; title?: string }) {
+    const name = mod.title?.trim() || "this module";
+    if (confirm(`Unpublish "${name}"? Clients will not see it until you publish it again. Unlocks stay in place.`)) {
+      unpublishModule.mutate({ id: mod.id, isPublished: false });
+    }
+  }
   
   // Feedback state
   const [feedbackText, setFeedbackText] = useState<Record<number, string>>({});
@@ -123,19 +161,55 @@ export default function ProgramBuilderTab({ program: lockedProgram }: { program?
               </div>
               <div className="space-y-4">
                 {(modules || []).map(mod => (
-                  <div key={mod.id} className="p-5 rounded-xl flex items-center justify-between" style={{ background: "oklch(1 0 0)" }}>
+                  <div key={mod.id} className="p-5 rounded-xl flex flex-wrap items-center justify-between gap-3" style={{ background: "oklch(1 0 0)" }}>
                     <div className="flex items-center gap-4">
                       <div className="w-10 h-10 rounded-full flex items-center justify-center font-bold text-sm" style={{ background: "oklch(0.985 0.008 80)", color: "oklch(0.72 0.12 75)" }}>
                         {mod.order}
                       </div>
                       <div>
                         <h3 className="font-semibold" style={{ color: "oklch(0.20 0.015 50)" }}>{mod.title}</h3>
-                        <p className="text-xs mt-1" style={{ color: "oklch(0.52 0.015 50)" }}>
-                          {mod.isPublished ? "Published" : "Draft"} · {mod.videoUrl ? "Video Included" : "Text Only"}
-                        </p>
+                        <div className="flex items-center gap-2 mt-1">
+                          <ModuleStatusBadge published={mod.isPublished} />
+                          <span className="text-xs" style={{ color: "oklch(0.52 0.015 50)" }}>
+                            {mod.videoUrl ? "Video Included" : "Text Only"}
+                          </span>
+                        </div>
                       </div>
                     </div>
-                    <div className="flex items-center gap-2">
+                    <div className="flex flex-wrap items-center gap-2">
+                      {mod.isPublished ? (
+                        <>
+                          <Button
+                            type="button"
+                            size="sm"
+                            variant="outline"
+                            onClick={() => setAudience({ moduleId: mod.id, mode: "unlock" })}
+                            style={{ borderColor: gold, color: gold }}
+                          >
+                            Unlock for people...
+                          </Button>
+                          <Button
+                            type="button"
+                            size="sm"
+                            variant="outline"
+                            onClick={() => askUnpublish(mod)}
+                            disabled={unpublishModule.isPending}
+                            style={{ borderColor: line, color: muted }}
+                          >
+                            Unpublish
+                          </Button>
+                        </>
+                      ) : (
+                        <Button
+                          type="button"
+                          size="sm"
+                          onClick={() => setAudience({ moduleId: mod.id, mode: "publish" })}
+                          className="rounded-full font-bold"
+                          style={{ background: gold, color: "white" }}
+                        >
+                          Publish
+                        </Button>
+                      )}
                       <Button variant="ghost" size="icon" onClick={() => setEditingModule(mod)} style={{ color: "oklch(0.72 0.12 75)" }}>
                         <Edit2 size={16} />
                       </Button>
@@ -151,7 +225,10 @@ export default function ProgramBuilderTab({ program: lockedProgram }: { program?
             </>
           ) : (
             <div className="p-6 rounded-xl space-y-4" style={{ background: "oklch(1 0 0)" }}>
-              <h3 className="font-bold text-xl mb-4" style={{ color: "oklch(0.20 0.015 50)" }}>{editingModule.id ? "Edit Module" : "New Module"}</h3>
+              <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
+                <h3 className="font-bold text-xl" style={{ color: "oklch(0.20 0.015 50)" }}>{editingModule.id ? "Edit Module" : "New Module"}</h3>
+                <ModuleStatusBadge published={!!editingModule.id && !!editingModule.isPublished} />
+              </div>
               
               <div className="grid grid-cols-2 gap-4">
                 <div>
@@ -243,14 +320,48 @@ export default function ProgramBuilderTab({ program: lockedProgram }: { program?
                 </div>
               </div>
 
-              <div className="flex items-center gap-2 mt-4">
-                <input 
-                  type="checkbox" 
-                  id="isPublished" 
-                  checked={editingModule.isPublished}
-                  onChange={e => setEditingModule({...editingModule, isPublished: e.target.checked})}
-                />
-                <Label htmlFor="isPublished" style={{ color: "oklch(0.42 0.015 50)" }}>Publish this module (Clients can see it when unlocked)</Label>
+              <div className="flex flex-wrap items-center justify-between gap-3 mt-4 p-4 rounded-lg" style={{ background: "oklch(0.985 0.008 80)", border: `1px solid ${line}` }}>
+                <p className="text-xs max-w-md" style={{ color: muted }}>
+                  {editingModule.id
+                    ? editingModule.isPublished
+                      ? "Clients can open this once it is unlocked for them."
+                      : "Drafts stay hidden. Publish it and choose who should get it."
+                    : "Save this module first. Then publish it and choose who should get it."}
+                </p>
+                {editingModule.id && (
+                  <div className="flex flex-wrap gap-2">
+                    {editingModule.isPublished ? (
+                      <>
+                        <Button
+                          type="button"
+                          variant="outline"
+                          onClick={() => setAudience({ moduleId: editingModule.id, mode: "unlock" })}
+                          style={{ borderColor: gold, color: gold }}
+                        >
+                          Unlock for people...
+                        </Button>
+                        <Button
+                          type="button"
+                          variant="outline"
+                          onClick={() => askUnpublish(editingModule)}
+                          disabled={unpublishModule.isPending}
+                          style={{ borderColor: line, color: muted }}
+                        >
+                          Unpublish
+                        </Button>
+                      </>
+                    ) : (
+                      <Button
+                        type="button"
+                        onClick={() => setAudience({ moduleId: editingModule.id, mode: "publish" })}
+                        className="rounded-full font-bold"
+                        style={{ background: gold, color: "white" }}
+                      >
+                        Publish
+                      </Button>
+                    )}
+                  </div>
+                )}
               </div>
 
               {editingModule.id && (
@@ -263,10 +374,12 @@ export default function ProgramBuilderTab({ program: lockedProgram }: { program?
                 <Button variant="outline" onClick={() => setEditingModule(null)} style={{ borderColor: "oklch(0.90 0.015 80)", color: "oklch(0.42 0.015 50)" }}>Cancel</Button>
                 <Button 
                   onClick={() => {
+                    const fields = { ...editingModule };
+                    delete fields.isPublished;
                     if (editingModule.id) {
-                      updateModule.mutate({ ...editingModule, program: editingModule.program || program });
+                      updateModule.mutate({ ...fields, program: fields.program || program });
                     } else {
-                      createModule.mutate({ ...editingModule, program });
+                      createModule.mutate({ ...fields, program, isPublished: false });
                     }
                   }}
                   disabled={createModule.isPending || updateModule.isPending}
@@ -339,6 +452,22 @@ export default function ProgramBuilderTab({ program: lockedProgram }: { program?
           {submissions?.length === 0 && <p className="text-sm" style={{ color: "oklch(0.52 0.015 50)" }}>No assignment submissions yet.</p>}
         </div>
       )}
+
+      <ModuleAudienceDialog
+        moduleId={audience?.moduleId ?? null}
+        mode={audience?.mode ?? "publish"}
+        open={audience != null}
+        onOpenChange={(open) => {
+          if (!open) setAudience(null);
+        }}
+        onDone={(result) => {
+          refetchModules();
+          setEditingModule((current: { id?: number } | null) =>
+            current && current.id === result.moduleId ? { ...current, isPublished: result.isPublished } : current,
+          );
+          setAudience(null);
+        }}
+      />
     </div>
   );
 }
