@@ -187,7 +187,7 @@ enum DeepLink: String {
     }
 
     /// https://mindandbodyresetcoach.com paths that the apple-app-site-association file claims.
-    private static func fromWebURL(_ url: URL) -> DeepLink? {
+    static func fromWebURL(_ url: URL) -> DeepLink? {
         let host = (url.host ?? "").lowercased()
         guard host == "mindandbodyresetcoach.com" || host == "www.mindandbodyresetcoach.com" else {
             return nil
