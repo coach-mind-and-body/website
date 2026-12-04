@@ -1020,6 +1020,12 @@ struct LogFoodSheet: View {
                                     .foregroundStyle(HTTheme.muted)
                             }
                         }
+
+                        if let err = food.errorMessage, !food.estimateBusy {
+                            Text(err)
+                                .font(.subheadline)
+                                .foregroundStyle(.red)
+                        }
                     }
 
                     if food.fatSecretOn {
@@ -1137,10 +1143,13 @@ struct LogFoodSheet: View {
             .keyboardTyping()
             .background(HTTheme.cream.ignoresSafeArea())
             .sheet(isPresented: $showCamera) {
-                CameraPicker { image in
-                    showCamera = false
-                    Task { await applyImage(image) }
-                }
+                CameraPicker(
+                    onImage: { image in
+                        showCamera = false
+                        Task { await applyImage(image) }
+                    },
+                    onCancel: { showCamera = false }
+                )
             }
             .onChange(of: photoItem) { _, item in
                 guard let item else { return }
@@ -1400,13 +1409,16 @@ struct WrittenLogScanSheet: View {
             }
             .onAppear { if sharedDate.isEmpty { sharedDate = food.dateStr } }
             .sheet(isPresented: $showCamera) {
-                CameraPicker { image in
-                    showCamera = false
-                    guard pages.count < 4 else { return }
-                    pages.append(image)
-                    drafts = []
-                    didRead = false
-                }
+                CameraPicker(
+                    onImage: { image in
+                        showCamera = false
+                        guard pages.count < 4 else { return }
+                        pages.append(image)
+                        drafts = []
+                        didRead = false
+                    },
+                    onCancel: { showCamera = false }
+                )
             }
             .onChange(of: photoItems) { _, items in
                 Task { await loadPicked(items) }
@@ -1745,6 +1757,7 @@ private func scanJpegDataUrl(from image: UIImage) -> String? {
 
 private struct CameraPicker: UIViewControllerRepresentable {
     var onImage: (UIImage) -> Void
+    var onCancel: () -> Void
 
     func makeUIViewController(context: Context) -> UIImagePickerController {
         let picker = UIImagePickerController()
@@ -1755,20 +1768,29 @@ private struct CameraPicker: UIViewControllerRepresentable {
 
     func updateUIViewController(_ uiViewController: UIImagePickerController, context: Context) {}
 
-    func makeCoordinator() -> Coordinator { Coordinator(onImage: onImage) }
+    func makeCoordinator() -> Coordinator { Coordinator(onImage: onImage, onCancel: onCancel) }
 
     final class Coordinator: NSObject, UIImagePickerControllerDelegate, UINavigationControllerDelegate {
         let onImage: (UIImage) -> Void
-        init(onImage: @escaping (UIImage) -> Void) { self.onImage = onImage }
+        let onCancel: () -> Void
+        init(onImage: @escaping (UIImage) -> Void, onCancel: @escaping () -> Void) {
+            self.onImage = onImage
+            self.onCancel = onCancel
+        }
         func imagePickerController(
             _ picker: UIImagePickerController,
             didFinishPickingMediaWithInfo info: [UIImagePickerController.InfoKey: Any]
         ) {
-            if let image = info[.originalImage] as? UIImage { onImage(image) }
-            picker.dismiss(animated: true)
+            // SwiftUI owns this sheet via `showCamera`. A UIKit dismiss here
+            // walks up and also closes the parent Log food / written-log sheet.
+            if let image = info[.originalImage] as? UIImage {
+                onImage(image)
+            } else {
+                onCancel()
+            }
         }
         func imagePickerControllerDidCancel(_ picker: UIImagePickerController) {
-            picker.dismiss(animated: true)
+            onCancel()
         }
     }
 }
