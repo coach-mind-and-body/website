@@ -17,6 +17,7 @@ struct HabitsView: View {
     @State private var showCycle = false
     @State private var cycleDate = MountainDate.today()
     @Environment(\.openURL) private var openURL
+    @Environment(CampaignStore.self) private var campaign: CampaignStore?
 
     var body: some View {
         NavigationStack {
@@ -204,6 +205,9 @@ struct HabitsView: View {
         ScrollViewReader { proxy in
             ScrollView {
                 VStack(alignment: .leading, spacing: 14) {
+                    if let campaign, campaign.calendar != nil {
+                        CampaignHomeCard(store: campaign)
+                    }
                     healthStrip
                     habitsCard
                 }

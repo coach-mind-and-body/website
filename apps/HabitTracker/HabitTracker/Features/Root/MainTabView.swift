@@ -19,6 +19,7 @@ struct MainTabView: View {
     @Environment(\.scenePhase) private var scenePhase
     @State private var showProfile = false
     @State private var openForm: FormLink?
+    @State private var campaign: CampaignStore
 
     init(auth: AuthStore, health: HealthKitService) {
         self.auth = auth
@@ -28,11 +29,13 @@ struct MainTabView: View {
         _coach = State(initialValue: CoachViewModel(auth: auth))
         _fitness = State(initialValue: FitnessViewModel(auth: auth, health: health))
         _podcast = State(initialValue: PodcastViewModel(auth: auth))
+        _campaign = State(initialValue: CampaignStore(auth: auth))
         _tab = State(initialValue: auth.usesAdminChrome ? .coach : .habits)
     }
 
     var body: some View {
         rootTabs
+            .environment(campaign)
             .overlay {
                 ConfettiBurst(token: habits.confettiBurst)
                     .ignoresSafeArea()
@@ -71,6 +74,8 @@ struct MainTabView: View {
             await coach.refreshUnread()
             await refreshSessionReminders()
             promptNextOnboarding()
+            await campaign.load()
+            presentCampaignIfIdle()
             while !Task.isCancelled {
                 try? await Task.sleep(for: .seconds(30))
                 if tab == .coach { continue }
@@ -99,6 +104,9 @@ struct MainTabView: View {
                 await fitness.load()
             }
         }
+        .sheet(isPresented: $campaign.showSheet) {
+            CampaignSheet(store: campaign)
+        }
         .sheet(item: $openForm) { form in
             NavigationStack {
                 FormFillView(auth: auth, formId: form.id)
@@ -118,11 +126,16 @@ struct MainTabView: View {
             applyDeepLink(raw.flatMap(DeepLink.init(rawValue:)) ?? DeepLink.consumePending())
         }
         .onChange(of: auth.isSignedIn) { _, _ in
-            Task { await refreshSessionReminders() }
+            Task {
+                await refreshSessionReminders()
+                await campaign.load()
+            }
         }
         .onChange(of: scenePhase) { _, phase in
             if phase == .active {
                 Task {
+                    await campaign.load()
+                    presentCampaignIfIdle()
                     if tab != .programs {
                         await refreshSessionReminders()
                     }
@@ -205,6 +218,12 @@ struct MainTabView: View {
         } catch {
             return
         }
+    }
+
+    /// Seasonal gift calendar: once a day on launch, unless an onboarding prompt is showing.
+    private func presentCampaignIfIdle() {
+        if auth.usesAdminChrome || showNotifyPrompt || showSharePrompt || showHealth || openForm != nil { return }
+        campaign.presentDailyIfNeeded()
     }
 
     private func promptNextOnboarding() {

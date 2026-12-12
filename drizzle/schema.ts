@@ -1301,3 +1301,63 @@ export const reviews = mysqlTable("dummy_reviews", { id: int("id") });
 export const reviewInvites = mysqlTable("dummy_ri", { id: int("id") });
 export const clientLeads = mysqlTable("dummy_cl", { id: int("id") });
 
+
+// ── Seasonal campaigns (12 Days of Christmas, Easter, etc.) ─────────────────
+// Named seasonal_* because `campaigns` is already the CRM SMS blast table.
+// Created at boot by server/ensureCampaignSchema.ts (same SQL as drizzle/0037_seasonal_campaigns.sql).
+export const seasonalCampaigns = mysqlTable(
+  "seasonal_campaigns",
+  {
+    id: int("id").autoincrement().primaryKey(),
+    slug: varchar("slug", { length: 80 }).notNull(),
+    title: varchar("title", { length: 255 }).notNull(),
+    subtitle: text("subtitle"),
+    theme: varchar("theme", { length: 40 }).notNull().default("christmas"),
+    /** Day 1, as a calendar date in `timezone` (YYYY-MM-DD). */
+    startDate: date("startDate", { mode: "string" }).notNull(),
+    timezone: varchar("timezone", { length: 64 }).notNull().default("America/Denver"),
+    isActive: boolean("isActive").notNull().default(true),
+    createdAt: timestamp("createdAt").defaultNow().notNull(),
+  },
+  (table) => [uniqueIndex("seasonal_campaigns_slug").on(table.slug)]
+);
+
+export const seasonalCampaignDays = mysqlTable(
+  "seasonal_campaign_days",
+  {
+    id: int("id").autoincrement().primaryKey(),
+    campaignId: int("campaignId").notNull(),
+    dayNumber: int("dayNumber").notNull(),
+    title: varchar("title", { length: 255 }).notNull(),
+    /** Shown on the locked door. Never the gift itself. */
+    teaser: varchar("teaser", { length: 255 }),
+    description: text("description"),
+    giftType: varchar("giftType", { length: 16, enum: ["pdf", "recipe", "video", "link", "text"] }).notNull().default("pdf"),
+    /** https link, "private:<key>" (private bucket) or "repo:<path>" (campaign-assets/). */
+    giftUrl: varchar("giftUrl", { length: 1000 }),
+    /** Markdown. */
+    recipeBody: text("recipeBody"),
+    imageUrl: varchar("imageUrl", { length: 1000 }),
+    /** A surprise extra: hidden completely until its day unlocks. */
+    isBonus: boolean("isBonus").notNull().default(false),
+  },
+  (table) => [uniqueIndex("seasonal_campaign_days_day").on(table.campaignId, table.dayNumber, table.isBonus)]
+);
+
+export const seasonalCampaignSignups = mysqlTable(
+  "seasonal_campaign_signups",
+  {
+    id: int("id").autoincrement().primaryKey(),
+    campaignId: int("campaignId").notNull(),
+    email: varchar("email", { length: 320 }).notNull(),
+    firstName: varchar("firstName", { length: 120 }),
+    source: varchar("source", { length: 8, enum: ["web", "app"] }).notNull().default("web"),
+    userId: int("userId"),
+    createdAt: timestamp("createdAt").defaultNow().notNull(),
+  },
+  (table) => [uniqueIndex("seasonal_campaign_signups_email").on(table.campaignId, table.email)]
+);
+
+export type SeasonalCampaign = typeof seasonalCampaigns.$inferSelect;
+export type SeasonalCampaignDay = typeof seasonalCampaignDays.$inferSelect;
+export type SeasonalCampaignSignup = typeof seasonalCampaignSignups.$inferSelect;
