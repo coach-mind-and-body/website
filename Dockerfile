@@ -98,6 +98,9 @@ COPY --from=builder /app/public ./public
 COPY --from=builder /app/drizzle ./drizzle
 COPY --from=builder /app/drizzle.config.ts ./drizzle.config.ts
 
+# Seasonal campaign gift files. NOT in public/: only /api/campaign-gift streams them, after the unlock check.
+COPY --from=builder /app/campaign-assets ./campaign-assets
+
 # Expose the port Next listens on
 EXPOSE 3000
 

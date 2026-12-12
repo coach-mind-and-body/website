@@ -1,11 +1,12 @@
 "use client";
 
-import { BookOpen, Mail, Megaphone } from "lucide-react";
+import { BookOpen, Gift, Mail, Megaphone } from "lucide-react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import AdminCrmAutomationsTab from "@/components/admin/AdminCrmAutomationsTab";
 import { AdminNewsletterTab } from "@/components/admin/AdminNewsletterTab";
 import { AdminPillNav } from "@/components/admin/AdminPillNav";
 import { AdminBlogTab } from "@/components/admin/tabs/AdminBlogTab";
+import { AdminCampaignsTab } from "@/components/admin/tabs/AdminCampaignsTab";
 import { marketingSection, resolvedAdminParams } from "@/lib/adminNav";
 
 export function AdminMarketingTab() {
@@ -24,7 +25,7 @@ export function AdminMarketingTab() {
   return (
     <div>
       <p className="text-sm mb-4 max-w-xl" style={{ color: "oklch(0.52 0.015 50)" }}>
-        CRM and AI, newsletters, and the blog.
+        CRM and AI, newsletters, the blog, and gift campaigns.
       </p>
       <div className="mb-6">
         <AdminPillNav
@@ -36,12 +37,14 @@ export function AdminMarketingTab() {
             { id: "crm", label: "CRM & AI", icon: Megaphone },
             { id: "newsletters", label: "Newsletters", icon: Mail },
             { id: "blog", label: "Blog", icon: BookOpen },
+            { id: "campaigns", label: "Gift Campaigns", icon: Gift },
           ]}
         />
       </div>
       {section === "crm" && <AdminCrmAutomationsTab />}
       {section === "newsletters" && <AdminNewsletterTab />}
       {section === "blog" && <AdminBlogTab />}
+      {section === "campaigns" && <AdminCampaignsTab />}
     </div>
   );
 }
