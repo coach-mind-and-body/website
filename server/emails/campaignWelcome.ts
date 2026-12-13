@@ -57,7 +57,7 @@ export function getCampaignWelcomeEmail(input: {
     `<p>Bookmark your calendar so it's easy to find each morning.</p>`,
     `<h3>On an iPhone? Get the app</h3>`,
     `<p>Download the free Mind and Body Reset app and your gift calendar lives right on your phone. You'll get a little nudge at 7 AM when each new present opens, and you can unwrap it in one tap.</p>`,
-    `<p>When you open the app, tap <strong>Sign in with Apple</strong> (the quickest way, no password), or use Google or your email. Your gift calendar pops up right away, and it lives at the top of the Habits tab.</p>`,
+    `<p>When you open the app, tap <strong>Sign in with Apple</strong> (the quickest way, no password), or use Google or your email. If Apple asks, choose <strong>Share My Email</strong> so your gifts stay connected to you. Your gift calendar pops up right away, and it lives at the top of the Habits tab.</p>`,
     appButton,
     status === "upcoming" && christmas ? `<p>P.S. Day 1 is all about pie. Yes, really. 🥧</p>` : "",
   ]
@@ -77,7 +77,7 @@ export function getCampaignWelcomeEmail(input: {
     ctaLabel: "Open my calendar",
     ctaUrl: calendarUrl,
     ...(christmas
-      ? { logoUrl: HOLIDAY_EMAIL_LOGO_URL, logoWidth: HOLIDAY_EMAIL_LOGO_WIDTH, logoBarColor: HOLIDAY_EMAIL_LOGO_BAR }
+      ? { logoUrl: HOLIDAY_EMAIL_LOGO_URL, logoWidth: Math.round(HOLIDAY_EMAIL_LOGO_WIDTH / 2), logoBarColor: HOLIDAY_EMAIL_LOGO_BAR }
       : {}),
   });
 
@@ -93,7 +93,7 @@ export function getCampaignWelcomeEmail(input: {
     whenText,
     `Open your calendar: ${calendarUrl}`,
     `On an iPhone? Get the free Mind and Body Reset app and you'll get a nudge at 7 AM when each new present opens: ${appUrl}`,
-    "When you open the app, tap Sign in with Apple (the quickest way, no password), or use Google or your email. Your gift calendar pops up right away, and it lives at the top of the Habits tab.",
+    "When you open the app, tap Sign in with Apple (the quickest way, no password), or use Google or your email. If Apple asks, choose Share My Email so your gifts stay connected to you. Your gift calendar pops up right away, and it lives at the top of the Habits tab.",
     status === "upcoming" && christmas ? "P.S. Day 1 is all about pie. Yes, really." : "",
     BRAND.coachName,
   ]

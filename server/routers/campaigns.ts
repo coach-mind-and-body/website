@@ -238,6 +238,11 @@ export const seasonalCampaignsRouter = router({
       const loaded = await loadCampaignById(db, row.id);
       if (!loaded || !isInAppWindow(loaded.campaign, loaded.days, now)) continue;
       let signup = await findSignup(db, row.id, { userId: null, email: ctx.user.email });
+      if (signup && !signup.userId) {
+        // Same email as a website signup: link that signup to this app account.
+        await db.update(seasonalCampaignSignups).set({ userId: ctx.user.id }).where(eq(seasonalCampaignSignups.id, signup.id));
+        signup = { ...signup, userId: ctx.user.id };
+      }
       if (!signup && ctx.user.email) {
         signup = (await upsertSignup(db, row.id, {
           email: ctx.user.email,
