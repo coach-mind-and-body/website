@@ -196,6 +196,30 @@ export const seasonalCampaignsRouter = router({
           fbc: input.fbc,
           fbp: input.fbp,
         });
+
+        // Welcome email, once per person. A failed send never blocks the signup.
+        try {
+          const [{ sendMarketingEmail }, { getCampaignWelcomeEmail, campaignWelcomeReasonLine }] = await Promise.all([
+            import("../emailMarketing"),
+            import("../emails/campaignWelcome"),
+          ]);
+          const welcome = getCampaignWelcomeEmail({ firstName: signup.firstName, campaign: loaded.campaign, days: loaded.days });
+          const sent = await sendMarketingEmail({
+            to: signup.email,
+            toName: signup.firstName ?? undefined,
+            subject: welcome.subject,
+            htmlBody: welcome.html,
+            textBody: welcome.text,
+            reasonLine: campaignWelcomeReasonLine(loaded.campaign.title),
+            tags: [
+              { name: "campaign", value: loaded.campaign.slug.replace(/[^A-Za-z0-9_-]/g, "_") },
+              { name: "email", value: "welcome" },
+            ],
+          });
+          if (!sent.ok && !sent.skipped) console.error("[Campaign] welcome email failed:", sent.error);
+        } catch (err) {
+          console.error("[Campaign] welcome email error:", err);
+        }
       }
 
       return { isNew, calendar: calendarFor(loaded, signup, new Date(), ENV.cookieSecret) };
