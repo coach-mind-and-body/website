@@ -1111,6 +1111,8 @@ export const recipes = mysqlTable("recipes", {
   showNutrition: boolean("showNutrition").default(true).notNull(),
   isPublished: boolean("isPublished").default(false).notNull(),
   isFeatured: boolean("isFeatured").default(false).notNull(),
+  /** Hidden from everyone but admins until this moment (e.g. a gift-campaign day). Null = always available. */
+  availableFrom: timestamp("availableFrom"),
   createdByUserId: int("createdByUserId"),
   createdAt: timestamp("createdAt").defaultNow().notNull(),
   updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),

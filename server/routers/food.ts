@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { TRPCError } from "@trpc/server";
-import { and, desc, eq, like, or, sql } from "drizzle-orm";
+import { and, desc, eq, isNull, like, lte, or, sql } from "drizzle-orm";
 import {
   adminProcedure,
   protectedProcedure,
@@ -20,6 +20,7 @@ import {
 } from "../../drizzle/schema";
 import {
   guessAisle,
+  isRecipeAvailable,
   MEAL_SLOTS,
   normalizeIngredientName,
   parseJsonArray,
@@ -73,6 +74,8 @@ const recipeWriteSchema = z.object({
   showNutrition: z.boolean().optional(),
   isPublished: z.boolean().optional(),
   isFeatured: z.boolean().optional(),
+  /** ISO time the recipe unlocks for clients; null = always available. */
+  availableFrom: z.string().datetime().nullable().optional(),
 });
 
 const slotWriteSchema = z.object({
@@ -155,6 +158,8 @@ export const foodRouter = router({
 
       const conditions = [];
       if (!includeDrafts) conditions.push(eq(recipes.isPublished, true));
+      // Recipes with an unlock time (gift-campaign days) stay hidden until then, except for admins.
+      if (!isAdmin) conditions.push(or(isNull(recipes.availableFrom), lte(recipes.availableFrom, new Date()))!);
       if (input?.q?.trim()) {
         const q = `%${input.q.trim()}%`;
         conditions.push(or(like(recipes.title, q), like(recipes.description, q)));
@@ -190,7 +195,7 @@ export const foodRouter = router({
       const db = await requireDb();
       const [row] = await db.select().from(recipes).where(eq(recipes.slug, input.slug)).limit(1);
       if (!row) throw new TRPCError({ code: "NOT_FOUND", message: "Recipe not found" });
-      if (!row.isPublished && ctx.user?.role !== "admin") {
+      if ((!row.isPublished || !isRecipeAvailable(row)) && ctx.user?.role !== "admin") {
         throw new TRPCError({ code: "NOT_FOUND", message: "Recipe not found" });
       }
       const favs = await favoriteIdsFor(ctx.user?.id);
@@ -203,7 +208,7 @@ export const foodRouter = router({
       const db = await requireDb();
       const [row] = await db.select().from(recipes).where(eq(recipes.id, input.id)).limit(1);
       if (!row) throw new TRPCError({ code: "NOT_FOUND", message: "Recipe not found" });
-      if (!row.isPublished && ctx.user?.role !== "admin") {
+      if ((!row.isPublished || !isRecipeAvailable(row)) && ctx.user?.role !== "admin") {
         throw new TRPCError({ code: "NOT_FOUND", message: "Recipe not found" });
       }
       const favs = await favoriteIdsFor(ctx.user?.id);
@@ -239,6 +244,7 @@ export const foodRouter = router({
         showNutrition: input.showNutrition ?? true,
         isPublished: input.isPublished ?? false,
         isFeatured: input.isFeatured ?? false,
+        availableFrom: input.availableFrom ? new Date(input.availableFrom) : null,
         createdByUserId: ctx.user.id,
       })
       .$returningId();
@@ -281,6 +287,12 @@ export const foodRouter = router({
           showNutrition: input.showNutrition ?? existing.showNutrition,
           isPublished: input.isPublished ?? existing.isPublished,
           isFeatured: input.isFeatured ?? existing.isFeatured,
+          availableFrom:
+            input.availableFrom === undefined
+              ? existing.availableFrom
+              : input.availableFrom
+                ? new Date(input.availableFrom)
+                : null,
         })
         .where(eq(recipes.id, input.id));
       return { id: input.id, slug };
@@ -515,7 +527,10 @@ export const foodRouter = router({
                 sql`, `
               )})`
             );
-    const recipeMap = Object.fromEntries(recipeRows.map((r) => [r.id, hydrateRecipe(r)]));
+    // Locked recipes (unlock time still ahead) stay out for non-admins, same as the recipe list.
+    const recipeMap = Object.fromEntries(
+      recipeRows.filter((r) => ctx.user?.role === "admin" || isRecipeAvailable(r)).map((r) => [r.id, hydrateRecipe(r)])
+    );
     return {
       ...plan,
       tags: parseStringArray(plan.tagsJson),
@@ -575,7 +590,10 @@ export const foodRouter = router({
                 sql`, `
               )})`
             );
-    const recipeMap = Object.fromEntries(recipeRows.map((r) => [r.id, hydrateRecipe(r)]));
+    // Locked recipes (unlock time still ahead) stay out until they unlock.
+    const recipeMap = Object.fromEntries(
+      recipeRows.filter((r) => isRecipeAvailable(r)).map((r) => [r.id, hydrateRecipe(r)])
+    );
     return {
       ...plan,
       tags: parseStringArray(plan.tagsJson),

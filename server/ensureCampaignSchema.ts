@@ -1,7 +1,8 @@
 import { sql, eq } from "drizzle-orm";
 import type { getDb } from "./db";
-import { seasonalCampaigns, seasonalCampaignDays } from "../drizzle/schema";
+import { recipes, seasonalCampaigns, seasonalCampaignDays } from "../drizzle/schema";
 import { CHRISTMAS_2026_SEED } from "./campaignSeed";
+import { CHRISTMAS_2026_RECIPES } from "./campaignRecipeSeed";
 
 type Db = NonNullable<Awaited<ReturnType<typeof getDb>>>;
 
@@ -56,6 +57,45 @@ CREATE TABLE IF NOT EXISTS \`seasonal_campaign_signups\` (
 )
 `;
 
+// Same SQL as drizzle/0038_recipes_available_from.sql.
+const ADD_RECIPE_AVAILABLE_FROM = "ALTER TABLE `recipes` ADD COLUMN `availableFrom` timestamp NULL";
+
+function isDuplicateColumn(err: unknown): boolean {
+  const text = String((err as { code?: string })?.code ?? "") + String(err) + String((err as { cause?: unknown })?.cause ?? "");
+  return text.includes("ER_DUP_FIELDNAME") || text.includes("Duplicate column") || text.includes("1060");
+}
+
+/** Add the campaign's recipes to the Food Vault once (by slug), each hidden until its day. */
+export async function seedChristmasRecipes(db: Db): Promise<void> {
+  for (const r of CHRISTMAS_2026_RECIPES) {
+    const [existing] = await db.select({ id: recipes.id }).from(recipes).where(eq(recipes.slug, r.slug)).limit(1);
+    if (existing) continue;
+    await db.insert(recipes).values({
+      slug: r.slug,
+      title: r.title,
+      description: r.description,
+      source: "coach",
+      tagsJson: JSON.stringify(r.tags),
+      mealSlotsJson: JSON.stringify(r.mealSlots),
+      prepMinutes: r.prepMinutes,
+      cookMinutes: r.cookMinutes,
+      servings: r.servings,
+      calories: r.calories,
+      protein: r.protein,
+      carbs: r.carbs,
+      fat: r.fat,
+      fiber: r.fiber,
+      ingredientsJson: JSON.stringify(r.ingredients),
+      stepsJson: JSON.stringify(r.steps),
+      notes: r.notes,
+      showNutrition: true,
+      isPublished: true,
+      isFeatured: false,
+      availableFrom: new Date(r.availableFrom),
+    });
+  }
+}
+
 /** Insert the Christmas campaign once. Never touches it again, so admin edits stick. */
 export async function seedChristmasCampaign(db: Db): Promise<void> {
   const seed = CHRISTMAS_2026_SEED;
@@ -81,10 +121,17 @@ let ready: Promise<void> | null = null;
 export async function ensureCampaignSchema(db: Db): Promise<void> {
   if (!ready) {
     ready = (async () => {
+      // First, so the Food Vault never runs without this column even if seeding below hiccups.
+      try {
+        await db.execute(sql.raw(ADD_RECIPE_AVAILABLE_FROM));
+      } catch (err) {
+        if (!isDuplicateColumn(err)) throw err;
+      }
       await db.execute(sql.raw(CREATE_CAMPAIGNS));
       await db.execute(sql.raw(CREATE_CAMPAIGN_DAYS));
       await db.execute(sql.raw(CREATE_CAMPAIGN_SIGNUPS));
       await seedChristmasCampaign(db);
+      await seedChristmasRecipes(db);
     })().catch((err) => {
       ready = null;
       throw err;
