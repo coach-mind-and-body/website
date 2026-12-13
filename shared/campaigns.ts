@@ -35,6 +35,8 @@ export type CampaignRow = {
   startDate: string; // YYYY-MM-DD in the campaign's timezone
   timezone: string;
   isActive: boolean;
+  /** Daily app push at 7 AM on each gift day. Missing means on. */
+  pushEnabled?: boolean | null;
 };
 
 export type CampaignDayRow = {
@@ -49,6 +51,8 @@ export type CampaignDayRow = {
   recipeBody: string | null;
   imageUrl: string | null;
   isBonus: boolean;
+  /** Optional wording for that morning's app push. Blank uses the default. */
+  pushMessage?: string | null;
 };
 
 export type CampaignStatus = "upcoming" | "live" | "ended";
@@ -333,4 +337,63 @@ export function buildReminderIcs(slug: string, title: string, pageUrl: string, p
     "END:VCALENDAR",
     "",
   ].join("\r\n");
+}
+
+// ---------- Email deep links + daily app push ----------
+
+/** Links in emails: opens the app on that day if installed, otherwise the web page. */
+export function campaignDayPath(slug: string, dayNumber: number): string {
+  return `/${slug}/day/${dayNumber}`;
+}
+
+/** The app push goes out this many hours after midnight on each gift day (7 AM). */
+export const PUSH_HOURS_AFTER_UNLOCK = REMINDER_HOURS_AFTER_UNLOCK;
+/** If the server was down at 7 AM, still send until this many hours after. */
+export const PUSH_GRACE_HOURS = 4;
+
+export type CampaignPush = {
+  dayNumber: number;
+  title: string;
+  body: string;
+  path: string;
+};
+
+export function defaultPushText(
+  campaign: Pick<CampaignRow, "title">,
+  day: Pick<CampaignDayRow, "dayNumber" | "title">,
+  dayCount: number
+): { title: string; body: string } {
+  if (day.dayNumber >= dayCount) {
+    // Only sent once everything is open, so the bonus can be hinted at here.
+    return {
+      title: "🎄 Merry Christmas! Your last gift is open",
+      body: `Day ${day.dayNumber}: ${day.title}, plus one more surprise. Tap to unwrap.`,
+    };
+  }
+  return {
+    title: `🎁 Day ${day.dayNumber} is ready to unwrap`,
+    body: `${day.title}. Tap to open today's gift from ${campaign.title}.`,
+  };
+}
+
+/** Which day's push is due right now, if any. Bonus rows never get their own push. */
+export function campaignPushDue(campaign: CampaignRow, days: CampaignDayRow[], now: Date): CampaignPush | null {
+  if (!campaign.isActive || campaign.pushEnabled === false) return null;
+  const regular = days.filter((d) => !d.isBonus);
+  const dayCount = campaignDayCount(days);
+  for (const day of regular) {
+    const sendAt = dayUnlockAt(campaign, day.dayNumber).getTime() + PUSH_HOURS_AFTER_UNLOCK * 3_600_000;
+    const t = now.getTime();
+    if (t >= sendAt && t < sendAt + PUSH_GRACE_HOURS * 3_600_000) {
+      const fallback = defaultPushText(campaign, day, dayCount);
+      const custom = day.pushMessage?.trim();
+      return {
+        dayNumber: day.dayNumber,
+        title: fallback.title,
+        body: custom || fallback.body,
+        path: campaignDayPath(campaign.slug, day.dayNumber),
+      };
+    }
+  }
+  return null;
 }

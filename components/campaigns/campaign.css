@@ -139,3 +139,18 @@
 @media (prefers-reduced-motion: reduce) {
   .cmp *, .cmp-modal *, .cmp-bouncer *, .cmp-sleigh * { animation: none !important; transition: none !important; }
 }
+
+/* Day linked from an email (?day=N) */
+.cmp .cmp-focus > .cmp-gift {
+  outline: 4px solid var(--gold);
+  outline-offset: 4px;
+  border-radius: 18px;
+  animation: cmp-focus-glow 1.6s ease-in-out 3;
+}
+@keyframes cmp-focus-glow {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(201, 154, 59, 0); }
+  50% { box-shadow: 0 0 0 12px rgba(201, 154, 59, 0.35); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .cmp .cmp-focus > .cmp-gift { animation: none; }
+}

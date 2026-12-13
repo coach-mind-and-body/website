@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { DM_Serif_Display, Nunito_Sans } from "next/font/google";
 import { isCampaignSlug } from "@shared/campaigns";
+import { BRAND, absoluteUrl } from "@shared/brand";
 import CampaignLandingClient from "./CampaignLandingClient";
 
 /**
@@ -44,6 +45,8 @@ export async function generateMetadata({ params }: { params: Promise<Params> }):
     alternates: { canonical: `/${campaign.slug}` },
     openGraph: { title, description, url: `/${campaign.slug}`, type: "website" },
     twitter: { card: "summary_large_image", title, description },
+    // Safari's app banner: "Open" hands this link to the app, which opens the gift calendar.
+    itunes: { appId: BRAND.appStoreId, appArgument: absoluteUrl(`/${campaign.slug}/day/today`) },
   };
 }
 

@@ -93,8 +93,12 @@ enum DeepLink: String {
     case scan
     case form
     case fitness
+    /// Seasonal gift calendar (12 Days of Christmas): email links and the daily push.
+    case gifts
 
     static var pending: DeepLink?
+    /// Set when a gift link or push names a day. The gift calendar highlights it.
+    static var pendingGiftDay: Int?
     /// Set when a push names a thread. The coach inbox consumes it.
     static var pendingConversationId: Int?
     /// Set when a worksheet push names a form. The programs screen opens it.
@@ -147,6 +151,11 @@ enum DeepLink: String {
             else if let n = raw as? NSNumber { pendingFormId = n.intValue }
             else if let s = raw as? String, let n = Int(s) { pendingFormId = n }
         }
+        if let raw = userInfo["giftDay"] {
+            if let n = raw as? Int { pendingGiftDay = n }
+            else if let n = raw as? NSNumber { pendingGiftDay = n.intValue }
+            else if let s = raw as? String, let n = Int(s) { pendingGiftDay = n }
+        }
         if let raw = userInfo["tab"] as? String, let link = DeepLink(rawValue: raw.lowercased()) {
             return link
         }
@@ -194,6 +203,11 @@ enum DeepLink: String {
         }
         let parts = url.path.split(separator: "/").map { $0.lowercased() }
         guard let root = parts.first else { return nil }
+        // /12-days-of-christmas/day/3 (or /day/today from Safari's app banner)
+        if parts.count >= 3, parts[1] == "day", root != "habit-tracker", root != "portal" {
+            if let n = Int(parts[2]), n > 0 { pendingGiftDay = n } else { pendingGiftDay = nil }
+            return .gifts
+        }
         if root == "portal" {
             if parts.count >= 2, parts[1] == "forms" {
                 if parts.count >= 3, let id = Int(parts[2]), id > 0 {

@@ -14,6 +14,9 @@ export const UNIVERSAL_LINK_PATHS = [
   "/portal",
   "/portal/",
   "/portal/*",
+  // Gift campaign email links (/12-days-of-christmas/day/3) open the app's gift calendar.
+  // The campaign page itself stays in Safari. Add a line here for each new campaign web address.
+  "/12-days-of-christmas/day/*",
 ] as const;
 
 export function appleAppSiteAssociation() {

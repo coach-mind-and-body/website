@@ -1317,6 +1317,8 @@ export const seasonalCampaigns = mysqlTable(
     startDate: date("startDate", { mode: "string" }).notNull(),
     timezone: varchar("timezone", { length: 64 }).notNull().default("America/Denver"),
     isActive: boolean("isActive").notNull().default(true),
+    /** Daily 7 AM app push on each gift day. */
+    pushEnabled: boolean("pushEnabled").notNull().default(true),
     createdAt: timestamp("createdAt").defaultNow().notNull(),
   },
   (table) => [uniqueIndex("seasonal_campaigns_slug").on(table.slug)]
@@ -1340,8 +1342,23 @@ export const seasonalCampaignDays = mysqlTable(
     imageUrl: varchar("imageUrl", { length: 1000 }),
     /** A surprise extra: hidden completely until its day unlocks. */
     isBonus: boolean("isBonus").notNull().default(false),
+    /** Optional wording for that morning's app push. Blank uses the default. */
+    pushMessage: varchar("pushMessage", { length: 240 }),
   },
   (table) => [uniqueIndex("seasonal_campaign_days_day").on(table.campaignId, table.dayNumber, table.isBonus)]
+);
+
+/** One row per campaign day whose morning app push has gone out. Stops double sends across restarts. */
+export const seasonalCampaignPushRuns = mysqlTable(
+  "seasonal_campaign_push_runs",
+  {
+    id: int("id").autoincrement().primaryKey(),
+    campaignId: int("campaignId").notNull(),
+    dayNumber: int("dayNumber").notNull(),
+    sentCount: int("sentCount").notNull().default(0),
+    createdAt: timestamp("createdAt").defaultNow().notNull(),
+  },
+  (table) => [uniqueIndex("seasonal_campaign_push_runs_day").on(table.campaignId, table.dayNumber)]
 );
 
 export const seasonalCampaignSignups = mysqlTable(

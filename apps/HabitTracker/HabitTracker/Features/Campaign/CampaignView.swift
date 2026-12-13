@@ -99,6 +99,8 @@ final class CampaignStore {
     private let auth: AuthStore
     private(set) var calendar: CampaignCalendar?
     var showSheet = false
+    /// Day named by an email link or the morning push. Its present bounces and gets a glow.
+    var focusDay: Int?
 
     init(auth: AuthStore) {
         self.auth = auth
@@ -139,6 +141,25 @@ final class CampaignStore {
         guard UserDefaults.standard.string(forKey: key) != todayKey else { return }
         UserDefaults.standard.set(todayKey, forKey: key)
         showSheet = true
+    }
+
+    /// From an email link or a push: fresh data, then the gift calendar with that day highlighted.
+    func openFromLink(day: Int?) async {
+        await load()
+        guard let calendar else { return }
+        focusDay = day.flatMap { n in calendar.days.contains { $0.dayNumber == n && !$0.isBonus } ? n : nil }
+        markAutoShownToday()
+        showSheet = true
+    }
+
+    /// The link already showed the calendar, so launch doesn't pop it up a second time today.
+    private func markAutoShownToday() {
+        guard let calendar else { return }
+        let tz = TimeZone(identifier: calendar.campaign.timezone) ?? AppConfig.mountainTimeZone
+        let f = DateFormatter()
+        f.timeZone = tz
+        f.dateFormat = "yyyy-MM-dd"
+        UserDefaults.standard.set(f.string(from: Date()), forKey: "campaign.lastAutoShown.\(calendar.campaign.slug)")
     }
 
     func giftURL(_ day: CampaignDay) -> URL? {
@@ -308,6 +329,7 @@ struct CampaignSheet: View {
                 }
             }
         }
+        .onDisappear { store.focusDay = nil }
         .task {
             // Ask the server again when the next door is due.
             while !Task.isCancelled {
@@ -361,6 +383,7 @@ struct CampaignSheet: View {
     @ViewBuilder
     private func door(_ day: CampaignDay, calendar: CampaignCalendar) -> some View {
         let isToday = day.unlocked && day.dayNumber == store.today
+        let isFocus = day.dayNumber == store.focusDay
         Button {
             if day.unlocked {
                 openDay = day
@@ -372,7 +395,7 @@ struct CampaignSheet: View {
                 Image(systemName: day.unlocked ? "gift.fill" : "lock.fill")
                     .font(.system(size: day.unlocked ? 34 : 24))
                     .foregroundStyle(day.unlocked ? CampaignPalette.gift(day.dayNumber) : HTTheme.muted.opacity(0.6))
-                    .campaignBounce(isToday)
+                    .campaignBounce(isToday || (isFocus && day.unlocked))
                     .frame(height: 40)
                 Text("Day \(day.dayNumber)")
                     .font(.system(.headline, design: .serif))
@@ -389,7 +412,10 @@ struct CampaignSheet: View {
             .background(isToday ? CampaignPalette.pinkSoft : (day.unlocked ? Color.white : Color(white: 0.96)), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
             .overlay(
                 RoundedRectangle(cornerRadius: 18, style: .continuous)
-                    .stroke(isToday ? CampaignPalette.pink : HTTheme.roseBorder, style: StrokeStyle(lineWidth: isToday ? 2 : 1, dash: isToday ? [6, 4] : []))
+                    .stroke(
+                        isToday ? CampaignPalette.pink : (isFocus ? HTTheme.gold : HTTheme.roseBorder),
+                        style: StrokeStyle(lineWidth: isToday || isFocus ? 2 : 1, dash: isToday ? [6, 4] : [])
+                    )
             )
         }
         .buttonStyle(.plain)

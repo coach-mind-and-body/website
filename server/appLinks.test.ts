@@ -24,6 +24,12 @@ describe("apple app site association", () => {
     expect(joined).not.toContain("/health-wellness-blog");
   });
 
+  it("opens gift-day email links in the app but leaves the campaign page in Safari", () => {
+    expect(UNIVERSAL_LINK_PATHS).toContain("/12-days-of-christmas/day/*");
+    expect(UNIVERSAL_LINK_PATHS).not.toContain("/12-days-of-christmas");
+    expect(UNIVERSAL_LINK_PATHS).not.toContain("/12-days-of-christmas/*");
+  });
+
   it("serves json with no redirect", async () => {
     const response = GET();
     expect(response.status).toBe(200);

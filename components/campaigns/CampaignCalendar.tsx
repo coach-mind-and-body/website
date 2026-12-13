@@ -87,6 +87,19 @@ export function CampaignCalendar({ data, previewNow, onDueRefresh }: Props) {
     if (!preview) setOpened(readOpened(slug));
   }, [preview, slug]);
 
+  // Email links land here as ?day=N: scroll to that present and give it a glow.
+  const [focusDay, setFocusDay] = useState<number | null>(null);
+  useEffect(() => {
+    if (preview) return;
+    const n = Number(new URLSearchParams(window.location.search).get("day"));
+    if (!Number.isInteger(n) || n < 1) return;
+    setFocusDay(n);
+    const id = window.setTimeout(() => {
+      document.getElementById(`cmp-day-${n}`)?.scrollIntoView({ behavior: "smooth", block: "center" });
+    }, 400);
+    return () => window.clearTimeout(id);
+  }, [preview]);
+
   // Ask the server again the moment the next door is due.
   const next = nextLocked(data.days);
   const dueAt = next ? new Date(next.unlockAt).getTime() : null;
@@ -139,7 +152,7 @@ export function CampaignCalendar({ data, previewNow, onDueRefresh }: Props) {
           const date = fmtDate(d.unlockAt, tz, { month: "short", day: "numeric" });
           if (d.unlocked && d.dayNumber === today) {
             return (
-              <li key={d.dayNumber}>
+              <li key={d.dayNumber} id={`cmp-day-${d.dayNumber}`} className={focusDay === d.dayNumber ? "cmp-focus" : undefined}>
                 {showBouncer ? (
                   <button type="button" className="cmp-gift today" onClick={() => open(d)} aria-label={`Day ${d.dayNumber}: open today's gift`}>
                     <span className="spark">?</span>
@@ -158,7 +171,7 @@ export function CampaignCalendar({ data, previewNow, onDueRefresh }: Props) {
           if (d.unlocked) {
             const seen = opened.has(d.dayNumber);
             return (
-              <li key={d.dayNumber}>
+              <li key={d.dayNumber} id={`cmp-day-${d.dayNumber}`} className={focusDay === d.dayNumber ? "cmp-focus" : undefined}>
                 <button type="button" className="cmp-gift open" onClick={() => open(d)} aria-label={`Day ${d.dayNumber}: ${d.title}`}>
                   <span className="cmp-badge">{seen ? "✓ Opened" : "Open me"}</span>
                   <img src={art} alt="" loading="lazy" />
@@ -171,7 +184,7 @@ export function CampaignCalendar({ data, previewNow, onDueRefresh }: Props) {
           const left = countdownParts(new Date(d.unlockAt).getTime() - (now?.getTime() ?? 0));
           const soon = !!now && d.dayNumber === next?.dayNumber && left.d === 0;
           return (
-            <li key={d.dayNumber}>
+            <li key={d.dayNumber} id={`cmp-day-${d.dayNumber}`} className={focusDay === d.dayNumber ? "cmp-focus" : undefined}>
               <button type="button" className="cmp-gift locked" aria-disabled="true" onClick={() => open(d)} aria-label={`Day ${d.dayNumber}, locked until ${date}`}>
                 <span className="cmp-badge">🔒 {date}</span>
                 <img src={art} alt="" loading="lazy" />

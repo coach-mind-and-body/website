@@ -10,12 +10,16 @@ import {
   CAMPAIGN_GIFT_TYPES,
   DEFAULT_CAMPAIGN_TIMEZONE,
   buildDayViews,
+  campaignDayCount,
+  campaignDayPath,
+  defaultPushText,
   isCampaignSlug,
   isInAppWindow,
   summarizeCampaign,
   zonedMidnightUtc,
 } from "@shared/campaigns";
 import { absoluteUrl } from "@shared/brand";
+import { sendCampaignTestPush } from "../campaignPush";
 import { metaTrackingInputSchema } from "@shared/metaTracking";
 import { getClientIp, rateLimit } from "../../lib/rateLimit";
 import {
@@ -93,6 +97,7 @@ const dayInput = z.object({
   recipeBody: z.string().max(60000).nullable().optional(),
   imageUrl: z.string().max(1000).nullable().optional(),
   isBonus: z.boolean().default(false),
+  pushMessage: z.string().max(240).nullable().optional(),
 });
 
 const campaignInput = z.object({
@@ -104,6 +109,7 @@ const campaignInput = z.object({
   startDate: dateStr,
   timezone: z.string().min(1).max(64).default(DEFAULT_CAMPAIGN_TIMEZONE),
   isActive: z.boolean(),
+  pushEnabled: z.boolean().optional(),
 });
 
 const uploadInput = z.object({
@@ -285,6 +291,7 @@ export const seasonalCampaignsRouter = router({
       giftUrl: rest.giftUrl?.trim() || null,
       recipeBody: rest.recipeBody ?? null,
       imageUrl: rest.imageUrl?.trim() || null,
+      pushMessage: rest.pushMessage === undefined ? undefined : rest.pushMessage?.trim() || null,
     };
     try {
       if (id) {
@@ -367,6 +374,26 @@ export const seasonalCampaignsRouter = router({
           privateGiftLink: (day) => signGiftLink(ENV.cookieSecret, day.id, 0, new Date()),
         }),
       };
+    }),
+
+  /** Sends that day's app push to the admin's own phone, so Lee Anne can see the wording. */
+  adminSendTestPush: adminProcedure
+    .input(z.object({ campaignId: z.number().int().positive(), dayNumber: z.number().int().min(1).max(60) }))
+    .mutation(async ({ input, ctx }) => {
+      const db = await requireDb();
+      const loaded = await loadCampaignById(db, input.campaignId);
+      if (!loaded) throw new TRPCError({ code: "NOT_FOUND" });
+      const day = loaded.days.find((d) => !d.isBonus && d.dayNumber === input.dayNumber);
+      if (!day) throw new TRPCError({ code: "NOT_FOUND", message: `There is no Day ${input.dayNumber}.` });
+      const text = defaultPushText(loaded.campaign, day, campaignDayCount(loaded.days));
+      const push = {
+        dayNumber: day.dayNumber,
+        title: text.title,
+        body: day.pushMessage?.trim() || text.body,
+        path: campaignDayPath(loaded.campaign.slug, day.dayNumber),
+      };
+      const result = await sendCampaignTestPush(ctx.user.id, push);
+      return { ...result, title: push.title, body: push.body };
     }),
 
   adminSignups: adminProcedure.input(z.object({ id: z.number().int().positive() })).query(async ({ input }) => {

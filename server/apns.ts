@@ -28,6 +28,8 @@ export type ApnsData = {
   messageId?: number;
   habitId?: number;
   formId?: number;
+  /** Seasonal gift campaign day the push is about. */
+  giftDay?: number;
   sessionUrl?: string;
   interruptionLevel?: "passive" | "active" | "time-sensitive" | "critical";
   mutableContent?: boolean;
@@ -128,6 +130,7 @@ export function buildApnsBody(alert: { title: string; body: string }, data: Apns
   if (data.messageId != null) payload.messageId = data.messageId;
   if (data.habitId != null) payload.habitId = data.habitId;
   if (data.formId != null) payload.formId = data.formId;
+  if (data.giftDay != null) payload.giftDay = data.giftDay;
   if (data.sessionUrl) payload.sessionUrl = data.sessionUrl;
   return JSON.stringify(payload);
 }
