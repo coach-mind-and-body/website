@@ -154,12 +154,18 @@ final class CampaignStore {
 
     /// The link already showed the calendar, so launch doesn't pop it up a second time today.
     private func markAutoShownToday() {
-        guard let calendar else { return }
-        let tz = TimeZone(identifier: calendar.campaign.timezone) ?? AppConfig.mountainTimeZone
+        guard let calendar, let key = dayKey() else { return }
+        UserDefaults.standard.set(key, forKey: "campaign.lastAutoShown.\(calendar.campaign.slug)")
+    }
+
+    /// Today's date in the campaign's time zone, e.g. "2026-12-16".
+    func dayKey(_ date: Date = Date()) -> String? {
+        guard let calendar else { return nil }
         let f = DateFormatter()
-        f.timeZone = tz
+        f.timeZone = TimeZone(identifier: calendar.campaign.timezone) ?? AppConfig.mountainTimeZone
+        f.locale = Locale(identifier: "en_US_POSIX")
         f.dateFormat = "yyyy-MM-dd"
-        UserDefaults.standard.set(f.string(from: Date()), forKey: "campaign.lastAutoShown.\(calendar.campaign.slug)")
+        return f.string(from: date)
     }
 
     func giftURL(_ day: CampaignDay) -> URL? {
@@ -257,6 +263,7 @@ struct CampaignSheet: View {
     @State private var openDay: CampaignDay?
     @State private var nudge: String?
     @State private var reminder: CampaignReminder?
+    @State private var showIntro = false
 
     private let columns = [GridItem(.flexible(), spacing: 12), GridItem(.flexible(), spacing: 12), GridItem(.flexible(), spacing: 12)]
 
@@ -329,6 +336,30 @@ struct CampaignSheet: View {
                 }
             }
         }
+        .overlay {
+            if showIntro, let calendar = store.calendar {
+                let intro = introText(calendar)
+                CampaignIntroView(title: calendar.campaign.title, subtitle: intro.subtitle, buttonTitle: intro.button) { openToday in
+                    if let key = store.dayKey() {
+                        UserDefaults.standard.set(key, forKey: CampaignSheet.introKey(calendar.campaign.slug))
+                    }
+                    withAnimation(.easeOut(duration: 0.35)) { showIntro = false }
+                    if openToday, let today = store.today,
+                       let day = calendar.days.first(where: { $0.dayNumber == today && !$0.isBonus && $0.unlocked }) {
+                        openDay = day
+                    }
+                }
+                .transition(.opacity)
+            }
+        }
+        .onAppear {
+            // Full intro the first time, then once on each day a new gift is open.
+            guard let calendar = store.calendar else { return }
+            let seen = UserDefaults.standard.string(forKey: CampaignSheet.introKey(calendar.campaign.slug))
+            if seen == nil || (store.today != nil && seen != store.dayKey()) {
+                showIntro = true
+            }
+        }
         .onDisappear { store.focusDay = nil }
         .task {
             // Ask the server again when the next door is due.
@@ -340,6 +371,19 @@ struct CampaignSheet: View {
                 await store.load()
             }
         }
+    }
+
+    /// The day (campaign time zone) the intro last played on this device.
+    static func introKey(_ slug: String) -> String { "campaign.introDay.\(slug)" }
+
+    private func introText(_ calendar: CampaignCalendar) -> (subtitle: String, button: String) {
+        if let today = store.today {
+            if today >= calendar.campaign.dayCount {
+                return ("Merry Christmas! Day \(today) is ready to unwrap.", "Unwrap Day \(today)")
+            }
+            return ("Day \(today) is ready to unwrap.", "Unwrap Day \(today)")
+        }
+        return ("\(calendar.campaign.dayCount) gifts. One every morning.", "Open my calendar")
     }
 
     private func header(_ calendar: CampaignCalendar) -> some View {
