@@ -184,6 +184,12 @@ struct MainTabView: View {
             tab = .programs
         case .food, .scan:
             if !auth.usesAdminChrome { tab = .recipes }
+        case .recipes:
+            if auth.usesAdminChrome {
+                DeepLink.pendingRecipe = nil
+            } else {
+                tab = .recipes
+            }
         case .fitness:
             if !auth.usesAdminChrome { tab = .fitness }
         case .form:
@@ -293,9 +299,12 @@ struct RecipesHubView: View {
     @Bindable var auth: AuthStore
     @State private var page = 0
     @State private var foodPane = FoodPaneBridge()
+    @State private var recipePath = NavigationPath()
+    @State private var recipeLinkTicket = 0
+    @Environment(\.duoPosture) private var posture
 
     var body: some View {
-        NavigationStack {
+        NavigationStack(path: $recipePath) {
             DuoPanes(style: .augment) {
             VStack(spacing: 0) {
                 Picker("", selection: $page) {
@@ -344,6 +353,53 @@ struct RecipesHubView: View {
                     FoodOpenPane(food: food, auth: auth, pane: foodPane)
                 }
             }
+        }
+        .onAppear { openPendingRecipe() }
+        .onReceive(NotificationCenter.default.publisher(for: .mbrOpenDeepLink)) { note in
+            guard note.userInfo?["link"] as? String == DeepLink.recipes.rawValue else { return }
+            openPendingRecipe()
+        }
+    }
+
+    /// Cold launch and a link opened while the app is already running both land here.
+    /// A missing or still-locked recipe stays on the recipes list.
+    private func openPendingRecipe() {
+        guard let pending = DeepLink.pendingRecipe else { return }
+        DeepLink.pendingRecipe = nil
+        // Switch to Recipes before the fetch so a missing recipe is already on the list.
+        // The page-change handler clears the open-display selection; the slug is applied after that.
+        if page != 1 { page = 1 }
+        guard let slug = pending.slug, !slug.isEmpty else {
+            clearRecipePresentation()
+            return
+        }
+        recipeLinkTicket += 1
+        let ticket = recipeLinkTicket
+        Task {
+            let found = await food.recipe(slug: slug)
+            guard ticket == recipeLinkTicket else { return }
+            guard let found else {
+                clearRecipePresentation()
+                return
+            }
+            presentRecipe(found.slug)
+        }
+    }
+
+    private func clearRecipePresentation() {
+        foodPane.log = nil
+        foodPane.recipeSlug = nil
+        recipePath = NavigationPath()
+    }
+
+    private func presentRecipe(_ slug: String) {
+        if posture.isOpenDisplay {
+            foodPane.log = nil
+            foodPane.recipeSlug = slug
+            recipePath = NavigationPath()
+        } else {
+            recipePath = NavigationPath()
+            recipePath.append(slug)
         }
     }
 }

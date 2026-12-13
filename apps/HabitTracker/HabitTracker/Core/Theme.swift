@@ -84,6 +84,11 @@ struct FormLink: Identifiable, Hashable {
     let id: Int
 }
 
+struct PendingRecipeLink: Equatable {
+    /// Nil opens the recipes list. A slug opens that recipe the way a tap would.
+    var slug: String?
+}
+
 enum DeepLink: String {
     case challenge
     case coach
@@ -93,10 +98,14 @@ enum DeepLink: String {
     case scan
     case form
     case fitness
+    /// A shared recipe: /habit-tracker/recipes or /habit-tracker/recipes/:slug
+    case recipes
     /// Seasonal gift calendar (12 Days of Christmas): email links and the daily push.
     case gifts
 
     static var pending: DeepLink?
+    /// Set when a recipe link names a slug. Nil slug means the recipes list only.
+    static var pendingRecipe: PendingRecipeLink?
     /// Set when a gift link or push names a day. The gift calendar highlights it.
     static var pendingGiftDay: Int?
     /// Set when a push names a thread. The coach inbox consumes it.
@@ -238,6 +247,10 @@ enum DeepLink: String {
                 return .fitness
             case "programs":
                 return .programs
+            case "recipes":
+                let slug = parts.count >= 3 ? String(parts[2]) : ""
+                pendingRecipe = PendingRecipeLink(slug: slug.isEmpty ? nil : slug)
+                return .recipes
             default:
                 break
             }
