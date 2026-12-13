@@ -57,7 +57,7 @@ export function getCampaignWelcomeEmail(input: {
     `<p>Bookmark your calendar so it's easy to find each morning.</p>`,
     `<h3>On an iPhone? Get the app</h3>`,
     `<p>Download the free Mind and Body Reset app and your gift calendar lives right on your phone. You'll get a little nudge at 7 AM when each new present opens, and you can unwrap it in one tap.</p>`,
-    `<p>When you open the app, tap <strong>Sign in with Apple</strong> (the quickest way, no password), or use Google or your email. Your gift calendar will be waiting at the top of the Daily tab.</p>`,
+    `<p>When you open the app, tap <strong>Sign in with Apple</strong> (the quickest way, no password), or use Google or your email. Your gift calendar pops up right away, and it lives at the top of the Habits tab.</p>`,
     appButton,
     status === "upcoming" && christmas ? `<p>P.S. Day 1 is all about pie. Yes, really. 🥧</p>` : "",
   ]
@@ -93,7 +93,7 @@ export function getCampaignWelcomeEmail(input: {
     whenText,
     `Open your calendar: ${calendarUrl}`,
     `On an iPhone? Get the free Mind and Body Reset app and you'll get a nudge at 7 AM when each new present opens: ${appUrl}`,
-    "When you open the app, tap Sign in with Apple (the quickest way, no password), or use Google or your email. Your gift calendar will be waiting at the top of the Daily tab.",
+    "When you open the app, tap Sign in with Apple (the quickest way, no password), or use Google or your email. Your gift calendar pops up right away, and it lives at the top of the Habits tab.",
     status === "upcoming" && christmas ? "P.S. Day 1 is all about pie. Yes, really." : "",
     BRAND.coachName,
   ]
