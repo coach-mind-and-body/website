@@ -37,6 +37,7 @@ struct HabitTrackerApp: App {
     @UIApplicationDelegateAdaptor(PushAppDelegate.self) private var pushDelegate
     @State private var auth = AuthStore()
     @State private var health = HealthKitService()
+    @Environment(\.scenePhase) private var scenePhase
 
     init() {
         NotificationService.installDelegate()
@@ -54,6 +55,15 @@ struct HabitTrackerApp: App {
                 .onContinueUserActivity(NSUserActivityTypeBrowsingWeb) { activity in
                     guard let url = activity.webpageURL else { return }
                     DeepLink.open(url, applyToken: { _ in })
+                }
+                .onChange(of: scenePhase) { _, phase in
+                    guard phase == .active else { return }
+                    // Christmas icon in December, regular icon from January 1.
+                    // A short delay: iOS ignores icon changes made while the app is still launching.
+                    Task { @MainActor in
+                        try? await Task.sleep(for: .seconds(1))
+                        SeasonalAppIcon.applyIfNeeded()
+                    }
                 }
         }
     }
