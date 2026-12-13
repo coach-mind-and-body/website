@@ -7,6 +7,10 @@ import { ENV } from "../_core/env";
 import { BRAND, SITE_URL } from "@shared/brand";
 import { escapeHtml } from "../../lib/htmlEscape";
 import { marketingEmailFooter } from "../emailMarketing";
+import {
+  expandNewsletterButtons,
+  GOLD_BUTTON_STYLE,
+} from "@shared/newsletterButton";
 
 const base = (ENV.appPublicUrl || SITE_URL).replace(/\/$/, "");
 const LOGO = `${base}${BRAND.logoWideUrl}`;
@@ -23,7 +27,7 @@ const shell = {
   h1: `margin:0 0 8px;color:#5a3e28;font-size:22px;font-weight:700;line-height:1.3;`,
   sub: `margin:0;color:#8a7060;font-size:15px;line-height:1.45;`,
   body: `padding:32px 36px 8px;color:#4a4a4a;font-size:16px;line-height:1.65;`,
-  cta: `display:inline-block;background:#c9a96e;color:#ffffff;padding:14px 32px;border-radius:9999px;text-decoration:none;font-size:16px;font-weight:700;`,
+  cta: GOLD_BUTTON_STYLE,
   contentStyles: `
     .nl-content p { margin:0 0 16px; color:#4a4a4a; font-size:16px; line-height:1.65; }
     .nl-content h1, .nl-content h2, .nl-content h3 { color:#5a3e28; font-weight:700; line-height:1.3; margin:24px 0 12px; }
@@ -119,7 +123,7 @@ export function prepareBodyHtmlForEmail(html: string): string {
     return `<img${attrs}>`;
   });
 
-  return out;
+  return expandNewsletterButtons(out);
 }
 
 function youtubeThumbnailBlock(src: string): string {

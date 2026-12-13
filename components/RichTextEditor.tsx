@@ -21,6 +21,12 @@ import {
   useRef,
 } from "react";
 import {
+  NewsletterButton,
+  NewsletterButtonBubble,
+  NewsletterButtonDialog,
+  placeNewsletterButton,
+} from "@/components/NewsletterButton";
+import {
   Bold,
   Italic,
   UnderlineIcon,
@@ -57,6 +63,8 @@ export interface RichTextEditorHandle {
   insertText: (text: string) => void;
   /** Insert HTML at the cursor */
   insertContent: (html: string) => void;
+  /** Ask for button text and a link, then insert at the cursor */
+  openInsertButton: () => void;
   getEditor: () => Editor | null;
 }
 
@@ -69,6 +77,8 @@ interface RichTextEditorProps {
   viewMode?: "edit" | "split" | "preview";
   /** Show one-click personalization / merge-tag buttons (newsletter-friendly) */
   showMergeTags?: boolean;
+  /** Gold buttons that can be inserted between paragraphs (newsletters) */
+  newsletterButtons?: boolean;
 }
 
 /** Image extension: width presets + left/center/right alignment (email-friendly). */
@@ -848,6 +858,7 @@ function FloatingBubbleToolbar({
       shouldShow={({ editor: ed, state }) => {
         // Hide text formatting bubble when an image is selected
         if (ed.isActive("image")) return false;
+        if (ed.schema.nodes.newsletterButton && ed.isActive("newsletterButton")) return false;
         const { from, to } = state.selection;
         return from !== to;
       }}
@@ -991,6 +1002,7 @@ export const RichTextEditor = forwardRef<
     className,
     viewMode = "edit",
     showMergeTags = false,
+    newsletterButtons = false,
   },
   ref
 ) {
@@ -998,6 +1010,13 @@ export const RichTextEditor = forwardRef<
     open: boolean;
     type: "youtube" | "instagram" | "link";
   }>({ open: false, type: "youtube" });
+  const [buttonDialog, setButtonDialog] = useState<{
+    open: boolean;
+    mode: "insert" | "edit";
+    label: string;
+    href: string;
+    pos: number | null;
+  }>({ open: false, mode: "insert", label: "", href: "", pos: null });
 
   const editor = useEditor({
     extensions: [
@@ -1025,6 +1044,7 @@ export const RichTextEditor = forwardRef<
           class: "youtube-embed",
         },
       }),
+      ...(newsletterButtons ? [NewsletterButton] : []),
     ],
     content: value,
     onUpdate: ({ editor: ed }) => {
@@ -1071,6 +1091,23 @@ export const RichTextEditor = forwardRef<
     [editor]
   );
 
+  const openInsertButton = useCallback(() => {
+    if (!newsletterButtons) return;
+    setButtonDialog({ open: true, mode: "insert", label: "", href: "", pos: null });
+  }, [newsletterButtons]);
+
+  const openEditButton = useCallback(() => {
+    if (!editor) return;
+    const attrs = editor.getAttributes("newsletterButton");
+    setButtonDialog({
+      open: true,
+      mode: "edit",
+      label: String(attrs.label ?? ""),
+      href: String(attrs.href ?? ""),
+      pos: editor.state.selection.from,
+    });
+  }, [editor]);
+
   // Expose methods to parent via ref
   useImperativeHandle(
     ref,
@@ -1078,9 +1115,10 @@ export const RichTextEditor = forwardRef<
       insertImage,
       insertText,
       insertContent,
+      openInsertButton,
       getEditor: () => editor,
     }),
-    [editor, insertImage, insertText, insertContent]
+    [editor, insertImage, insertText, insertContent, openInsertButton]
   );
 
   const handleEmbedInsert = useCallback(
@@ -1153,6 +1191,9 @@ export const RichTextEditor = forwardRef<
               )}
               {/* Image size / align when an image is clicked */}
               {editor && <ImageBubbleToolbar editor={editor} />}
+              {editor && newsletterButtons && (
+                <NewsletterButtonBubble editor={editor} onEdit={openEditButton} />
+              )}
             </div>
           )}
           {showPreview && <PreviewPane html={value} />}
@@ -1166,6 +1207,43 @@ export const RichTextEditor = forwardRef<
         onClose={() => setEmbedDialog((prev) => ({ ...prev, open: false }))}
         onInsert={handleEmbedInsert}
       />
+
+      {newsletterButtons && (
+        <NewsletterButtonDialog
+          open={buttonDialog.open}
+          mode={buttonDialog.mode}
+          label={buttonDialog.label}
+          href={buttonDialog.href}
+          onClose={() => setButtonDialog((prev) => ({ ...prev, open: false }))}
+          onSubmit={(label, href) => {
+            if (!editor) return;
+            const placed = placeNewsletterButton(
+              editor,
+              label,
+              href,
+              buttonDialog.mode === "edit" ? buttonDialog.pos : null
+            );
+            if (placed) setButtonDialog((prev) => ({ ...prev, open: false }));
+          }}
+          onRemove={
+            buttonDialog.mode === "edit"
+              ? () => {
+                  if (!editor || buttonDialog.pos == null) return;
+                  const node = editor.state.doc.nodeAt(buttonDialog.pos);
+                  if (node?.type.name === "newsletterButton") {
+                    editor
+                      .chain()
+                      .focus()
+                      .setNodeSelection(buttonDialog.pos)
+                      .deleteSelection()
+                      .run();
+                  }
+                  setButtonDialog((prev) => ({ ...prev, open: false }));
+                }
+              : undefined
+          }
+        />
+      )}
     </>
   );
 });

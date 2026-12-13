@@ -24,6 +24,7 @@ import { toast } from "sonner";
 import { RichTextEditor, type RichTextEditorHandle } from "@/components/RichTextEditor";
 import { trpc } from "@/lib/trpc";
 import { BRAND } from "@shared/brand";
+import { expandNewsletterButtons } from "@shared/newsletterButton";
 
 type AudienceGroup = "finance" | "health" | "all" | "snack_hack" | "real_food_reset";
 type View = "list" | "compose" | "analytics" | "finance" | "history";
@@ -164,7 +165,10 @@ export function AdminNewsletterTab() {
     const greet = personalizePreview(greetingTemplate.trim() || DEFAULT_GREETING, name);
     const ctaL = personalizePreview(ctaLabel.trim(), name);
     const ctaU = ctaUrl.trim();
-    const body = personalizePreview(bodyHtml || "<p></p>", name);
+    const body = personalizePreview(
+      expandNewsletterButtons(bodyHtml || "<p></p>"),
+      name
+    );
     const closing = signOffClosing.trim();
     const sName = signOffName.trim();
     const sTitle = signOffTitle.trim();
@@ -180,6 +184,9 @@ export function AdminNewsletterTab() {
   .body{padding:32px 36px 8px;color:#4a4a4a;font-size:16px;line-height:1.65;}
   .body img{max-width:100%!important;height:auto!important;border-radius:10px;display:block;margin:16px auto;}
   .body a{color:#c9a96e;font-weight:700;}
+  .body table[role="presentation"]{width:auto;margin:28px auto;border-collapse:separate;}
+  .body table[role="presentation"] td{border:none;padding:0;background:#c9a96e;text-align:center;}
+  .body table[role="presentation"] a{color:#ffffff !important;text-decoration:none;}
   .body h1,.body h2,.body h3{color:#5a3e28;}
   .body blockquote{background:#f9f5f0;border-left:4px solid #c9a96e;padding:14px 18px;margin:20px 0;border-radius:0 10px 10px 0;}
   .cta{text-align:center;margin:28px 0;}
@@ -1369,6 +1376,15 @@ export function AdminNewsletterTab() {
                 </button>
                 <button
                   type="button"
+                  onMouseDown={(e) => e.preventDefault()}
+                  onClick={() => editorRef.current?.openInsertButton()}
+                  className="inline-flex items-center gap-1 text-[11px] font-bold px-2.5 py-1 rounded-full"
+                  style={{ background: "#c9a96e", color: "#ffffff" }}
+                >
+                  Insert button
+                </button>
+                <button
+                  type="button"
                   onClick={() => fileInputRef.current?.click()}
                   className="inline-flex items-center gap-1 text-[11px] font-bold px-2.5 py-1 rounded-full"
                   style={{ background: "oklch(0.96 0.025 50)", color: "oklch(0.35 0.02 50)" }}
@@ -1402,6 +1418,7 @@ export function AdminNewsletterTab() {
                 placeholder="Type your message…"
                 className="min-h-[280px]"
                 showMergeTags
+                newsletterButtons
               />
             </div>
 
@@ -1471,6 +1488,9 @@ export function AdminNewsletterTab() {
           <div className="bg-white rounded-xl border border-slate-100 shadow-sm p-5 space-y-3">
             <p className="text-xs font-bold uppercase tracking-wide" style={{ color: "oklch(0.52 0.015 50)" }}>
               Optional gold button
+            </p>
+            <p className="text-[11px]" style={{ color: "oklch(0.55 0.015 50)" }}>
+              This one stays at the bottom of the email. Use Insert button in the body to place a gold button between paragraphs.
             </p>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <input

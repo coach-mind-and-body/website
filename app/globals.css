@@ -883,6 +883,12 @@
   color: oklch(0.20 0.015 50);
 }
 
+/* Inline newsletter button inside the editor */
+.rich-text-editor-content .tiptap div[data-nl-button].ProseMirror-selectednode > span {
+  outline: 2px solid #ffffff;
+  outline-offset: 3px;
+}
+
 /* Safe area padding for notched devices / PWA bottom nav */
 .safe-area-pb {
   padding-bottom: env(safe-area-inset-bottom, 0);
