@@ -1,3 +1,5 @@
+import EventKit
+import EventKitUI
 import SwiftUI
 
 // Seasonal "open a gift" campaigns (12 Days of Christmas, Easter, ...).
@@ -233,6 +235,7 @@ struct CampaignSheet: View {
     @Environment(\.dismiss) private var dismiss
     @State private var openDay: CampaignDay?
     @State private var nudge: String?
+    @State private var reminder: CampaignReminder?
 
     private let columns = [GridItem(.flexible(), spacing: 12), GridItem(.flexible(), spacing: 12), GridItem(.flexible(), spacing: 12)]
 
@@ -251,6 +254,21 @@ struct CampaignSheet: View {
                             bonusCard(bonus)
                         }
                         footerNote(calendar)
+                        if let plan = CampaignReminder.plan(for: calendar, store: store) {
+                            Button {
+                                reminder = plan
+                            } label: {
+                                Label("Add daily reminders to Apple Calendar", systemImage: "calendar.badge.plus")
+                                    .font(.subheadline.weight(.bold))
+                                    .frame(maxWidth: .infinity)
+                                    .padding(.vertical, 12)
+                                    .foregroundStyle(CampaignPalette.green)
+                                    .background(Color.white, in: Capsule())
+                                    .overlay(Capsule().stroke(CampaignPalette.green, lineWidth: 2))
+                            }
+                            .buttonStyle(.plain)
+                            .accessibilityHint("Opens Calendar with a 7 AM reminder for each day still to come")
+                        }
                     }
                     .padding(16)
                 } else {
@@ -265,6 +283,13 @@ struct CampaignSheet: View {
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Done") { dismiss() }
                 }
+            }
+            .sheet(item: $reminder) { plan in
+                AddToCalendarSheet(plan: plan) { saved in
+                    reminder = nil
+                    if saved { show("Added to your calendar. See you tomorrow! 🎁") }
+                }
+                .ignoresSafeArea()
             }
             .navigationDestination(item: $openDay) { day in
                 CampaignGiftView(store: store, day: day)
@@ -420,6 +445,67 @@ struct CampaignSheet: View {
         Task {
             try? await Task.sleep(for: .seconds(2.6))
             withAnimation { nudge = nil }
+        }
+    }
+}
+
+// MARK: - Apple Calendar reminders
+
+/// A 7:00 AM "open today's gift" reminder for each day that hasn't opened yet.
+struct CampaignReminder: Identifiable {
+    let id = UUID()
+    let title: String
+    let start: Date
+    let count: Int
+    let pageURL: URL?
+
+    @MainActor
+    static func plan(for calendar: CampaignCalendar, store: CampaignStore) -> CampaignReminder? {
+        guard let next = store.nextLocked else { return nil }
+        let count = calendar.campaign.dayCount - next.dayNumber + 1
+        guard count > 0 else { return nil }
+        return CampaignReminder(
+            title: "🎁 Open today's gift: \(calendar.campaign.title)",
+            start: next.unlockDate.addingTimeInterval(7 * 3600),
+            count: count,
+            pageURL: URL(string: AppConfig.apiRoot.absoluteString + "/" + calendar.campaign.slug)
+        )
+    }
+}
+
+/// Apple's own "New Event" screen, pre-filled. Since iOS 17 it runs outside the
+/// app, so no calendar permission prompt is needed; the person just taps Add.
+struct AddToCalendarSheet: UIViewControllerRepresentable {
+    let plan: CampaignReminder
+    let onDone: (Bool) -> Void
+
+    func makeCoordinator() -> Coordinator { Coordinator(onDone: onDone) }
+
+    func makeUIViewController(context: Context) -> EKEventEditViewController {
+        let store = EKEventStore()
+        let event = EKEvent(eventStore: store)
+        event.title = plan.title
+        event.startDate = plan.start
+        event.endDate = plan.start.addingTimeInterval(15 * 60)
+        event.url = plan.pageURL
+        event.notes = "A new gift unwraps today. Open the Mind and Body Reset app or \(plan.pageURL?.absoluteString ?? "the website")."
+        event.addRecurrenceRule(EKRecurrenceRule(recurrenceWith: .daily, interval: 1, end: EKRecurrenceEnd(occurrenceCount: plan.count)))
+        event.addAlarm(EKAlarm(relativeOffset: 0))
+        let controller = EKEventEditViewController()
+        controller.eventStore = store
+        controller.event = event
+        controller.editViewDelegate = context.coordinator
+        return controller
+    }
+
+    func updateUIViewController(_ uiViewController: EKEventEditViewController, context: Context) {}
+
+    final class Coordinator: NSObject, EKEventEditViewDelegate {
+        let onDone: (Bool) -> Void
+        init(onDone: @escaping (Bool) -> Void) { self.onDone = onDone }
+
+        func eventEditViewController(_ controller: EKEventEditViewController, didCompleteWith action: EKEventEditViewAction) {
+            onDone(action == .saved)
         }
     }
 }
