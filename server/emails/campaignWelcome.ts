@@ -48,15 +48,16 @@ export function getCampaignWelcomeEmail(input: {
         : `Every gift is open and waiting for you, so unwrap them at your own pace.`;
 
   const appButton = `<div style="text-align:center;margin:18px 0 8px;">
-      <a href="${escapeHtml(appUrl)}" target="_blank" rel="noopener noreferrer" style="display:inline-block;background:#1f7a5a;color:#ffffff;padding:12px 26px;border-radius:9999px;font-weight:700;font-size:15px;text-decoration:none;">Get the free app</a>
+      <a href="${escapeHtml(appUrl)}" target="_blank" rel="noopener noreferrer" style="display:inline-block;background:#1f7a5a;color:#ffffff;padding:12px 26px;border-radius:9999px;font-weight:700;font-size:15px;text-decoration:none;">Get the free iPhone app</a>
     </div>`;
 
   const bodyHtml = [
     `<p>Your <strong>${t}</strong> calendar is saved and waiting for you.</p>`,
     `<p>${whenLine}</p>`,
     `<p>Bookmark your calendar so it's easy to find each morning.</p>`,
-    `<h3>Even easier: get the app</h3>`,
-    `<p>Download the free Mind and Body Reset app and your gift calendar lives right on your phone. You'll get a little nudge at 7 AM when each new present opens, and you can unwrap it in one tap. Just sign in with this same email.</p>`,
+    `<h3>On an iPhone? Get the app</h3>`,
+    `<p>Download the free Mind and Body Reset app and your gift calendar lives right on your phone. You'll get a little nudge at 7 AM when each new present opens, and you can unwrap it in one tap.</p>`,
+    `<p>When you open the app, tap <strong>Sign in with Apple</strong> (the quickest way, no password), or use Google or your email. Your gift calendar will be waiting at the top of the Daily tab.</p>`,
     appButton,
     status === "upcoming" && christmas ? `<p>P.S. Day 1 is all about pie. Yes, really. 🥧</p>` : "",
   ]
@@ -91,7 +92,8 @@ export function getCampaignWelcomeEmail(input: {
     `Your ${title} calendar is saved and waiting for you.`,
     whenText,
     `Open your calendar: ${calendarUrl}`,
-    `Even easier: get the free Mind and Body Reset app. You'll get a nudge at 7 AM when each new present opens. Sign in with this same email: ${appUrl}`,
+    `On an iPhone? Get the free Mind and Body Reset app and you'll get a nudge at 7 AM when each new present opens: ${appUrl}`,
+    "When you open the app, tap Sign in with Apple (the quickest way, no password), or use Google or your email. Your gift calendar will be waiting at the top of the Daily tab.",
     status === "upcoming" && christmas ? "P.S. Day 1 is all about pie. Yes, really." : "",
     BRAND.coachName,
   ]
