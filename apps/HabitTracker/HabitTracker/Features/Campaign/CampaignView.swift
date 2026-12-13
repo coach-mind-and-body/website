@@ -8,14 +8,14 @@ import UserNotifications
 // campaign made in admin shows up without an app release. The server decides
 // what is unlocked; locked days arrive with only a number, teaser and time.
 
-struct CampaignCalendar: Decodable, Equatable {
+struct CampaignCalendar: Codable, Equatable {
     let campaign: CampaignSummary
     let signedUp: Bool
     let firstName: String?
     let days: [CampaignDay]
 }
 
-struct CampaignSummary: Decodable, Equatable {
+struct CampaignSummary: Codable, Equatable {
     let slug: String
     let title: String
     let subtitle: String?
@@ -28,7 +28,7 @@ struct CampaignSummary: Decodable, Equatable {
     let status: String
 }
 
-struct CampaignDay: Decodable, Hashable, Identifiable {
+struct CampaignDay: Codable, Hashable, Identifiable {
     let dayNumber: Int
     let isBonus: Bool
     let unlocked: Bool
@@ -66,6 +66,13 @@ enum CampaignDates {
         return f.string(from: date)
     }
 
+    static func monthDay(_ date: Date, tz: String) -> String {
+        let f = DateFormatter()
+        f.timeZone = TimeZone(identifier: tz) ?? AppConfig.mountainTimeZone
+        f.dateFormat = "MMMM d"
+        return f.string(from: date)
+    }
+
     static func weekday(_ date: Date, tz: String) -> String {
         let f = DateFormatter()
         f.timeZone = TimeZone(identifier: tz) ?? AppConfig.mountainTimeZone
@@ -92,6 +99,21 @@ enum CampaignPalette {
         Color(red: 226 / 255, green: 59 / 255, blue: 74 / 255), Color(red: 90 / 255, green: 155 / 255, blue: 224 / 255),
     ]
     static func gift(_ n: Int) -> Color { giftColors[(max(n, 1) - 1) % giftColors.count] }
+
+    /// Box colors for the drawn present, none gold, so the gold ribbon always shows.
+    static let presentColors: [Color] = [
+        Color(red: 63 / 255, green: 183 / 255, blue: 176 / 255), pink, green,
+        Color(red: 226 / 255, green: 59 / 255, blue: 74 / 255), Color(red: 90 / 255, green: 155 / 255, blue: 224 / 255), deepPink,
+    ]
+    static func present(_ n: Int) -> Color { presentColors[(max(n, 1) - 1) % presentColors.count] }
+}
+
+/// Which gift-calendar screen is up. One sheet, so moving from the welcome to the
+/// calendar is a single, clean hand-off.
+enum CampaignRoute: String, Identifiable {
+    case welcome
+    case calendar
+    var id: String { rawValue }
 }
 
 @Observable
@@ -99,18 +121,42 @@ enum CampaignPalette {
 final class CampaignStore {
     private let auth: AuthStore
     private(set) var calendar: CampaignCalendar?
-    var showSheet = false
+    var route: CampaignRoute?
     /// Day named by an email link or the morning push. Its present bounces and gets a glow.
     var focusDay: Int?
+    /// Gifts this person has already unwrapped on this phone (they open without the animation).
+    private(set) var openedIDs: Set<String> = []
+
+    private static let cacheKey = "campaign.cache.v1"
 
     init(auth: AuthStore) {
         self.auth = auth
+        // The last calendar, so the home card and calendar show instantly; load() refreshes it.
+        if let data = UserDefaults.standard.data(forKey: Self.cacheKey),
+           let cached = try? JSONDecoder().decode(CampaignCalendar.self, from: data),
+           !Self.isPastAppWindow(cached) {
+            calendar = cached
+            syncOpened()
+        }
+    }
+
+    /// The app shows a campaign until a week after its last day (same as the server).
+    private static func isPastAppWindow(_ calendar: CampaignCalendar, now: Date = Date()) -> Bool {
+        guard let ends = CampaignDates.parse(calendar.campaign.endsAt) else { return false }
+        return now > ends.addingTimeInterval(7 * 86_400)
     }
 
     /// The day people should open right now (live campaigns only).
     var today: Int? {
         guard let calendar, calendar.campaign.status == "live" else { return nil }
         return calendar.days.filter { $0.unlocked && !$0.isBonus }.map(\.dayNumber).max()
+    }
+
+    /// Today's gift is out and not unwrapped yet: the present bounces.
+    var todayWaiting: Bool {
+        guard let today, let calendar,
+              let day = calendar.days.first(where: { $0.dayNumber == today && !$0.isBonus }) else { return false }
+        return !hasOpened(day)
     }
 
     var nextLocked: CampaignDay? {
@@ -122,26 +168,66 @@ final class CampaignStore {
             calendar = nil
             return
         }
-        // null (no campaign running) decodes as an error and becomes nil.
-        let next: CampaignCalendar? = try? await auth.client.query(
-            "seasonalCampaigns.getActiveForApp",
-            cachePolicy: .reloadIgnoringLocalCacheData
-        )
-        calendar = next
+        do {
+            let next: CampaignCalendar = try await auth.client.query(
+                "seasonalCampaigns.getActiveForApp",
+                cachePolicy: .reloadIgnoringLocalCacheData
+            )
+            if Task.isCancelled { return }
+            apply(next)
+        } catch APIError.empty {
+            // The server answered null: no campaign is running.
+            apply(nil)
+        } catch APIError.unauthorized {
+            apply(nil)
+        } catch {
+            // Offline or a hiccup: keep the saved calendar, unless it has run its course.
+            if let calendar, Self.isPastAppWindow(calendar) { apply(nil) }
+        }
     }
 
-    /// Once per calendar day (campaign time zone), pop the calendar up on launch.
-    func presentDailyIfNeeded() {
-        guard let calendar else { return }
-        let key = "campaign.lastAutoShown.\(calendar.campaign.slug)"
-        let tz = TimeZone(identifier: calendar.campaign.timezone) ?? AppConfig.mountainTimeZone
-        let f = DateFormatter()
-        f.timeZone = tz
-        f.dateFormat = "yyyy-MM-dd"
-        let todayKey = f.string(from: Date())
-        guard UserDefaults.standard.string(forKey: key) != todayKey else { return }
-        UserDefaults.standard.set(todayKey, forKey: key)
-        showSheet = true
+    private func apply(_ next: CampaignCalendar?) {
+        calendar = next
+        if let next, let data = try? JSONEncoder().encode(next) {
+            UserDefaults.standard.set(data, forKey: Self.cacheKey)
+        } else {
+            UserDefaults.standard.removeObject(forKey: Self.cacheKey)
+        }
+        syncOpened()
+    }
+
+    // MARK: Opened gifts
+
+    private var openedKey: String? { calendar.map { "campaign.opened.\($0.campaign.slug)" } }
+
+    private func syncOpened() {
+        guard let openedKey else { openedIDs = []; return }
+        openedIDs = Set(UserDefaults.standard.stringArray(forKey: openedKey) ?? [])
+    }
+
+    func hasOpened(_ day: CampaignDay) -> Bool { openedIDs.contains(day.id) }
+
+    func markOpened(_ day: CampaignDay) {
+        guard let openedKey, !openedIDs.contains(day.id) else { return }
+        openedIDs.insert(day.id)
+        UserDefaults.standard.set(Array(openedIDs), forKey: openedKey)
+    }
+
+    // MARK: Presenting
+
+    private var welcomeKey: String? { calendar.map { "campaign.welcomed.\($0.campaign.slug)" } }
+
+    /// The one-time welcome, the first time the app is opened while this campaign runs.
+    func presentWelcomeIfNeeded() {
+        guard auth.isSignedIn, route == nil, let calendar, let welcomeKey,
+              calendar.campaign.status != "ended",
+              !UserDefaults.standard.bool(forKey: welcomeKey) else { return }
+        UserDefaults.standard.set(true, forKey: welcomeKey)
+        route = .welcome
+    }
+
+    func openCalendar() {
+        route = .calendar
     }
 
     /// From an email link or a push: fresh data, then the gift calendar with that day highlighted.
@@ -149,24 +235,9 @@ final class CampaignStore {
         await load()
         guard let calendar else { return }
         focusDay = day.flatMap { n in calendar.days.contains { $0.dayNumber == n && !$0.isBonus } ? n : nil }
-        markAutoShownToday()
-        showSheet = true
-    }
-
-    /// The link already showed the calendar, so launch doesn't pop it up a second time today.
-    private func markAutoShownToday() {
-        guard let calendar, let key = dayKey() else { return }
-        UserDefaults.standard.set(key, forKey: "campaign.lastAutoShown.\(calendar.campaign.slug)")
-    }
-
-    /// Today's date in the campaign's time zone, e.g. "2026-12-16".
-    func dayKey(_ date: Date = Date()) -> String? {
-        guard let calendar else { return nil }
-        let f = DateFormatter()
-        f.timeZone = TimeZone(identifier: calendar.campaign.timezone) ?? AppConfig.mountainTimeZone
-        f.locale = Locale(identifier: "en_US_POSIX")
-        f.dateFormat = "yyyy-MM-dd"
-        return f.string(from: date)
+        // They came for a gift, so skip the welcome.
+        if let welcomeKey { UserDefaults.standard.set(true, forKey: welcomeKey) }
+        route = .calendar
     }
 
     func giftURL(_ day: CampaignDay) -> URL? {
@@ -181,14 +252,20 @@ final class CampaignStore {
 /// Today's gift hops gently so people know to tap it. Off for Reduce Motion.
 private struct CampaignBounce: ViewModifier {
     let active: Bool
-    @State private var up = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
+    @ViewBuilder
     func body(content: Content) -> some View {
-        content
-            .offset(y: active && up && !reduceMotion ? -7 : 0)
-            .animation(active && !reduceMotion ? .easeInOut(duration: 0.55).repeatForever(autoreverses: true) : .default, value: up)
-            .onAppear { up = true }
+        if active && !reduceMotion {
+            // Loops until `active` turns false (for example, once the gift is unwrapped).
+            content.phaseAnimator([false, true]) { view, up in
+                view.offset(y: up ? -7 : 0)
+            } animation: { _ in
+                .easeInOut(duration: 0.55)
+            }
+        } else {
+            content
+        }
     }
 }
 
@@ -198,20 +275,20 @@ extension View {
 
 // MARK: - Home card
 
-/// Small card at the top of the Daily tab while a campaign is running.
+/// Small card at the top of the Habits tab while a campaign is running.
 struct CampaignHomeCard: View {
     @Bindable var store: CampaignStore
 
     var body: some View {
         if let calendar = store.calendar {
             Button {
-                store.showSheet = true
+                store.openCalendar()
             } label: {
                 HStack(spacing: 14) {
                     Image(systemName: "gift.fill")
                         .font(.system(size: 30))
                         .foregroundStyle(.white)
-                        .campaignBounce(store.today != nil)
+                        .campaignBounce(store.todayWaiting)
                         .frame(width: 54, height: 54)
                         .background(CampaignPalette.pink, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
                     VStack(alignment: .leading, spacing: 3) {
@@ -243,8 +320,14 @@ struct CampaignHomeCard: View {
     }
 
     private func subtitle(_ calendar: CampaignCalendar, now: Date) -> String {
-        if let today = store.today {
-            return "Day \(today) is open. Tap to unwrap!"
+        if let today = store.today, store.todayWaiting {
+            return "Day \(today) is here. Tap to unwrap!"
+        }
+        if store.today != nil, let next = store.nextLocked {
+            return "Next gift in \(CampaignDates.countdown(to: next.unlockDate, from: now))"
+        }
+        if store.today != nil {
+            return calendar.campaign.theme == "christmas" ? "Every gift is open. Merry Christmas!" : "Every gift is open!"
         }
         if calendar.campaign.status == "ended" {
             return "Every gift is still open for you"
@@ -264,7 +347,8 @@ struct CampaignSheet: View {
     @State private var openDay: CampaignDay?
     @State private var nudge: String?
     @State private var reminder: CampaignReminder?
-    @State private var showIntro = false
+    /// A present being unwrapped right now (the animation is playing over the calendar).
+    @State private var unwrapping: CampaignDay?
     /// nil until checked. Hides the 7 AM button once notifications are allowed.
     @State private var notifyStatus: UNAuthorizationStatus?
 
@@ -355,27 +439,17 @@ struct CampaignSheet: View {
             }
         }
         .overlay {
-            if showIntro, let calendar = store.calendar {
-                let intro = introText(calendar)
-                CampaignIntroView(title: calendar.campaign.title, subtitle: intro.subtitle, buttonTitle: intro.button) { openToday in
-                    if let key = store.dayKey() {
-                        UserDefaults.standard.set(key, forKey: CampaignSheet.introKey(calendar.campaign.slug))
-                    }
-                    withAnimation(.easeOut(duration: 0.35)) { showIntro = false }
-                    if openToday, let today = store.today,
-                       let day = calendar.days.first(where: { $0.dayNumber == today && !$0.isBonus && $0.unlocked }) {
-                        openDay = day
-                    }
+            if let day = unwrapping {
+                CampaignUnwrapView(
+                    label: day.isBonus ? "Surprise!" : "Day \(day.dayNumber)",
+                    title: day.title ?? day.teaser,
+                    color: day.isBonus ? CampaignPalette.green : CampaignPalette.present(day.dayNumber)
+                ) {
+                    store.markOpened(day)
+                    openDay = day
+                    withAnimation(.easeOut(duration: 0.3)) { unwrapping = nil }
                 }
                 .transition(.opacity)
-            }
-        }
-        .onAppear {
-            // Full intro the first time, then once on each day a new gift is open.
-            guard let calendar = store.calendar else { return }
-            let seen = UserDefaults.standard.string(forKey: CampaignSheet.introKey(calendar.campaign.slug))
-            if seen == nil || (store.today != nil && seen != store.dayKey()) {
-                showIntro = true
             }
         }
         .task { await refreshNotifyStatus() }
@@ -411,17 +485,14 @@ struct CampaignSheet: View {
         if ok { show("You're set. See you at 7 AM! 🎁") }
     }
 
-    /// The day (campaign time zone) the intro last played on this device.
-    static func introKey(_ slug: String) -> String { "campaign.introDay.\(slug)" }
-
-    private func introText(_ calendar: CampaignCalendar) -> (subtitle: String, button: String) {
-        if let today = store.today {
-            if today >= calendar.campaign.dayCount {
-                return ("Merry Christmas! Day \(today) is ready to unwrap.", "Unwrap Day \(today)")
-            }
-            return ("Day \(today) is ready to unwrap.", "Unwrap Day \(today)")
+    /// First time: the unwrap plays, then the gift opens. After that, it opens straight away.
+    private func open(_ day: CampaignDay) {
+        if store.hasOpened(day) || !CampaignArt.animationsAllowed {
+            store.markOpened(day)
+            openDay = day
+        } else {
+            withAnimation(.easeIn(duration: 0.2)) { unwrapping = day }
         }
-        return ("\(calendar.campaign.dayCount) gifts. One every morning.", "Open my calendar")
     }
 
     private func header(_ calendar: CampaignCalendar) -> some View {
@@ -438,8 +509,8 @@ struct CampaignSheet: View {
             }
             TimelineView(.periodic(from: .now, by: 1)) { ctx in
                 Group {
-                    if let today = store.today {
-                        Text("Today is Day \(today). Tap the bouncing gift!")
+                    if let today = store.today, store.todayWaiting {
+                        Text("Day \(today) is here. Tap the bouncing gift!")
                     } else if calendar.campaign.status == "ended" {
                         Text("That's a wrap! Every gift is still open.")
                     } else if let next = store.nextLocked {
@@ -464,11 +535,12 @@ struct CampaignSheet: View {
 
     @ViewBuilder
     private func door(_ day: CampaignDay, calendar: CampaignCalendar) -> some View {
-        let isToday = day.unlocked && day.dayNumber == store.today
+        let opened = store.hasOpened(day)
+        let isToday = day.unlocked && day.dayNumber == store.today && !opened
         let isFocus = day.dayNumber == store.focusDay
         Button {
             if day.unlocked {
-                openDay = day
+                open(day)
             } else {
                 show("No peeking! Day \(day.dayNumber) opens \(CampaignDates.weekday(day.unlockDate, tz: calendar.campaign.timezone)).")
             }
@@ -477,14 +549,24 @@ struct CampaignSheet: View {
                 Image(systemName: day.unlocked ? "gift.fill" : "lock.fill")
                     .font(.system(size: day.unlocked ? 34 : 24))
                     .foregroundStyle(day.unlocked ? CampaignPalette.gift(day.dayNumber) : HTTheme.muted.opacity(0.6))
-                    .campaignBounce(isToday || (isFocus && day.unlocked))
+                    .campaignBounce(isToday || (isFocus && day.unlocked && !opened))
                     .frame(height: 40)
+                    .overlay(alignment: .topTrailing) {
+                        if opened {
+                            Image(systemName: "checkmark.circle.fill")
+                                .font(.system(size: 15))
+                                .foregroundStyle(CampaignPalette.green)
+                                .background(Circle().fill(.white))
+                                .offset(x: 10, y: -2)
+                                .accessibilityHidden(true)
+                        }
+                    }
                 Text("Day \(day.dayNumber)")
                     .font(.system(.headline, design: .serif))
                     .foregroundStyle(day.unlocked ? HTTheme.forest : HTTheme.muted)
-                Text(day.unlocked ? (isToday ? "Tap to open!" : (day.title ?? day.teaser)) : CampaignDates.short(day.unlockDate, tz: calendar.campaign.timezone))
+                Text(day.unlocked ? (opened ? (day.title ?? day.teaser) : "Tap to unwrap!") : CampaignDates.short(day.unlockDate, tz: calendar.campaign.timezone))
                     .font(.caption2.weight(.semibold))
-                    .foregroundStyle(isToday ? CampaignPalette.deepPink : HTTheme.muted)
+                    .foregroundStyle(day.unlocked && !opened ? CampaignPalette.deepPink : HTTheme.muted)
                     .multilineTextAlignment(.center)
                     .lineLimit(2)
             }
@@ -501,16 +583,16 @@ struct CampaignSheet: View {
             )
         }
         .buttonStyle(.plain)
-        .accessibilityLabel(day.unlocked ? "Day \(day.dayNumber), \(day.title ?? "open")" : "Day \(day.dayNumber), locked")
+        .accessibilityLabel(day.unlocked ? (opened ? "Day \(day.dayNumber), \(day.title ?? "opened")" : "Day \(day.dayNumber), ready to unwrap") : "Day \(day.dayNumber), locked")
     }
 
     private func bonusCard(_ bonus: CampaignDay) -> some View {
-        Button { openDay = bonus } label: {
+        Button { open(bonus) } label: {
             HStack(spacing: 12) {
                 Image(systemName: "sparkles")
                     .font(.system(size: 30))
                     .foregroundStyle(CampaignPalette.deepPink)
-                    .campaignBounce(true)
+                    .campaignBounce(!store.hasOpened(bonus))
                 VStack(alignment: .leading, spacing: 2) {
                     Text("Surprise! \(bonus.title ?? "A bonus gift")")
                         .font(.system(.headline, design: .serif))
