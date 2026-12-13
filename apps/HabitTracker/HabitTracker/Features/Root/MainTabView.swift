@@ -104,8 +104,11 @@ struct MainTabView: View {
                 await fitness.load()
             }
         }
-        .sheet(isPresented: $campaign.showSheet) {
-            CampaignSheet(store: campaign)
+        .sheet(item: $campaign.route) { route in
+            switch route {
+            case .welcome: CampaignWelcomeView(store: campaign)
+            case .calendar: CampaignSheet(store: campaign)
+            }
         }
         .sheet(item: $openForm) { form in
             NavigationStack {
@@ -227,7 +230,7 @@ struct MainTabView: View {
     /// Seasonal gift calendar: once a day on launch, unless an onboarding prompt is showing.
     private func presentCampaignIfIdle() {
         if auth.usesAdminChrome || showNotifyPrompt || showSharePrompt || showHealth || openForm != nil { return }
-        campaign.presentDailyIfNeeded()
+        campaign.presentWelcomeIfNeeded()
     }
 
     private func promptNextOnboarding() {
