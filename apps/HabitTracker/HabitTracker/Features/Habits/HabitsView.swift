@@ -515,14 +515,14 @@ struct HabitsView: View {
         let sleep = health.sleepHoursLastNight
         let hasAny = steps > 0 || move > 0 || sleep > 0
         return Group {
-            if hasAny {
+            if hasAny || health.accessStatus == .connected {
                 HStack(spacing: 8) {
                     healthChip("Steps", steps.formatted())
                     healthChip("Move", "\(move)m")
                     healthChip("Sleep", sleep > 0 ? String(format: "%.1fh", sleep) : "—")
                 }
-            } else if health.isAvailable {
-                Text("Apple Health can fill steps, move, and sleep here. Allow it in You.")
+            } else if health.accessStatus == .notAsked || health.accessStatus == .noData {
+                Text("Apple Health can fill steps, move, and sleep here. Turn it on in You.")
                     .font(.caption)
                     .foregroundStyle(HTTheme.muted)
                     .padding(12)

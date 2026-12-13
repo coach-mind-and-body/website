@@ -9,6 +9,8 @@ struct ProfileView: View {
     @State private var showLogin = false
     @State private var showDelete = false
     @State private var deleting = false
+    @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.openURL) private var openURL
 
     var body: some View {
         NavigationStack {
@@ -37,9 +39,7 @@ struct ProfileView: View {
                 if !auth.usesAdminChrome {
                 Section("Health") {
                     if health.isAvailable {
-                        Button("Allow Apple Health") {
-                            Task { await health.requestAccess() }
-                        }
+                        healthStatus
                         LabeledContent("Steps today", value: "\(Int(health.stepsToday))")
                         LabeledContent("Sleep last night", value: String(format: "%.1f hr", health.sleepHoursLastNight))
                         if let lb = health.weightPounds {
@@ -161,6 +161,10 @@ struct ProfileView: View {
             } message: {
                 Text("This permanently deletes your Habit Tracker account and app data on our servers. Cycle logs stay only on this iPhone until you delete the app. This cannot be undone.")
             }
+            .onChange(of: scenePhase) { _, phase in
+                // Back from the Health app or Settings: show the new status right away.
+                if phase == .active { Task { await health.refreshToday() } }
+            }
             .task {
                 await health.refreshToday()
                 if UserDefaults.standard.object(forKey: NotificationService.remindersKey) != nil {
@@ -178,6 +182,71 @@ struct ProfileView: View {
                 }
             }
             .refreshable { await auth.restore(); await health.refreshToday() }
+        }
+    }
+}
+
+// MARK: - Apple Health status
+
+private let healthAppURL = URL(string: "x-apple-health://")
+
+extension ProfileView {
+    /// The Health row: a real status instead of a button that always says "Allow".
+    @ViewBuilder
+    var healthStatus: some View {
+        switch health.accessStatus {
+        case .checking:
+            HStack(spacing: 10) {
+                ProgressView()
+                Text("Checking Apple Health…")
+                    .foregroundStyle(HTTheme.muted)
+            }
+        case .notAsked:
+            Button("Allow Apple Health") {
+                Task { await health.requestAccess() }
+            }
+        case .connected:
+            Label {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Connected to Apple Health")
+                        .font(.headline)
+                    Text("Steps, sleep, and workouts fill in on their own.")
+                        .font(.caption)
+                        .foregroundStyle(HTTheme.muted)
+                }
+            } icon: {
+                Image(systemName: "checkmark.circle.fill")
+                    .foregroundStyle(.green)
+            }
+            .accessibilityElement(children: .combine)
+            if health.hasUnaskedTypes {
+                Button("Allow new Health data") {
+                    Task { await health.requestAccess() }
+                }
+            }
+            if let healthAppURL {
+                Button("Manage in the Health app") { openURL(healthAppURL) }
+            }
+        case .noData:
+            Label {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("No Apple Health data yet")
+                        .font(.headline)
+                    Text("If you meant to share it, open the Health app, tap your picture, then Apps (under Privacy), then Habit Tracker, and turn on what you'd like to share.")
+                        .font(.caption)
+                        .foregroundStyle(HTTheme.muted)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            } icon: {
+                Image(systemName: "exclamationmark.circle.fill")
+                    .foregroundStyle(.orange)
+            }
+            .accessibilityElement(children: .combine)
+            if let healthAppURL {
+                Button("Open the Health app") { openURL(healthAppURL) }
+            }
+        case .unavailable:
+            Text("Health data is not available on this device.")
         }
     }
 }

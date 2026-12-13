@@ -1,6 +1,22 @@
 import Foundation
 import HealthKit
 
+/// What the app can honestly tell about its Apple Health connection. Apple never tells an
+/// app whether it may *read* a type, so "connected" means the app may save workouts or
+/// mindful minutes, or Health data is actually coming in.
+enum HealthAccessStatus: Equatable {
+    /// Still working it out (first moments after launch).
+    case checking
+    /// Health isn't available on this device (for example, some iPads).
+    case unavailable
+    /// The app hasn't asked yet, or an update added data it hasn't asked about.
+    case notAsked
+    /// Allowed: the app may save to Health, or Health data is coming in.
+    case connected
+    /// Asked, but nothing is allowed to be saved and no data is coming in.
+    case noData
+}
+
 @MainActor
 @Observable
 final class HealthKitService {
@@ -8,6 +24,9 @@ final class HealthKitService {
     var isAvailable: Bool { HKHealthStore.isHealthDataAvailable() }
     var authorizationAsked = false
     var lastError: String?
+    private(set) var accessStatus: HealthAccessStatus = .checking
+    /// True when some data types have never been asked about (for example, added in an update).
+    private(set) var hasUnaskedTypes = false
     var stepsToday: Double = 0
     var sleepHoursLastNight: Double = 0
     var weightKg: Double?
@@ -81,7 +100,10 @@ final class HealthKitService {
     }
 
     func refreshToday() async {
-        guard isAvailable else { return }
+        guard isAvailable else {
+            accessStatus = .unavailable
+            return
+        }
         async let steps = sum(.stepCount, unit: .count(), start: startOfToday())
         async let energy = sum(.activeEnergyBurned, unit: .kilocalorie(), start: startOfToday())
         async let exercise = sum(.appleExerciseTime, unit: .minute(), start: startOfToday())
@@ -96,6 +118,28 @@ final class HealthKitService {
         weightKg = try? await mass
         workoutMinutesToday = (try? await workouts) ?? 0
         mindfulMinutesToday = (try? await mindful) ?? 0
+        await refreshAccessStatus()
+    }
+
+    /// Re-checks the connection. Runs after every refreshToday(), so the status follows
+    /// the data, including when someone comes back from changing it in Settings.
+    func refreshAccessStatus() async {
+        guard isAvailable else {
+            accessStatus = .unavailable
+            return
+        }
+        let request = (try? await store.statusForAuthorizationRequest(toShare: writeTypes, read: readTypes)) ?? .unknown
+        hasUnaskedTypes = request == .shouldRequest
+        let canSave = writeTypes.contains { store.authorizationStatus(for: $0) == .sharingAuthorized }
+        let seesData = stepsToday > 0 || sleepHoursLastNight > 0 || exerciseMinutesToday > 0
+            || workoutMinutesToday > 0 || mindfulMinutesToday > 0 || weightKg != nil
+        if canSave || seesData {
+            accessStatus = .connected
+        } else if request == .unnecessary {
+            accessStatus = .noData
+        } else {
+            accessStatus = .notAsked
+        }
     }
 
     struct HealthWorkout: Identifiable, Hashable {
