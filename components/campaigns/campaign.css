@@ -81,6 +81,11 @@
 .cmp-bonus b { display: block; font: 400 24px/1.1 var(--font-cmp-display), Georgia, serif; color: var(--pink-2); }
 .cmp-note { margin: clamp(22px, 4vw, 34px) 0 0; text-align: center; background: var(--gold-soft); border-radius: 18px; padding: 18px 20px; font-weight: 700; }
 .cmp-note strong { color: var(--green); }
+.cmp-cal { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px 10px; margin-top: 12px; }
+.cmp-cal-label { font-size: 14px; color: var(--mute); }
+.cmp-cal-btn { display: inline-flex; align-items: center; min-height: 40px; padding: 8px 16px; border-radius: 999px; background: #fff; border: 2px solid var(--green); color: var(--green) !important; font-size: 14px; font-weight: 800; text-decoration: none; }
+.cmp-cal-btn:hover { background: var(--green); color: #fff !important; }
+.cmp-cal-btn:focus-visible { outline: 3px solid var(--gold); outline-offset: 3px; }
 .cmp-foot { text-align: center; color: #7a6a70; font-size: 14px; margin: 18px 0 0; }
 .cmp-preview-tag { display: inline-block; margin: 0 0 12px; background: #2b2226; color: #fff; border-radius: 999px; padding: 4px 12px; font-size: 13px; font-weight: 800; }
 @keyframes cmp-jiggle { 25% { transform: rotate(-6deg); } 75% { transform: rotate(6deg); } }

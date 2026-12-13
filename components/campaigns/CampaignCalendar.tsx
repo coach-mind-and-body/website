@@ -2,7 +2,8 @@
 
 import dynamic from "next/dynamic";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import type { CampaignCalendarData, CampaignDayView, UnlockedDayView } from "@shared/campaigns";
+import { googleCalendarUrl, reminderPlan, type CampaignCalendarData, type CampaignDayView, type UnlockedDayView } from "@shared/campaigns";
+import { absoluteUrl } from "@shared/brand";
 import { presentFor } from "./art";
 import { confetti, jingle, markOpened, readOpened, reducedMotion } from "./effects";
 
@@ -202,6 +203,7 @@ export function CampaignCalendar({ data, previewNow, onDueRefresh }: Props) {
         ) : (
           <>🎄 <strong>Mark your calendar!</strong> The first gift unwraps {fmtDate(data.campaign.startsAt, tz, { weekday: "long", month: "long", day: "numeric" })}.</>
         )}
+        <CalendarLinks data={data} />
       </p>
 
       {showBouncer && today !== null && (
@@ -210,6 +212,23 @@ export function CampaignCalendar({ data, previewNow, onDueRefresh }: Props) {
       {openDay && <GiftModal day={openDay} data={data} today={today} onClose={() => setOpenDay(null)} />}
       {toast && <div className="cmp-toast" role="status">{toast}</div>}
     </>
+  );
+}
+
+/** "Add to Apple Calendar / Google Calendar": a 7:00 AM reminder for each day still to come. */
+function CalendarLinks({ data }: { data: CampaignCalendarData }) {
+  const plan = reminderPlan(data);
+  if (!plan) return null;
+  const slug = data.campaign.slug;
+  const pageUrl = absoluteUrl(`/${slug}`);
+  return (
+    <span className="cmp-cal">
+      <span className="cmp-cal-label">{data.campaign.status === "upcoming" ? "Add a daily reminder:" : "Get a daily reminder:"}</span>
+      <a className="cmp-cal-btn" href={`/${slug}/calendar.ics`}>Apple Calendar (iCal)</a>
+      <a className="cmp-cal-btn" href={googleCalendarUrl(data.campaign.title, pageUrl, plan)} target="_blank" rel="noopener">
+        Google Calendar
+      </a>
+    </span>
   );
 }
 
