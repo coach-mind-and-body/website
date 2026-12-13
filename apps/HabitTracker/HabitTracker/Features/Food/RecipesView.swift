@@ -136,6 +136,21 @@ struct RecipesView: View {
     }
 }
 
+private func recipePublicURL(_ slug: String) -> URL? {
+    let encoded = slug.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed) ?? slug
+    return URL(string: "https://mindandbodyresetcoach.com/habit-tracker/recipes/\(encoded)")
+}
+
+private func recipeShareLine(_ description: String?) -> String {
+    let line = (description ?? "")
+        .replacingOccurrences(of: "\\s+", with: " ", options: .regularExpression)
+        .trimmingCharacters(in: .whitespacesAndNewlines)
+    if line.isEmpty { return "A protein-forward recipe from Lee Anne's vault." }
+    if line.count <= 160 { return line }
+    let end = line.index(line.startIndex, offsetBy: 157)
+    return line[..<end].trimmingCharacters(in: .whitespaces) + "…"
+}
+
 struct RecipeDetailView: View {
     let slug: String
     @Bindable var food: FoodViewModel
@@ -170,6 +185,21 @@ struct RecipeDetailView: View {
                         .disabled(logged)
                         .padding(16)
                     }
+                }
+            }
+        }
+        .toolbar {
+            if let recipe, let url = recipePublicURL(recipe.slug) {
+                ToolbarItem(placement: .topBarTrailing) {
+                    ShareLink(
+                        item: url,
+                        subject: Text(recipe.title),
+                        message: Text(recipeShareLine(recipe.description))
+                    ) {
+                        Image(systemName: "square.and.arrow.up")
+                            .foregroundStyle(HTTheme.forest)
+                    }
+                    .accessibilityLabel("Share")
                 }
             }
         }

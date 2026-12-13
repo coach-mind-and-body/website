@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
@@ -10,6 +10,7 @@ import {
   Loader2,
   Minus,
   Plus,
+  Share2,
   Users,
   Utensils,
 } from "lucide-react";
@@ -21,6 +22,7 @@ import { todayMountainDateStr } from "@/lib/mountainTime";
 import FoodHubNav from "@/components/habit/FoodHubNav";
 import FatSecretAttribution from "@/components/habit/FatSecretAttribution";
 import { RECIPE_TAGS, type RecipeIngredient } from "@shared/food";
+import { recipePublicUrl, recipeShareLine } from "@/lib/recipeShare";
 
 const FOREST = "#2d3b2d";
 const GOLD = "#c9a96e";
@@ -91,6 +93,13 @@ export default function RecipeDetailClient({ slug }: { slug: string }) {
 
   const [mealType, setMealType] = useState<MealType | null>(null);
   const [logServings, setLogServings] = useState(1);
+  const [linkCopied, setLinkCopied] = useState(false);
+
+  useEffect(() => {
+    if (!linkCopied) return;
+    const id = window.setTimeout(() => setLinkCopied(false), 2000);
+    return () => window.clearTimeout(id);
+  }, [linkCopied]);
 
   const resolvedMeal = mealType ?? defaultMealType(recipe?.mealSlots ?? []);
 
@@ -134,6 +143,26 @@ export default function RecipeDetailClient({ slug }: { slug: string }) {
       return;
     }
     toggleFav.mutate({ recipeId: recipe.id });
+  };
+
+  const onShare = async () => {
+    if (!recipe) return;
+    const url = recipePublicUrl(recipe.slug);
+    const text = recipeShareLine(recipe.description);
+    if (typeof navigator.share === "function") {
+      try {
+        await navigator.share({ title: recipe.title, text, url });
+        return;
+      } catch (error) {
+        if (error instanceof DOMException && error.name === "AbortError") return;
+      }
+    }
+    try {
+      await navigator.clipboard.writeText(url);
+      setLinkCopied(true);
+    } catch {
+      toast.error("Couldn't copy the link");
+    }
   };
 
   const onLog = () => {
@@ -199,19 +228,35 @@ export default function RecipeDetailClient({ slug }: { slug: string }) {
                 <ArrowLeft size={14} />
                 Back to recipes
               </Link>
-              <button
-                type="button"
-                aria-label={recipe.isFavorite ? "Remove favorite" : "Save favorite"}
-                onClick={onFavorite}
-                className="w-10 h-10 rounded-full bg-white border flex items-center justify-center shadow-sm"
-                style={{ borderColor: BORDER }}
-              >
-                <Heart
-                  size={18}
-                  fill={recipe.isFavorite ? "#c45c5c" : "none"}
-                  color={recipe.isFavorite ? "#c45c5c" : FOREST}
-                />
-              </button>
+              <div className="flex items-center gap-2">
+                {linkCopied ? (
+                  <span className="text-xs font-bold" style={{ color: FOREST }} role="status">
+                    Link copied
+                  </span>
+                ) : null}
+                <button
+                  type="button"
+                  aria-label="Share recipe"
+                  onClick={() => void onShare()}
+                  className="w-10 h-10 rounded-full bg-white border flex items-center justify-center shadow-sm"
+                  style={{ borderColor: BORDER }}
+                >
+                  <Share2 size={18} color={FOREST} />
+                </button>
+                <button
+                  type="button"
+                  aria-label={recipe.isFavorite ? "Remove favorite" : "Save favorite"}
+                  onClick={onFavorite}
+                  className="w-10 h-10 rounded-full bg-white border flex items-center justify-center shadow-sm"
+                  style={{ borderColor: BORDER }}
+                >
+                  <Heart
+                    size={18}
+                    fill={recipe.isFavorite ? "#c45c5c" : "none"}
+                    color={recipe.isFavorite ? "#c45c5c" : FOREST}
+                  />
+                </button>
+              </div>
             </div>
 
             <div
