@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { trpc } from "@/lib/trpc";
+import { dateStrInZone, zonedMidnightUtc } from "@shared/campaigns";
 import {
   MEAL_SLOT_LABELS,
   MEAL_SLOTS,
@@ -65,6 +66,8 @@ export function AdminRecipeEditor({
   const [showNutrition, setShowNutrition] = useState(true);
   const [isPublished, setIsPublished] = useState(false);
   const [isFeatured, setIsFeatured] = useState(false);
+  /** YYYY-MM-DD in Mountain time; empty = always available. */
+  const [unlocksOn, setUnlocksOn] = useState("");
   const fileRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
@@ -88,6 +91,7 @@ export function AdminRecipeEditor({
     setShowNutrition(recipe.showNutrition);
     setIsPublished(recipe.isPublished);
     setIsFeatured(recipe.isFeatured);
+    setUnlocksOn(recipe.availableFrom ? dateStrInZone(new Date(recipe.availableFrom), "America/Denver") : "");
   }, [recipe]);
 
   const createRecipe = trpc.food.adminCreateRecipe.useMutation({
@@ -163,6 +167,7 @@ export function AdminRecipeEditor({
     showNutrition,
     isPublished,
     isFeatured,
+    availableFrom: unlocksOn ? zonedMidnightUtc(unlocksOn, "America/Denver").toISOString() : null,
   });
 
   const save = () => {
@@ -468,6 +473,20 @@ export function AdminRecipeEditor({
           <input type="checkbox" checked={isFeatured} onChange={(e) => setIsFeatured(e.target.checked)} />
           Featured
         </label>
+        <Field label="Unlocks on (optional)">
+          <div className="flex flex-wrap items-center gap-2">
+            <Input type="date" value={unlocksOn} onChange={(e) => setUnlocksOn(e.target.value)} className="w-auto" />
+            {unlocksOn && (
+              <Button type="button" variant="outline" size="sm" onClick={() => setUnlocksOn("")}>
+                Clear
+              </Button>
+            )}
+          </div>
+          <p className="text-xs mt-1" style={{ color: "oklch(0.52 0.015 50)" }}>
+            Hidden from clients in the app and on the website until 12:00 AM Mountain on this date (great for gift
+            campaign days). Leave empty to show it as soon as it&apos;s published.
+          </p>
+        </Field>
       </section>
 
       <div className="flex justify-end gap-2 pb-4">

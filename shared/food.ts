@@ -162,3 +162,9 @@ export const FOOD_LOG_HINTS = {
   packagedHint: "Search the food database for bars, yogurt cups, and labeled items.",
   packagedPlaceholder: "Search packaged foods…",
 } as const;
+
+/** A recipe with an unlock time (e.g. a 12 Days of Christmas day) stays hidden from non-admins until then. */
+export function isRecipeAvailable(recipe: { availableFrom: Date | string | null }, now: Date = new Date()): boolean {
+  if (!recipe.availableFrom) return true;
+  return new Date(recipe.availableFrom).getTime() <= now.getTime();
+}

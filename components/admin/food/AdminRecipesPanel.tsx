@@ -194,7 +194,7 @@ export function AdminRecipesPanel({
                   <p className="font-semibold text-sm truncate" style={{ color: "oklch(0.20 0.015 50)" }}>
                     {recipe.title}
                   </p>
-                  <StatusBadge published={recipe.isPublished} featured={recipe.isFeatured} />
+                  <StatusBadge published={recipe.isPublished} featured={recipe.isFeatured} availableFrom={recipe.availableFrom} />
                 </div>
                 <p className="text-xs truncate" style={{ color: "oklch(0.52 0.015 50)" }}>
                   {(recipe.mealSlots as string[])
@@ -263,7 +263,16 @@ function FilterChip({
   );
 }
 
-export function StatusBadge({ published, featured }: { published: boolean; featured: boolean }) {
+export function StatusBadge({
+  published,
+  featured,
+  availableFrom,
+}: {
+  published: boolean;
+  featured: boolean;
+  availableFrom?: Date | string | null;
+}) {
+  const locked = availableFrom && new Date(availableFrom).getTime() > Date.now();
   return (
     <>
       <span
@@ -281,6 +290,15 @@ export function StatusBadge({ published, featured }: { published: boolean; featu
           style={{ background: "oklch(0.96 0.05 75)", color: "oklch(0.55 0.12 75)" }}
         >
           Featured
+        </span>
+      )}
+      {locked && (
+        <span
+          className="text-[10px] px-2 py-0.5 rounded-full font-bold uppercase tracking-wide"
+          style={{ background: "oklch(0.95 0.04 350)", color: "oklch(0.50 0.15 350)" }}
+          title="Hidden from clients until 12:00 AM Mountain on this date"
+        >
+          🔒 Unlocks {new Date(availableFrom!).toLocaleDateString("en-US", { timeZone: "America/Denver", month: "short", day: "numeric" })}
         </span>
       )}
     </>
