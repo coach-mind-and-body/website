@@ -108,6 +108,11 @@ final class CampaignStore {
     var openTodayAfterIntro = false
 
     private static let cacheKey = "campaign.cache.v1"
+    private static let checkedKey = "campaign.checkedOnce"
+
+    /// True until this phone has asked the server about campaigns once. Only then does
+    /// launch hold a moment for the answer; every later launch uses the saved copy.
+    var neverChecked: Bool { calendar == nil && !UserDefaults.standard.bool(forKey: Self.checkedKey) }
 
     init(auth: AuthStore) {
         self.auth = auth
@@ -138,9 +143,21 @@ final class CampaignStore {
             "seasonalCampaigns.getActiveForApp",
             cachePolicy: .reloadIgnoringLocalCacheData
         )
+        if Task.isCancelled { return }
         calendar = next
+        UserDefaults.standard.set(true, forKey: Self.checkedKey)
         if let next, let data = try? JSONEncoder().encode(next) {
             UserDefaults.standard.set(data, forKey: Self.cacheKey)
+        }
+    }
+
+    /// Loads, but gives up after `seconds` so a slow connection never holds the app.
+    func loadQuickly(seconds: Double) async {
+        await withTaskGroup(of: Void.self) { group in
+            group.addTask { await self.load() }
+            group.addTask { try? await Task.sleep(for: .seconds(seconds)) }
+            _ = await group.next()
+            group.cancelAll()
         }
     }
 

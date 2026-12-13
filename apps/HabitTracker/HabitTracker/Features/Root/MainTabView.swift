@@ -20,6 +20,7 @@ struct MainTabView: View {
     @State private var showProfile = false
     @State private var openForm: FormLink?
     @State private var campaign: CampaignStore
+    @State private var launchHold: Bool
 
     init(auth: AuthStore, health: HealthKitService) {
         self.auth = auth
@@ -29,7 +30,11 @@ struct MainTabView: View {
         _coach = State(initialValue: CoachViewModel(auth: auth))
         _fitness = State(initialValue: FitnessViewModel(auth: auth, health: health))
         _podcast = State(initialValue: PodcastViewModel(auth: auth))
-        _campaign = State(initialValue: CampaignStore(auth: auth))
+        let campaignStore = CampaignStore(auth: auth)
+        _campaign = State(initialValue: campaignStore)
+        // Very first launch on this phone: a moment on the intro's background while we ask
+        // the server, so the gift intro can start without the dashboard flashing first.
+        _launchHold = State(initialValue: auth.isSignedIn && !auth.usesAdminChrome && campaignStore.neverChecked)
         _tab = State(initialValue: auth.usesAdminChrome ? .coach : .habits)
     }
 
@@ -59,8 +64,19 @@ struct MainTabView: View {
         }
         .tint(HTTheme.forest)
         .task {
-            // The gift intro plays first, from the calendar saved on this phone, before anything loads.
-            let introShown = auth.usesAdminChrome ? false : campaign.presentIntroIfNeeded()
+            // The gift intro plays first: from the calendar saved on this phone, or on the very
+            // first launch after a quick check (at most 1.5 s) behind the intro's background.
+            var introShown = false
+            if !auth.usesAdminChrome {
+                introShown = campaign.presentIntroIfNeeded()
+                if !introShown && launchHold {
+                    await campaign.loadQuickly(seconds: 1.5)
+                    introShown = campaign.presentIntroIfNeeded()
+                }
+            }
+            if launchHold {
+                withAnimation(.easeOut(duration: 0.3)) { launchHold = false }
+            }
             if auth.usesAdminChrome {
                 _ = await NotificationService.requestAuthorization()
             } else {
@@ -108,6 +124,12 @@ struct MainTabView: View {
         }
         .sheet(isPresented: $campaign.showSheet) {
             CampaignSheet(store: campaign)
+        }
+        .overlay {
+            if launchHold {
+                CampaignIntroBackdrop()
+                    .transition(.opacity)
+            }
         }
         .fullScreenCover(isPresented: $campaign.showIntro, onDismiss: {
             // The calendar slides up after the intro.

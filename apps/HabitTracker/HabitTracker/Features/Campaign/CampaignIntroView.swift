@@ -142,6 +142,22 @@ struct CampaignIntroView: View {
     }
 }
 
+/// The intro's background on its own: shown on the very first launch while the
+/// calendar is fetched, so the intro can start on it without the dashboard flashing.
+struct CampaignIntroBackdrop: View {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    var body: some View {
+        ZStack {
+            CampaignIntroView.night.ignoresSafeArea()
+            if !reduceMotion {
+                IntroSnow().ignoresSafeArea()
+            }
+        }
+        .accessibilityHidden(true)
+    }
+}
+
 private struct IntroConfetti: Identifiable {
     let id: Int
     let dx: Double
