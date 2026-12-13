@@ -4,6 +4,7 @@ struct ProfileView: View {
     @Bindable var auth: AuthStore
     @Bindable var health: HealthKitService
     var onClose: (() -> Void)? = nil
+    @Environment(\.scenePhase) private var scenePhase
     @State private var notifyOn = false
     @State private var shareWithCoach = false
     @State private var showLogin = false
@@ -37,8 +38,12 @@ struct ProfileView: View {
                 if !auth.usesAdminChrome {
                 Section("Health") {
                     if health.isAvailable {
-                        Button("Allow Apple Health") {
-                            Task { await health.requestAccess() }
+                        if health.isConnected {
+                            LabeledContent("Apple Health", value: "Connected")
+                        } else {
+                            Button("Allow Apple Health") {
+                                Task { await health.requestAccess() }
+                            }
                         }
                         LabeledContent("Steps today", value: "\(Int(health.stepsToday))")
                         LabeledContent("Sleep last night", value: String(format: "%.1f hr", health.sleepHoursLastNight))
@@ -160,6 +165,9 @@ struct ProfileView: View {
                 Button("Cancel", role: .cancel) {}
             } message: {
                 Text("This permanently deletes your Habit Tracker account and app data on our servers. Cycle logs stay only on this iPhone until you delete the app. This cannot be undone.")
+            }
+            .onChange(of: scenePhase) { _, phase in
+                if phase == .active { health.refreshConnection() }
             }
             .task {
                 await health.refreshToday()

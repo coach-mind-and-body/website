@@ -5,8 +5,11 @@ import HealthKit
 @Observable
 final class HealthKitService {
     private let store = HKHealthStore()
+    static let promptedKey = "health.prompted"
     var isAvailable: Bool { HKHealthStore.isHealthDataAvailable() }
-    var authorizationAsked = false
+    /// Sharing is on for at least one type we write. HealthKit hides read grants:
+    /// `authorizationStatus` is share-only, and read-only types stay `.sharingDenied`.
+    var isConnected = false
     var lastError: String?
     var stepsToday: Double = 0
     var sleepHoursLastNight: Double = 0
@@ -66,6 +69,50 @@ final class HealthKitService {
         return ids
     }
 
+    var isPrompted: Bool { UserDefaults.standard.bool(forKey: Self.promptedKey) }
+
+    func markPrompted() {
+        UserDefaults.standard.set(true, forKey: Self.promptedKey)
+    }
+
+    /// Write-authorization only. One allowed share type is enough: a type added
+    /// later stays `.notDetermined` until the next request, and read types never
+    /// report `.sharingAuthorized`.
+    func refreshConnection() {
+        guard isAvailable else {
+            isConnected = false
+            return
+        }
+        isConnected = writeTypes.contains { store.authorizationStatus(for: $0) == .sharingAuthorized }
+    }
+
+    /// Apple shows its sheet again when any requested type is new (`.shouldRequest`).
+    /// `.unnecessary` means this set was already answered, whether each toggle is on or off.
+    func needsAuthorizationPrompt() async -> Bool {
+        guard isAvailable else { return false }
+        do {
+            let status = try await withCheckedThrowingContinuation { (cont: CheckedContinuation<HKAuthorizationRequestStatus, Error>) in
+                store.getRequestStatusForAuthorization(toShare: writeTypes, read: readTypes) { status, error in
+                    if let error {
+                        cont.resume(throwing: error)
+                        return
+                    }
+                    cont.resume(returning: status)
+                }
+            }
+            switch status {
+            case .unnecessary:
+                return false
+            case .shouldRequest, .unknown:
+                return true
+            @unknown default:
+                return true
+            }
+        } catch {
+            return true
+        }
+    }
+
     func requestAccess() async {
         guard isAvailable else {
             lastError = "Health data is not available on this device."
@@ -73,7 +120,8 @@ final class HealthKitService {
         }
         do {
             try await store.requestAuthorization(toShare: writeTypes, read: readTypes)
-            authorizationAsked = true
+            markPrompted()
+            refreshConnection()
             await refreshToday()
         } catch {
             if !error.isCancellation { lastError = error.localizedDescription }
@@ -81,6 +129,7 @@ final class HealthKitService {
     }
 
     func refreshToday() async {
+        refreshConnection()
         guard isAvailable else { return }
         async let steps = sum(.stepCount, unit: .count(), start: startOfToday())
         async let energy = sum(.activeEnergyBurned, unit: .kilocalorie(), start: startOfToday())

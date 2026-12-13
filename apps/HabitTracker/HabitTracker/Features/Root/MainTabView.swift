@@ -73,7 +73,7 @@ struct MainTabView: View {
             applyDeepLink(DeepLink.consumePending())
             await coach.refreshUnread()
             await refreshSessionReminders()
-            promptNextOnboarding()
+            await promptNextOnboarding()
             await campaign.load()
             presentCampaignIfIdle()
             while !Task.isCancelled {
@@ -151,17 +151,24 @@ struct MainTabView: View {
             }
         }
         .sheet(isPresented: $showNotifyPrompt, onDismiss: {
-            promptNextOnboarding()
-            Task { await refreshSessionReminders() }
+            Task {
+                await promptNextOnboarding()
+                await refreshSessionReminders()
+            }
         }) {
             NotifyPromptView(isPresented: $showNotifyPrompt)
         }
-        .sheet(isPresented: $showSharePrompt, onDismiss: { promptNextOnboarding() }) {
+        .sheet(isPresented: $showSharePrompt, onDismiss: {
+            Task { await promptNextOnboarding() }
+        }) {
             ShareHabitsPromptView(auth: auth, isPresented: $showSharePrompt)
         }
         .sheet(isPresented: $showHealth, onDismiss: {
-            Task { await habits.syncFromHealth() }
-            promptNextOnboarding()
+            health.markPrompted()
+            Task {
+                await habits.syncFromHealth()
+                await promptNextOnboarding()
+            }
         }) {
             HealthPermissionView(health: health, isPresented: $showHealth)
         }
@@ -239,7 +246,7 @@ struct MainTabView: View {
         campaign.presentWelcomeIfNeeded()
     }
 
-    private func promptNextOnboarding() {
+    private func promptNextOnboarding() async {
         if auth.usesAdminChrome { return }
         if !UserDefaults.standard.bool(forKey: "notify.prompted") {
             showNotifyPrompt = true
@@ -249,8 +256,26 @@ struct MainTabView: View {
             showSharePrompt = true
             return
         }
-        if health.isAvailable && !UserDefaults.standard.bool(forKey: "health.prompted") {
+        await presentHealthPromptIfNeeded()
+    }
+
+    /// Once per install. A saved prompt wins, so a new Health type cannot bring the sheet back.
+    /// If the flag was never saved but sharing is already on, or Apple has already shown its
+    /// sheet for this set, record the flag and stay quiet. Read authorization cannot prove a grant.
+    private func presentHealthPromptIfNeeded() async {
+        guard health.isAvailable, !health.isPrompted else { return }
+        health.refreshConnection()
+        if health.isConnected {
+            health.markPrompted()
+            return
+        }
+        let needsSheet = await health.needsAuthorizationPrompt()
+        guard !health.isPrompted else { return }
+        if needsSheet {
             showHealth = true
+        } else {
+            health.markPrompted()
+            health.refreshConnection()
         }
     }
 
@@ -536,7 +561,7 @@ struct HealthPermissionView: View {
                 Button("Continue") {
                     Task {
                         await health.requestAccess()
-                        UserDefaults.standard.set(true, forKey: "health.prompted")
+                        health.markPrompted()
                         isPresented = false
                     }
                 }
@@ -544,7 +569,7 @@ struct HealthPermissionView: View {
                 .tint(HTTheme.forest)
                 .frame(maxWidth: .infinity)
                 Button("Not now") {
-                    UserDefaults.standard.set(true, forKey: "health.prompted")
+                    health.markPrompted()
                     isPresented = false
                 }
                 .frame(maxWidth: .infinity)
@@ -555,7 +580,7 @@ struct HealthPermissionView: View {
                 Button("Continue") {
                     Task {
                         await health.requestAccess()
-                        UserDefaults.standard.set(true, forKey: "health.prompted")
+                        health.markPrompted()
                         isPresented = false
                     }
                 }
