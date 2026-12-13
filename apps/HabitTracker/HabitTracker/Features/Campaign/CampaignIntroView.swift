@@ -60,7 +60,7 @@ struct CampaignIntroView: View {
                         .scaleEffect(step >= 1 ? 1 : 0.2)
                         .opacity(step >= 1 ? 1 : 0)
                 }
-                .frame(height: 320)
+                .frame(height: 300)
                 .accessibilityHidden(true)
 
                 VStack(spacing: 12) {
@@ -68,10 +68,15 @@ struct CampaignIntroView: View {
                         .font(.system(size: 40, weight: .regular, design: .serif))
                         .foregroundStyle(.white)
                         .multilineTextAlignment(.center)
+                        .lineLimit(3)
+                        .minimumScaleFactor(0.7)
+                        .fixedSize(horizontal: false, vertical: true)
                     Text(subtitle)
                         .font(.title3.weight(.bold))
                         .foregroundStyle(CampaignPalette.goldSoft)
                         .multilineTextAlignment(.center)
+                        .lineLimit(3)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
                 .opacity(step >= 4 ? 1 : 0)
                 .offset(y: step >= 4 ? 0 : 24)
