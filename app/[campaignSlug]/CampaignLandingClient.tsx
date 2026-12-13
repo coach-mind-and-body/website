@@ -102,10 +102,16 @@ export default function CampaignLandingClient({ slug }: { slug: string }) {
     <main className={`cmp${christmas ? "" : " cmp-plain"}`} style={style}>
       <div className="cmp-wrap">
         <header className="cmp-hero">
-          <a className="cmp-logo" href="/">
-            <img src={BRAND.logoUrl} alt="" width={34} height={34} />
-            Mind and Body Reset
-          </a>
+          {christmas ? (
+            <a className="cmp-seal" href="/" aria-label="Mind and Body Reset home">
+              <img src="/campaigns/holiday-logo.jpg" alt="Mind and Body Reset holiday logo" width={120} height={120} />
+            </a>
+          ) : (
+            <a className="cmp-logo" href="/">
+              <img src={BRAND.logoUrl} alt="" width={34} height={34} />
+              Mind and Body Reset
+            </a>
+          )}
           <h1>{data.campaign.title}</h1>
           <p className="cmp-lede">
             {data.campaign.subtitle ??
