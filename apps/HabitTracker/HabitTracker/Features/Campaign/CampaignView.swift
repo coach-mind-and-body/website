@@ -1,6 +1,7 @@
 import EventKit
 import EventKitUI
 import SwiftUI
+import UserNotifications
 
 // Seasonal "open a gift" campaigns (12 Days of Christmas, Easter, ...).
 // Everything here is driven by `seasonalCampaigns.getActiveForApp`, so a new
@@ -264,6 +265,8 @@ struct CampaignSheet: View {
     @State private var nudge: String?
     @State private var reminder: CampaignReminder?
     @State private var showIntro = false
+    /// nil until checked. Hides the 7 AM button once notifications are allowed.
+    @State private var notifyStatus: UNAuthorizationStatus?
 
     private let columns = [GridItem(.flexible(), spacing: 12), GridItem(.flexible(), spacing: 12), GridItem(.flexible(), spacing: 12)]
 
@@ -282,6 +285,21 @@ struct CampaignSheet: View {
                             bonusCard(bonus)
                         }
                         footerNote(calendar)
+                        if store.nextLocked != nil, let status = notifyStatus, status != .authorized, status != .provisional {
+                            Button {
+                                Task { await turnOnGiftReminders(status) }
+                            } label: {
+                                Label(status == .denied ? "Turn on 7 AM gift reminders in Settings" : "Remind me at 7 AM when each gift opens",
+                                      systemImage: "bell.badge")
+                                    .font(.subheadline.weight(.bold))
+                                    .frame(maxWidth: .infinity)
+                                    .padding(.vertical, 12)
+                                    .foregroundStyle(.white)
+                                    .background(CampaignPalette.green, in: Capsule())
+                            }
+                            .buttonStyle(.plain)
+                            .accessibilityHint("Allows a notification each morning when a new gift unwraps")
+                        }
                         if let plan = CampaignReminder.plan(for: calendar, store: store) {
                             Button {
                                 reminder = plan
@@ -360,6 +378,7 @@ struct CampaignSheet: View {
                 showIntro = true
             }
         }
+        .task { await refreshNotifyStatus() }
         .onDisappear { store.focusDay = nil }
         .task {
             // Ask the server again when the next door is due.
@@ -371,6 +390,25 @@ struct CampaignSheet: View {
                 await store.load()
             }
         }
+    }
+
+    private func refreshNotifyStatus() async {
+        let settings = await UNUserNotificationCenter.current().notificationSettings()
+        notifyStatus = settings.authorizationStatus
+    }
+
+    /// Asks for notification permission (or opens Settings if it was turned off before)
+    /// so the server's 7 AM gift push reaches this phone.
+    private func turnOnGiftReminders(_ status: UNAuthorizationStatus) async {
+        if status == .denied {
+            if let url = URL(string: UIApplication.openSettingsURLString) {
+                _ = await UIApplication.shared.open(url)
+            }
+            return
+        }
+        let ok = await NotificationService.requestAuthorization()
+        await refreshNotifyStatus()
+        if ok { show("You're set. See you at 7 AM! 🎁") }
     }
 
     /// The day (campaign time zone) the intro last played on this device.
