@@ -8,14 +8,14 @@ import UserNotifications
 // campaign made in admin shows up without an app release. The server decides
 // what is unlocked; locked days arrive with only a number, teaser and time.
 
-struct CampaignCalendar: Decodable, Equatable {
+struct CampaignCalendar: Codable, Equatable {
     let campaign: CampaignSummary
     let signedUp: Bool
     let firstName: String?
     let days: [CampaignDay]
 }
 
-struct CampaignSummary: Decodable, Equatable {
+struct CampaignSummary: Codable, Equatable {
     let slug: String
     let title: String
     let subtitle: String?
@@ -28,7 +28,7 @@ struct CampaignSummary: Decodable, Equatable {
     let status: String
 }
 
-struct CampaignDay: Decodable, Hashable, Identifiable {
+struct CampaignDay: Codable, Hashable, Identifiable {
     let dayNumber: Int
     let isBonus: Bool
     let unlocked: Bool
@@ -102,9 +102,20 @@ final class CampaignStore {
     var showSheet = false
     /// Day named by an email link or the morning push. Its present bounces and gets a glow.
     var focusDay: Int?
+    /// Full-screen intro, shown at launch before the dashboard. The calendar sheet opens after it.
+    var showIntro = false
+    /// "Unwrap Day N" was tapped in the intro: the sheet opens that gift once it appears.
+    var openTodayAfterIntro = false
+
+    private static let cacheKey = "campaign.cache.v1"
 
     init(auth: AuthStore) {
         self.auth = auth
+        // Last calendar from this phone, so the intro can play the moment the app opens.
+        if let data = UserDefaults.standard.data(forKey: Self.cacheKey),
+           let cached = try? JSONDecoder().decode(CampaignCalendar.self, from: data) {
+            calendar = cached
+        }
     }
 
     /// The day people should open right now (live campaigns only).
@@ -128,6 +139,61 @@ final class CampaignStore {
             cachePolicy: .reloadIgnoringLocalCacheData
         )
         calendar = next
+        if let next, let data = try? JSONEncoder().encode(next) {
+            UserDefaults.standard.set(data, forKey: Self.cacheKey)
+        }
+    }
+
+    // MARK: Intro
+
+    /// The intro plays the first time, then once on each day a new gift is open.
+    static func introKey(_ slug: String) -> String { "campaign.introDay.\(slug)" }
+
+    /// Today's gift by the clock, so a calendar saved yesterday still names the right day.
+    var introDay: Int? {
+        guard let calendar else { return nil }
+        let now = Date()
+        return calendar.days.filter { !$0.isBonus && $0.unlockDate <= now }.map(\.dayNumber).max()
+    }
+
+    private var introWanted: Bool {
+        guard let calendar else { return false }
+        if let ends = CampaignDates.parse(calendar.campaign.endsAt), Date() >= ends { return false }
+        let seen = UserDefaults.standard.string(forKey: Self.introKey(calendar.campaign.slug))
+        return seen == nil || (introDay != nil && seen != dayKey())
+    }
+
+    var introText: (subtitle: String, button: String) {
+        guard let calendar else { return ("", "Open my calendar") }
+        if let day = introDay {
+            if day >= calendar.campaign.dayCount {
+                return ("Merry Christmas! Day \(day) is ready to unwrap.", "Unwrap Day \(day)")
+            }
+            return ("Day \(day) is ready to unwrap.", "Unwrap Day \(day)")
+        }
+        return ("\(calendar.campaign.dayCount) gifts. One every morning.", "Open my calendar")
+    }
+
+    /// Shows the intro right away (no slide-up) if it's due. Returns true when it did.
+    @discardableResult
+    func presentIntroIfNeeded() -> Bool {
+        guard auth.isSignedIn, introWanted, !showIntro, !showSheet else { return false }
+        markAutoShownToday()
+        var transaction = Transaction()
+        transaction.disablesAnimations = true
+        withTransaction(transaction) { showIntro = true }
+        return true
+    }
+
+    func finishIntro(openToday: Bool) {
+        if let calendar, let key = dayKey() {
+            UserDefaults.standard.set(key, forKey: Self.introKey(calendar.campaign.slug))
+        }
+        openTodayAfterIntro = openToday
+        // No slide-down: the calendar sheet comes up right after (MainTabView's onDismiss).
+        var transaction = Transaction()
+        transaction.disablesAnimations = true
+        withTransaction(transaction) { showIntro = false }
     }
 
     /// Once per calendar day (campaign time zone), pop the calendar up on launch.
@@ -144,12 +210,15 @@ final class CampaignStore {
         showSheet = true
     }
 
-    /// From an email link or a push: fresh data, then the gift calendar with that day highlighted.
+    /// From an email link or a push: fresh data, then the gift calendar with that day highlighted
+    /// (after the intro, if today's hasn't played yet).
     func openFromLink(day: Int?) async {
         await load()
         guard let calendar else { return }
         focusDay = day.flatMap { n in calendar.days.contains { $0.dayNumber == n && !$0.isBonus } ? n : nil }
         markAutoShownToday()
+        // The intro is already up (app opened from this link): the sheet follows it.
+        if showIntro || presentIntroIfNeeded() { return }
         showSheet = true
     }
 
@@ -264,7 +333,6 @@ struct CampaignSheet: View {
     @State private var openDay: CampaignDay?
     @State private var nudge: String?
     @State private var reminder: CampaignReminder?
-    @State private var showIntro = false
     /// nil until checked. Hides the 7 AM button once notifications are allowed.
     @State private var notifyStatus: UNAuthorizationStatus?
 
@@ -354,28 +422,13 @@ struct CampaignSheet: View {
                 }
             }
         }
-        .overlay {
-            if showIntro, let calendar = store.calendar {
-                let intro = introText(calendar)
-                CampaignIntroView(title: calendar.campaign.title, subtitle: intro.subtitle, buttonTitle: intro.button) { openToday in
-                    if let key = store.dayKey() {
-                        UserDefaults.standard.set(key, forKey: CampaignSheet.introKey(calendar.campaign.slug))
-                    }
-                    withAnimation(.easeOut(duration: 0.35)) { showIntro = false }
-                    if openToday, let today = store.today,
-                       let day = calendar.days.first(where: { $0.dayNumber == today && !$0.isBonus && $0.unlocked }) {
-                        openDay = day
-                    }
-                }
-                .transition(.opacity)
-            }
-        }
         .onAppear {
-            // Full intro the first time, then once on each day a new gift is open.
-            guard let calendar = store.calendar else { return }
-            let seen = UserDefaults.standard.string(forKey: CampaignSheet.introKey(calendar.campaign.slug))
-            if seen == nil || (store.today != nil && seen != store.dayKey()) {
-                showIntro = true
+            // "Unwrap Day N" in the intro: open that gift as soon as the calendar shows.
+            guard store.openTodayAfterIntro else { return }
+            store.openTodayAfterIntro = false
+            if let today = store.today, let calendar = store.calendar,
+               let day = calendar.days.first(where: { $0.dayNumber == today && !$0.isBonus && $0.unlocked }) {
+                openDay = day
             }
         }
         .task { await refreshNotifyStatus() }
@@ -409,19 +462,6 @@ struct CampaignSheet: View {
         let ok = await NotificationService.requestAuthorization()
         await refreshNotifyStatus()
         if ok { show("You're set. See you at 7 AM! 🎁") }
-    }
-
-    /// The day (campaign time zone) the intro last played on this device.
-    static func introKey(_ slug: String) -> String { "campaign.introDay.\(slug)" }
-
-    private func introText(_ calendar: CampaignCalendar) -> (subtitle: String, button: String) {
-        if let today = store.today {
-            if today >= calendar.campaign.dayCount {
-                return ("Merry Christmas! Day \(today) is ready to unwrap.", "Unwrap Day \(today)")
-            }
-            return ("Day \(today) is ready to unwrap.", "Unwrap Day \(today)")
-        }
-        return ("\(calendar.campaign.dayCount) gifts. One every morning.", "Open my calendar")
     }
 
     private func header(_ calendar: CampaignCalendar) -> some View {

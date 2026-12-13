@@ -59,6 +59,8 @@ struct MainTabView: View {
         }
         .tint(HTTheme.forest)
         .task {
+            // The gift intro plays first, from the calendar saved on this phone, before anything loads.
+            let introShown = auth.usesAdminChrome ? false : campaign.presentIntroIfNeeded()
             if auth.usesAdminChrome {
                 _ = await NotificationService.requestAuthorization()
             } else {
@@ -73,7 +75,7 @@ struct MainTabView: View {
             applyDeepLink(DeepLink.consumePending())
             await coach.refreshUnread()
             await refreshSessionReminders()
-            promptNextOnboarding()
+            if !introShown { promptNextOnboarding() }
             await campaign.load()
             presentCampaignIfIdle()
             while !Task.isCancelled {
@@ -106,6 +108,22 @@ struct MainTabView: View {
         }
         .sheet(isPresented: $campaign.showSheet) {
             CampaignSheet(store: campaign)
+        }
+        .fullScreenCover(isPresented: $campaign.showIntro, onDismiss: {
+            // The calendar slides up after the intro.
+            campaign.showSheet = true
+        }) {
+            if let calendar = campaign.calendar {
+                CampaignIntroView(
+                    title: calendar.campaign.title,
+                    subtitle: campaign.introText.subtitle,
+                    buttonTitle: campaign.introText.button
+                ) { openToday in
+                    campaign.finishIntro(openToday: openToday)
+                }
+            } else {
+                Color.clear.onAppear { campaign.showIntro = false }
+            }
         }
         .sheet(item: $openForm) { form in
             NavigationStack {
@@ -227,6 +245,7 @@ struct MainTabView: View {
     /// Seasonal gift calendar: once a day on launch, unless an onboarding prompt is showing.
     private func presentCampaignIfIdle() {
         if auth.usesAdminChrome || showNotifyPrompt || showSharePrompt || showHealth || openForm != nil { return }
+        if campaign.presentIntroIfNeeded() { return }
         campaign.presentDailyIfNeeded()
     }
 
