@@ -13,6 +13,7 @@ export const NOTIFICATION_CATEGORY = {
   coachClientMessage: "coach-client-message",
   coachIntake: "coach-intake",
   challenge: "challenge",
+  seasonalGift: "seasonal-gift",
 } as const;
 
 export type NotificationCategoryId = (typeof NOTIFICATION_CATEGORY)[keyof typeof NOTIFICATION_CATEGORY];

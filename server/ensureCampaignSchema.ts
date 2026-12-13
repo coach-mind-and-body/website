@@ -16,6 +16,7 @@ CREATE TABLE IF NOT EXISTS \`seasonal_campaigns\` (
   \`startDate\` date NOT NULL,
   \`timezone\` varchar(64) NOT NULL DEFAULT 'America/Denver',
   \`isActive\` boolean NOT NULL DEFAULT true,
+  \`pushEnabled\` boolean NOT NULL DEFAULT true,
   \`createdAt\` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT \`seasonal_campaigns_id\` PRIMARY KEY(\`id\`),
   UNIQUE KEY \`seasonal_campaigns_slug\` (\`slug\`)
@@ -35,6 +36,7 @@ CREATE TABLE IF NOT EXISTS \`seasonal_campaign_days\` (
   \`recipeBody\` text NULL,
   \`imageUrl\` varchar(1000) NULL,
   \`isBonus\` boolean NOT NULL DEFAULT false,
+  \`pushMessage\` varchar(240) NULL,
   CONSTRAINT \`seasonal_campaign_days_id\` PRIMARY KEY(\`id\`),
   UNIQUE KEY \`seasonal_campaign_days_day\` (\`campaignId\`, \`dayNumber\`, \`isBonus\`)
 )

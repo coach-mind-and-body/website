@@ -2,7 +2,8 @@
 
 import dynamic from "next/dynamic";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import type { CampaignCalendarData, CampaignDayView, UnlockedDayView } from "@shared/campaigns";
+import { googleCalendarUrl, reminderPlan, type CampaignCalendarData, type CampaignDayView, type UnlockedDayView } from "@shared/campaigns";
+import { absoluteUrl } from "@shared/brand";
 import { presentFor } from "./art";
 import { confetti, jingle, markOpened, readOpened, reducedMotion } from "./effects";
 
@@ -86,6 +87,19 @@ export function CampaignCalendar({ data, previewNow, onDueRefresh }: Props) {
     if (!preview) setOpened(readOpened(slug));
   }, [preview, slug]);
 
+  // Email links land here as ?day=N: scroll to that present and give it a glow.
+  const [focusDay, setFocusDay] = useState<number | null>(null);
+  useEffect(() => {
+    if (preview) return;
+    const n = Number(new URLSearchParams(window.location.search).get("day"));
+    if (!Number.isInteger(n) || n < 1) return;
+    setFocusDay(n);
+    const id = window.setTimeout(() => {
+      document.getElementById(`cmp-day-${n}`)?.scrollIntoView({ behavior: "smooth", block: "center" });
+    }, 400);
+    return () => window.clearTimeout(id);
+  }, [preview]);
+
   // Ask the server again the moment the next door is due.
   const next = nextLocked(data.days);
   const dueAt = next ? new Date(next.unlockAt).getTime() : null;
@@ -138,7 +152,7 @@ export function CampaignCalendar({ data, previewNow, onDueRefresh }: Props) {
           const date = fmtDate(d.unlockAt, tz, { month: "short", day: "numeric" });
           if (d.unlocked && d.dayNumber === today) {
             return (
-              <li key={d.dayNumber}>
+              <li key={d.dayNumber} id={`cmp-day-${d.dayNumber}`} className={focusDay === d.dayNumber ? "cmp-focus" : undefined}>
                 {showBouncer ? (
                   <button type="button" className="cmp-gift today" onClick={() => open(d)} aria-label={`Day ${d.dayNumber}: open today's gift`}>
                     <span className="spark">?</span>
@@ -157,7 +171,7 @@ export function CampaignCalendar({ data, previewNow, onDueRefresh }: Props) {
           if (d.unlocked) {
             const seen = opened.has(d.dayNumber);
             return (
-              <li key={d.dayNumber}>
+              <li key={d.dayNumber} id={`cmp-day-${d.dayNumber}`} className={focusDay === d.dayNumber ? "cmp-focus" : undefined}>
                 <button type="button" className="cmp-gift open" onClick={() => open(d)} aria-label={`Day ${d.dayNumber}: ${d.title}`}>
                   <span className="cmp-badge">{seen ? "✓ Opened" : "Open me"}</span>
                   <img src={art} alt="" loading="lazy" />
@@ -170,7 +184,7 @@ export function CampaignCalendar({ data, previewNow, onDueRefresh }: Props) {
           const left = countdownParts(new Date(d.unlockAt).getTime() - (now?.getTime() ?? 0));
           const soon = !!now && d.dayNumber === next?.dayNumber && left.d === 0;
           return (
-            <li key={d.dayNumber}>
+            <li key={d.dayNumber} id={`cmp-day-${d.dayNumber}`} className={focusDay === d.dayNumber ? "cmp-focus" : undefined}>
               <button type="button" className="cmp-gift locked" aria-disabled="true" onClick={() => open(d)} aria-label={`Day ${d.dayNumber}, locked until ${date}`}>
                 <span className="cmp-badge">🔒 {date}</span>
                 <img src={art} alt="" loading="lazy" />
@@ -202,6 +216,7 @@ export function CampaignCalendar({ data, previewNow, onDueRefresh }: Props) {
         ) : (
           <>🎄 <strong>Mark your calendar!</strong> The first gift unwraps {fmtDate(data.campaign.startsAt, tz, { weekday: "long", month: "long", day: "numeric" })}.</>
         )}
+        <CalendarLinks data={data} />
       </p>
 
       {showBouncer && today !== null && (
@@ -210,6 +225,23 @@ export function CampaignCalendar({ data, previewNow, onDueRefresh }: Props) {
       {openDay && <GiftModal day={openDay} data={data} today={today} onClose={() => setOpenDay(null)} />}
       {toast && <div className="cmp-toast" role="status">{toast}</div>}
     </>
+  );
+}
+
+/** "Add to Apple Calendar / Google Calendar": a 7:00 AM reminder for each day still to come. */
+function CalendarLinks({ data }: { data: CampaignCalendarData }) {
+  const plan = reminderPlan(data);
+  if (!plan) return null;
+  const slug = data.campaign.slug;
+  const pageUrl = absoluteUrl(`/${slug}`);
+  return (
+    <span className="cmp-cal">
+      <span className="cmp-cal-label">{data.campaign.status === "upcoming" ? "Add a daily reminder:" : "Get a daily reminder:"}</span>
+      <a className="cmp-cal-btn" href={`/${slug}/calendar.ics`}>Apple Calendar (iCal)</a>
+      <a className="cmp-cal-btn" href={googleCalendarUrl(data.campaign.title, pageUrl, plan)} target="_blank" rel="noopener">
+        Google Calendar
+      </a>
+    </span>
   );
 }
 

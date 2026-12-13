@@ -121,11 +121,12 @@ type CampaignForm = {
   startDate: string;
   timezone: string;
   isActive: boolean;
+  pushEnabled?: boolean;
 };
 
 function CampaignSettings({ initial, onSaved }: { initial?: CampaignForm; onSaved: (id: number) => void }) {
   const [form, setForm] = useState<CampaignForm>(
-    initial ?? { slug: "", title: "", subtitle: "", theme: "christmas", startDate: "", timezone: DEFAULT_CAMPAIGN_TIMEZONE, isActive: false }
+    initial ?? { slug: "", title: "", subtitle: "", theme: "christmas", startDate: "", timezone: DEFAULT_CAMPAIGN_TIMEZONE, isActive: false, pushEnabled: true }
   );
   const save = trpc.seasonalCampaigns.adminSaveCampaign.useMutation();
   const set = <K extends keyof CampaignForm>(k: K, v: CampaignForm[K]) => setForm((f) => ({ ...f, [k]: v }));
@@ -165,6 +166,10 @@ function CampaignSettings({ initial, onSaved }: { initial?: CampaignForm; onSave
         <input type="checkbox" checked={form.isActive} onChange={(e) => set("isActive", e.target.checked)} />
         Turned on (page is live and the app shows it from a week before Day 1 to a week after the last day)
       </label>
+      <label className="flex items-center gap-2 text-sm font-bold">
+        <input type="checkbox" checked={form.pushEnabled !== false} onChange={(e) => set("pushEnabled", e.target.checked)} />
+        Send an app notification at 7 AM on each gift day (to everyone with the app and notifications on)
+      </label>
       <Button type="submit" disabled={save.isPending} style={{ background: GOLD }}>{save.isPending ? "Saving…" : "Save campaign"}</Button>
     </form>
   );
@@ -182,11 +187,13 @@ type DayRow = {
   recipeBody: string | null;
   imageUrl: string | null;
   isBonus: boolean;
+  pushMessage?: string | null;
 };
 
 function DaysEditor({ campaignId, days, onSaved }: { campaignId: number; days: DayRow[]; onSaved: () => void }) {
   const [editing, setEditing] = useState<DayRow | null>(null);
   const del = trpc.seasonalCampaigns.adminDeleteDay.useMutation();
+  const testPush = trpc.seasonalCampaigns.adminSendTestPush.useMutation();
   const nextNumber = Math.max(0, ...days.filter((d) => !d.isBonus).map((d) => d.dayNumber)) + 1;
   return (
     <div className="grid gap-2">
@@ -199,9 +206,30 @@ function DaysEditor({ campaignId, days, onSaved }: { campaignId: number; days: D
               {d.giftUrl ? (d.giftUrl.startsWith("http") ? " · link" : " · protected file") : " · no file or link"}
               {d.recipeBody ? " · has recipe text" : ""}
               {d.teaser ? ` · locked door says "${d.teaser}"` : ""}
+              {!d.isBonus && d.pushMessage ? " · custom app notification" : ""}
             </span>
           </span>
           <span className="flex gap-2">
+            {!d.isBonus && (
+              <Button
+                size="sm"
+                variant="outline"
+                disabled={testPush.isPending}
+                title="Sends this day's 7 AM notification to your own iPhone only"
+                onClick={async () => {
+                  try {
+                    const res = await testPush.mutateAsync({ campaignId, dayNumber: d.dayNumber });
+                    if (res.sent > 0) toast.success(`Sent to your iPhone: "${res.title}"`);
+                    else if (res.devices === 0) toast.error("No iPhone with notifications on is signed in to your account.");
+                    else toast.error("Apple didn't accept the test. Check the push settings on the server.");
+                  } catch (err) {
+                    toast.error(err instanceof Error ? err.message : "Couldn't send");
+                  }
+                }}
+              >
+                Test notification
+              </Button>
+            )}
             <Button size="sm" variant="outline" onClick={() => setEditing(d)}>Edit</Button>
             <Button
               size="sm"
@@ -256,7 +284,7 @@ function DayForm({ initial, onDone, onCancel }: { initial: DayRow; onDone: () =>
       onSubmit={async (e) => {
         e.preventDefault();
         try {
-          await save.mutateAsync({ ...d, teaser: d.teaser || null, description: d.description || null, giftUrl: d.giftUrl || null, recipeBody: d.recipeBody || null, imageUrl: d.imageUrl || null });
+          await save.mutateAsync({ ...d, teaser: d.teaser || null, description: d.description || null, giftUrl: d.giftUrl || null, recipeBody: d.recipeBody || null, imageUrl: d.imageUrl || null, pushMessage: d.pushMessage || null });
           toast.success("Saved");
           onDone();
         } catch (err) {
@@ -293,6 +321,17 @@ function DayForm({ initial, onDone, onCancel }: { initial: DayRow; onDone: () =>
         <input type="file" accept="application/pdf,video/*,image/*" onChange={(e) => e.target.files?.[0] && upload(e.target.files[0], "gift")} />
         {uploadGift.isPending && " Uploading…"}
       </label>
+      {!d.isBonus && (
+        <label className="text-sm font-bold">
+          App notification wording <span className="font-normal" style={{ color: MUTED }}>(optional, sent at 7 AM that day)</span>
+          <Input
+            value={d.pushMessage ?? ""}
+            maxLength={240}
+            onChange={(e) => set("pushMessage", e.target.value)}
+            placeholder={`Leave blank for: "${d.title || "Gift title"}. Tap to open today's gift…"`}
+          />
+        </label>
+      )}
       <label className="text-sm font-bold">Picture (optional)<Input value={d.imageUrl ?? ""} onChange={(e) => set("imageUrl", e.target.value)} placeholder="https://…" /></label>
       <label className="text-sm" style={{ color: MUTED }}>
         Upload a picture: <input type="file" accept="image/*" onChange={(e) => e.target.files?.[0] && upload(e.target.files[0], "image")} />

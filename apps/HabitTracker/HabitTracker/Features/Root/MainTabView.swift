@@ -192,6 +192,10 @@ struct MainTabView: View {
                 openForm = FormLink(id: id)
                 DeepLink.pendingFormId = nil
             }
+        case .gifts:
+            let day = DeepLink.pendingGiftDay
+            DeepLink.pendingGiftDay = nil
+            Task { await campaign.openFromLink(day: day) }
         }
     }
 

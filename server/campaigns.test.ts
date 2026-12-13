@@ -1,7 +1,10 @@
 import { describe, expect, it } from "vitest";
 import {
   buildDayViews,
+  buildReminderIcs,
   campaignStatus,
+  googleCalendarUrl,
+  reminderPlan,
   dayUnlockAt,
   isInAppWindow,
   type CampaignDayRow,
@@ -142,5 +145,31 @@ describe("app window", () => {
     expect(isInAppWindow(campaign, days, new Date("2027-01-01T12:00:00Z"))).toBe(true);
     expect(isInAppWindow(campaign, days, new Date("2027-01-03T08:00:00Z"))).toBe(false);
     expect(isInAppWindow({ ...campaign, isActive: false }, days, new Date("2026-12-20T12:00:00Z"))).toBe(false);
+  });
+});
+
+describe("calendar reminders", () => {
+  const data = (now: Date) => ({
+    campaign: { ...calendarFor({ campaign, days }, { id: 1, firstName: null }, now, SECRET).campaign },
+    days: view(now),
+  });
+
+  it("before Day 1: 12 daily reminders starting 7:00 AM Mountain on Dec 14", () => {
+    const plan = reminderPlan(data(new Date("2026-12-12T12:00:00Z")))!;
+    expect(plan.firstDay).toBe(1);
+    expect(plan.count).toBe(12);
+    expect(plan.start.toISOString()).toBe("2026-12-14T14:00:00.000Z");
+    const ics = buildReminderIcs("12-days-of-christmas", "12 Days of Christmas", "https://x.test/12-days-of-christmas", plan, new Date("2026-12-12T12:00:00Z"));
+    expect(ics).toContain("DTSTART:20261214T140000Z");
+    expect(ics).toContain("RRULE:FREQ=DAILY;COUNT=12");
+    expect(ics).not.toMatch(/bonus|recipe bundle/i);
+    expect(googleCalendarUrl("12 Days of Christmas", "https://x.test/p", plan)).toContain("recur=RRULE%3AFREQ%3DDAILY%3BCOUNT%3D12");
+  });
+
+  it("mid-campaign: only the days still to come; none after the last day opens", () => {
+    const plan = reminderPlan(data(new Date("2026-12-16T19:00:00Z")))!;
+    expect(plan.firstDay).toBe(4);
+    expect(plan.count).toBe(9);
+    expect(reminderPlan(data(new Date("2026-12-25T08:00:00Z")))).toBeNull();
   });
 });

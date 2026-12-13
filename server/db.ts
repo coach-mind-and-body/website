@@ -28,6 +28,8 @@ export async function getDb() {
       .then((mod) => mod.ensureFastingSchema(db))
       .then(() => import("./ensureCampaignSchema"))
       .then((mod) => mod.ensureCampaignSchema(db))
+      .then(() => import("./ensureCampaignPushSchema"))
+      .then((mod) => mod.ensureCampaignPushSchema(db))
       .catch((error) => {
         schemaReady = null;
         console.error("[Database] Schema ensure failed:", error);

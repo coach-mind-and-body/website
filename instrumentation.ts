@@ -44,5 +44,9 @@ export async function register() {
     // Unread coach-reply emails, about 10 minutes after the in-app message.
     const { startCoachReplyEmailPoller } = await import("./server/coachMessageNotify");
     startCoachReplyEmailPoller();
+
+    // Seasonal gift campaigns: one app push each gift day at 7 AM in the campaign's time zone.
+    const { startCampaignPushPoller } = await import("./server/campaignPush");
+    startCampaignPushPoller();
   }
 }

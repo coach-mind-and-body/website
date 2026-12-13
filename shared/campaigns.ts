@@ -35,6 +35,8 @@ export type CampaignRow = {
   startDate: string; // YYYY-MM-DD in the campaign's timezone
   timezone: string;
   isActive: boolean;
+  /** Daily app push at 7 AM on each gift day. Missing means on. */
+  pushEnabled?: boolean | null;
 };
 
 export type CampaignDayRow = {
@@ -49,6 +51,8 @@ export type CampaignDayRow = {
   recipeBody: string | null;
   imageUrl: string | null;
   isBonus: boolean;
+  /** Optional wording for that morning's app push. Blank uses the default. */
+  pushMessage?: string | null;
 };
 
 export type CampaignStatus = "upcoming" | "live" | "ended";
@@ -258,3 +262,138 @@ export type CampaignCalendarData = {
   firstName: string | null;
   days: CampaignDayView[];
 };
+
+// ── Calendar reminders ("Mark your calendar") ─────────────────────────────
+
+/** Daily reminder time, as hours after the midnight unlock (7:00 AM local). */
+export const REMINDER_HOURS_AFTER_UNLOCK = 7;
+const REMINDER_MINUTES = 15;
+
+export type ReminderPlan = { firstDay: number; count: number; start: Date; end: Date };
+
+/** Reminders for the days that haven't opened yet. Null once the last day has opened. */
+export function reminderPlan(data: Pick<CampaignCalendarData, "campaign" | "days">): ReminderPlan | null {
+  const next = data.days.filter((d) => !d.unlocked && !d.isBonus).sort((a, b) => a.dayNumber - b.dayNumber)[0];
+  const firstDay = next ? next.dayNumber : null;
+  if (!next || firstDay === null) return null;
+  const count = data.campaign.dayCount - firstDay + 1;
+  if (count < 1) return null;
+  const start = new Date(new Date(next.unlockAt).getTime() + REMINDER_HOURS_AFTER_UNLOCK * 3_600_000);
+  return { firstDay, count, start, end: new Date(start.getTime() + REMINDER_MINUTES * 60_000) };
+}
+
+function icsStamp(d: Date): string {
+  return d.toISOString().replace(/[-:]/g, "").replace(/\.\d{3}/, "");
+}
+
+function reminderText(title: string, pageUrl: string) {
+  return {
+    summary: `🎁 Open today's gift: ${title}`,
+    description: `A new gift unwraps today. Open your calendar: ${pageUrl}`,
+  };
+}
+
+export function googleCalendarUrl(title: string, pageUrl: string, plan: ReminderPlan): string {
+  const { summary, description } = reminderText(title, pageUrl);
+  const params = new URLSearchParams({
+    action: "TEMPLATE",
+    text: summary,
+    dates: `${icsStamp(plan.start)}/${icsStamp(plan.end)}`,
+    details: description,
+    location: pageUrl,
+    recur: `RRULE:FREQ=DAILY;COUNT=${plan.count}`,
+  });
+  return `https://calendar.google.com/calendar/render?${params.toString()}`;
+}
+
+function icsEscape(s: string): string {
+  return s.replace(/\\/g, "\\\\").replace(/;/g, "\;").replace(/,/g, "\\,").replace(/\n/g, "\\n");
+}
+
+/** One repeating event with a reminder, for Apple Calendar, Outlook and anything that reads .ics. */
+export function buildReminderIcs(slug: string, title: string, pageUrl: string, plan: ReminderPlan, now: Date): string {
+  const { summary, description } = reminderText(title, pageUrl);
+  return [
+    "BEGIN:VCALENDAR",
+    "VERSION:2.0",
+    "PRODID:-//Mind and Body Reset//Gift Calendar//EN",
+    "CALSCALE:GREGORIAN",
+    "METHOD:PUBLISH",
+    "BEGIN:VEVENT",
+    `UID:${slug}-day${plan.firstDay}-reminders@mindandbodyresetcoach.com`,
+    `DTSTAMP:${icsStamp(now)}`,
+    `DTSTART:${icsStamp(plan.start)}`,
+    `DTEND:${icsStamp(plan.end)}`,
+    `RRULE:FREQ=DAILY;COUNT=${plan.count}`,
+    `SUMMARY:${icsEscape(summary)}`,
+    `DESCRIPTION:${icsEscape(description)}`,
+    `URL:${pageUrl}`,
+    "BEGIN:VALARM",
+    "ACTION:DISPLAY",
+    `DESCRIPTION:${icsEscape(summary)}`,
+    "TRIGGER:PT0M",
+    "END:VALARM",
+    "END:VEVENT",
+    "END:VCALENDAR",
+    "",
+  ].join("\r\n");
+}
+
+// ---------- Email deep links + daily app push ----------
+
+/** Links in emails: opens the app on that day if installed, otherwise the web page. */
+export function campaignDayPath(slug: string, dayNumber: number): string {
+  return `/${slug}/day/${dayNumber}`;
+}
+
+/** The app push goes out this many hours after midnight on each gift day (7 AM). */
+export const PUSH_HOURS_AFTER_UNLOCK = REMINDER_HOURS_AFTER_UNLOCK;
+/** If the server was down at 7 AM, still send until this many hours after. */
+export const PUSH_GRACE_HOURS = 4;
+
+export type CampaignPush = {
+  dayNumber: number;
+  title: string;
+  body: string;
+  path: string;
+};
+
+export function defaultPushText(
+  campaign: Pick<CampaignRow, "title">,
+  day: Pick<CampaignDayRow, "dayNumber" | "title">,
+  dayCount: number
+): { title: string; body: string } {
+  if (day.dayNumber >= dayCount) {
+    // Only sent once everything is open, so the bonus can be hinted at here.
+    return {
+      title: "🎄 Merry Christmas! Your last gift is open",
+      body: `Day ${day.dayNumber}: ${day.title}, plus one more surprise. Tap to unwrap.`,
+    };
+  }
+  return {
+    title: `🎁 Day ${day.dayNumber} is ready to unwrap`,
+    body: `${day.title}. Tap to open today's gift from ${campaign.title}.`,
+  };
+}
+
+/** Which day's push is due right now, if any. Bonus rows never get their own push. */
+export function campaignPushDue(campaign: CampaignRow, days: CampaignDayRow[], now: Date): CampaignPush | null {
+  if (!campaign.isActive || campaign.pushEnabled === false) return null;
+  const regular = days.filter((d) => !d.isBonus);
+  const dayCount = campaignDayCount(days);
+  for (const day of regular) {
+    const sendAt = dayUnlockAt(campaign, day.dayNumber).getTime() + PUSH_HOURS_AFTER_UNLOCK * 3_600_000;
+    const t = now.getTime();
+    if (t >= sendAt && t < sendAt + PUSH_GRACE_HOURS * 3_600_000) {
+      const fallback = defaultPushText(campaign, day, dayCount);
+      const custom = day.pushMessage?.trim();
+      return {
+        dayNumber: day.dayNumber,
+        title: fallback.title,
+        body: custom || fallback.body,
+        path: campaignDayPath(campaign.slug, day.dayNumber),
+      };
+    }
+  }
+  return null;
+}
