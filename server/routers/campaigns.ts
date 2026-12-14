@@ -29,6 +29,7 @@ import {
   loadCampaignById,
   loadCampaignBySlug,
   readCookie,
+  giftFileName,
   signGiftLink,
   signSignupCookie,
   signupCookieName,
@@ -400,7 +401,7 @@ export const seasonalCampaignsRouter = router({
           now: asOf,
           signedUp: true,
           // signupId 0 = admin-only link; still expires like any other.
-          privateGiftLink: (day) => signGiftLink(ENV.cookieSecret, day.id, 0, new Date()),
+          privateGiftLink: (day) => signGiftLink(ENV.cookieSecret, day.id, 0, new Date(), giftFileName(day)),
         }),
       };
     }),
