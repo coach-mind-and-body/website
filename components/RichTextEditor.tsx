@@ -12,6 +12,8 @@ import TableRow from "@tiptap/extension-table-row";
 import TableCell from "@tiptap/extension-table-cell";
 import TableHeader from "@tiptap/extension-table-header";
 import Youtube from "@tiptap/extension-youtube";
+import { TextSelection } from "@tiptap/pm/state";
+import { toast } from "sonner";
 import {
   useEffect,
   useCallback,
@@ -72,6 +74,12 @@ interface RichTextEditorProps {
   value: string;
   onChange: (html: string) => void;
   onImageInsert?: () => void;
+  /**
+   * Turns on pasting and dragging images into the editor. The editor hands the image
+   * files to this callback; the parent uploads them and inserts them with insertImage
+   * (at the cursor, or where the image was dropped).
+   */
+  onImageFiles?: (files: File[]) => void;
   placeholder?: string;
   className?: string;
   viewMode?: "edit" | "split" | "preview";
@@ -998,6 +1006,7 @@ export const RichTextEditor = forwardRef<
     value,
     onChange,
     onImageInsert,
+    onImageFiles,
     placeholder,
     className,
     viewMode = "edit",
@@ -1018,7 +1027,38 @@ export const RichTextEditor = forwardRef<
     pos: number | null;
   }>({ open: false, mode: "insert", label: "", href: "", pos: null });
 
+  // Latest callback for the paste/drop handlers, which the editor creates only once.
+  const onImageFilesRef = useRef(onImageFiles);
+  onImageFilesRef.current = onImageFiles;
+
   const editor = useEditor({
+    // Next.js: create the editor in the browser after mount (Tiptap's required setting
+    // for server-rendered apps; avoids hydration mismatches).
+    immediatelyRender: false,
+    editorProps: {
+      handlePaste: (_view, event) => {
+        const handler = onImageFilesRef.current;
+        const files = imageFilesFrom(event.clipboardData);
+        if (!handler || files.length === 0) return false;
+        event.preventDefault();
+        handler(files);
+        return true;
+      },
+      handleDrop: (view, event, _slice, moved) => {
+        const handler = onImageFilesRef.current;
+        if (!handler || moved) return false;
+        const files = imageFilesFrom(event.dataTransfer);
+        if (files.length === 0) return false;
+        event.preventDefault();
+        const at = view.posAtCoords({ left: event.clientX, top: event.clientY });
+        if (at) {
+          view.dispatch(view.state.tr.setSelection(TextSelection.near(view.state.doc.resolve(at.pos))));
+        }
+        handler(files);
+        return true;
+      },
+      transformPastedHTML: (html) => (onImageFilesRef.current ? dropUnreachableImages(html) : html),
+    },
     extensions: [
       StarterKit.configure({
         heading: false,
@@ -1247,3 +1287,49 @@ export const RichTextEditor = forwardRef<
     </>
   );
 });
+
+/** Image files on a paste or drop (a copied image, a screenshot, files from Finder). */
+function imageFilesFrom(data: DataTransfer | null | undefined): File[] {
+  if (!data) return [];
+  const fromFiles = Array.from(data.files ?? []).filter((f) => f.type.startsWith("image/"));
+  if (fromFiles.length) return fromFiles;
+  return Array.from(data.items ?? [])
+    .filter((item) => item.kind === "file" && item.type.startsWith("image/"))
+    .map((item) => item.getAsFile())
+    .filter((f): f is File => f !== null);
+}
+
+/**
+ * Pasted text sometimes carries images whose addresses email readers can't load
+ * (inline data, a browser-only blob, or a private page such as a Claude doc).
+ * Those are removed, with a note to paste the image on its own so it uploads.
+ */
+function dropUnreachableImages(html: string): string {
+  if (typeof window === "undefined" || !html.includes("<img")) return html;
+  const doc = new DOMParser().parseFromString(html, "text/html");
+  let removed = 0;
+  doc.querySelectorAll("img").forEach((img) => {
+    const src = (img.getAttribute("src") ?? "").trim();
+    let reachable = /^https?:\/\//i.test(src);
+    if (reachable) {
+      try {
+        const host = new URL(src).hostname;
+        if (host === "claude.ai" || host.endsWith(".claude.ai") || host.endsWith("claudeusercontent.com")) reachable = false;
+      } catch {
+        reachable = false;
+      }
+    }
+    if (!reachable) {
+      img.remove();
+      removed += 1;
+    }
+  });
+  if (removed > 0) {
+    toast.info(
+      removed === 1
+        ? "The image wasn't pasted. Copy the image on its own (right-click → Copy Image), then paste it here."
+        : `${removed} images weren't pasted. Copy each image on its own (right-click → Copy Image), then paste it here.`
+    );
+  }
+  return doc.body.innerHTML;
+}

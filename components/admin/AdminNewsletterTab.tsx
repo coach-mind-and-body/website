@@ -489,7 +489,16 @@ export function AdminNewsletterTab() {
     setExcludeInput("");
   };
 
-  const handleImageFile = (file: File) => {
+  const readAsBase64 = (file: File) =>
+    new Promise<string>((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve((reader.result as string).split(",")[1] ?? "");
+      reader.onerror = () => reject(new Error("Failed to read image"));
+      reader.readAsDataURL(file);
+    });
+
+  /** Uploads one image to storage and inserts it at the cursor (Insert Image, paste or drop). */
+  const handleImageFile = async (file: File) => {
     if (!file.type.startsWith("image/")) {
       toast.error("Please select an image file");
       return;
@@ -499,29 +508,23 @@ export function AdminNewsletterTab() {
       return;
     }
     setUploadingImage(true);
-    const reader = new FileReader();
-    reader.onload = () => {
-      const base64 = (reader.result as string).split(",")[1];
-      uploadImage.mutate(
-        { fileName: file.name, mimeType: file.type, base64Data: base64 },
-        {
-          onSuccess: (data) => {
-            editorRef.current?.insertImage(data.url, "", "100%");
-            toast.success("Image added — click it to resize (S / M / L / Full)");
-            setUploadingImage(false);
-          },
-          onError: (e) => {
-            toast.error(e.message);
-            setUploadingImage(false);
-          },
-        }
-      );
-    };
-    reader.onerror = () => {
-      toast.error("Failed to read image");
+    try {
+      const base64 = await readAsBase64(file);
+      const ext = file.type.split("/")[1]?.replace("jpeg", "jpg") || "png";
+      const fileName = file.name && file.name.includes(".") ? file.name : `pasted-image.${ext}`;
+      const data = await uploadImage.mutateAsync({ fileName, mimeType: file.type, base64Data: base64 });
+      editorRef.current?.insertImage(data.url, "", "100%");
+      toast.success("Image added — click it to resize (S / M / L / Full)");
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "Couldn't add the image");
+    } finally {
       setUploadingImage(false);
-    };
-    reader.readAsDataURL(file);
+    }
+  };
+
+  /** Pasted or dropped images upload one at a time, so they land in order. */
+  const handleImageFiles = async (files: File[]) => {
+    for (const file of files) await handleImageFile(file);
   };
 
   const insertFirstName = (target: "subject" | "preview" | "headline" | "greeting" | "body" | "cta") => {
@@ -1405,7 +1408,7 @@ export function AdminNewsletterTab() {
               className="hidden"
               onChange={(e) => {
                 const f = e.target.files?.[0];
-                if (f) handleImageFile(f);
+                if (f) void handleImageFile(f);
                 e.target.value = "";
               }}
             />
@@ -1415,6 +1418,7 @@ export function AdminNewsletterTab() {
                 value={bodyHtml}
                 onChange={setBodyHtml}
                 onImageInsert={() => fileInputRef.current?.click()}
+                onImageFiles={(files) => void handleImageFiles(files)}
                 placeholder="Type your message…"
                 className="min-h-[280px]"
                 showMergeTags
