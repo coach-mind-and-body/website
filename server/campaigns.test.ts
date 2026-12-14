@@ -10,7 +10,7 @@ import {
   type CampaignDayRow,
   type CampaignRow,
 } from "@shared/campaigns";
-import { calendarFor, signGiftLink, verifyGiftLink, signSignupCookie, verifySignupCookie } from "./campaigns";
+import { calendarFor, giftFileName, signGiftLink, verifyGiftLink, signSignupCookie, verifySignupCookie } from "./campaigns";
 import { CHRISTMAS_2026_SEED } from "./campaignSeed";
 
 const SECRET = "test-secret";
@@ -171,5 +171,38 @@ describe("calendar reminders", () => {
     expect(plan.firstDay).toBe(4);
     expect(plan.count).toBe(9);
     expect(reminderPlan(data(new Date("2026-12-25T08:00:00Z")))).toBeNull();
+  });
+});
+
+describe("gift links end in the file's name", () => {
+  const now = new Date("2026-12-14T15:00:00Z");
+
+  it("names each gift from its title and file type", () => {
+    const name = (n: number) => giftFileName(days.find((d) => d.dayNumber === n && !d.isBonus)!);
+    expect(name(1)).toBe("The-Party-Plate-Map.pdf");
+    expect(name(4)).toBe("Just-One-More-Scripts.pdf");
+    expect(name(5)).toBe("3-Holiday-Treats-That-Dont-Start-a-Sugar-Spiral.pdf");
+    expect(giftFileName({ title: "Anything", giftUrl: null })).toBeUndefined();
+    expect(giftFileName({ title: "A link", giftUrl: "https://example.com/watch" })).toBeUndefined();
+    expect(giftFileName({ title: null, giftUrl: "private:campaign/abc123.PDF" })).toBe("gift.pdf");
+    for (const d of days) {
+      const f = giftFileName(d);
+      if (f) expect(f).toMatch(/^[A-Za-z0-9-]+\.[a-z0-9]+$/);
+    }
+  });
+
+  it("a named link still verifies, and the name isn't part of the signature", () => {
+    const link = new URL(signGiftLink(SECRET, 3, 42, now, "Joy-Snacks.pdf"), "https://x.test");
+    expect(link.pathname).toBe("/api/campaign-gift/Joy-Snacks.pdf");
+    expect(verifyGiftLink(SECRET, link.searchParams, now)).toEqual({ dayId: 3, signupId: 42 });
+    const unnamed = new URL(signGiftLink(SECRET, 3, 42, now), "https://x.test");
+    expect(unnamed.pathname).toBe("/api/campaign-gift");
+  });
+
+  it("the calendar hands out named links", () => {
+    const cal = calendarFor({ campaign, days }, { id: 42 } as never, new Date("2026-12-14T15:00:00Z"), SECRET);
+    const day1 = cal.days.find((d) => d.dayNumber === 1 && !d.isBonus)!;
+    if (!day1.unlocked) throw new Error("expected Day 1 open");
+    expect(day1.giftUrl).toMatch(/^\/api\/campaign-gift\/The-Party-Plate-Map\.pdf\?d=1&s=42&/);
   });
 });

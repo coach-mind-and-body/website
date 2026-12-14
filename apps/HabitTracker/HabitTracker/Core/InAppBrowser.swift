@@ -2,6 +2,7 @@ import QuickLook
 import SafariServices
 import SwiftUI
 import UIKit
+import UniformTypeIdentifiers
 
 struct IdentifiedURL: Identifiable, Hashable {
     let url: URL
@@ -84,8 +85,9 @@ struct InAppFilePreview: View {
             if filename.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
                 filename = "file"
             }
-            if (filename as NSString).pathExtension.isEmpty, !remote.pathExtension.isEmpty {
-                filename += ".\(remote.pathExtension)"
+            // QuickLook needs the file type in the name, or it shows a blank "data" file.
+            if (filename as NSString).pathExtension.isEmpty, let ext = Self.fileExtension(for: response, remote: remote) {
+                filename += ".\(ext)"
             }
             let dest = folder.appendingPathComponent(filename)
             if FileManager.default.fileExists(atPath: dest.path) {
@@ -96,6 +98,19 @@ struct InAppFilePreview: View {
         } catch {
             useSafari = true
         }
+    }
+
+    /// The file's type, from what the server says (its file name, then its content type),
+    /// then from the end of the link.
+    static func fileExtension(for response: URLResponse, remote: URL) -> String? {
+        if let suggested = response.suggestedFilename {
+            let ext = (suggested as NSString).pathExtension
+            if !ext.isEmpty { return ext }
+        }
+        if let mime = response.mimeType, let type = UTType(mimeType: mime), let ext = type.preferredFilenameExtension {
+            return ext
+        }
+        return remote.pathExtension.isEmpty ? nil : remote.pathExtension
     }
 }
 

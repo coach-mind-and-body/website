@@ -66,10 +66,33 @@ export function readCookie(req: Request, name: string): string | undefined {
 // ── Gift links ────────────────────────────────────────────────────────────
 
 /** signupId 0 = admin preview link (the download route then requires an admin session). */
-export function signGiftLink(secret: string, dayId: number, signupId: number, now: Date): string {
+/**
+ * Signed gift link. With a file name the link ends in it (".../The-Party-Plate-Map.pdf?..."),
+ * so phones and browsers know the file type and name it nicely when saved. The name is only
+ * a label: the signature covers the day, the signup and the expiry, not the name.
+ */
+export function signGiftLink(secret: string, dayId: number, signupId: number, now: Date, fileName?: string): string {
   const exp = now.getTime() + GIFT_LINK_TTL_MS;
   const t = hmac(requireSecret(secret), `gift:${dayId}:${signupId}:${exp}`);
-  return `/api/campaign-gift?d=${dayId}&s=${signupId}&e=${exp}&t=${t}`;
+  const path = fileName ? `/api/campaign-gift/${encodeURIComponent(fileName)}` : "/api/campaign-gift";
+  return `${path}?d=${dayId}&s=${signupId}&e=${exp}&t=${t}`;
+}
+
+/** "The Party Plate Map" + "repo:.../Day 01 - The Party Plate Map.pdf" -> "The-Party-Plate-Map.pdf". */
+export function giftFileName(day: { title: string | null; giftUrl: string | null }): string | undefined {
+  if (!day.giftUrl) return undefined;
+  const path = day.giftUrl.replace(/^(repo|private):/, "").split("?")[0];
+  const ext = (path.match(/\.([A-Za-z0-9]{1,5})$/)?.[1] ?? "").toLowerCase();
+  if (!ext) return undefined;
+  const base = (day.title ?? "")
+    .normalize("NFKD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/['’]/g, "")
+    .replace(/[^A-Za-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "")
+    .slice(0, 80)
+    .replace(/-+$/g, "");
+  return `${base || "gift"}.${ext}`;
 }
 
 export function verifyGiftLink(
@@ -182,7 +205,7 @@ export function calendarFor(
     days: buildDayViews(loaded.campaign, loaded.days, {
       now,
       signedUp: !!signup,
-      privateGiftLink: (day) => (signupId ? signGiftLink(secret, day.id, signupId, now) : null),
+      privateGiftLink: (day) => (signupId ? signGiftLink(secret, day.id, signupId, now, giftFileName(day)) : null),
     }),
   };
 }
