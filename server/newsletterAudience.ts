@@ -6,6 +6,8 @@ import {
   enrollments,
   fpuLeads,
   leads,
+  seasonalCampaignSignups,
+  seasonalCampaigns,
   subscribers,
   users,
 } from "../drizzle/schema";
@@ -17,12 +19,20 @@ type Db = NonNullable<Awaited<ReturnType<typeof getDb>>>;
 /** Segment flag for manually managed finance newsletter list */
 export const NEWSLETTER_FINANCE_SEGMENT = "newsletter_finance";
 
+/** Segment prefix for gift calendar signups, e.g. "gift_calendar_12-days-of-christmas". */
+export const GIFT_CALENDAR_SEGMENT_PREFIX = "gift_calendar_";
+
+export function giftCalendarSegment(campaignSlug: string): string {
+  return `${GIFT_CALENDAR_SEGMENT_PREFIX}${campaignSlug}`;
+}
+
 export type NewsletterAudienceGroup =
   | "finance"
   | "health"
   | "all"
   | "snack_hack"
-  | "real_food_reset";
+  | "real_food_reset"
+  | "gift_calendar";
 
 export type NewsletterRecipient = {
   email: string;
@@ -78,6 +88,10 @@ function isRealFoodResetSegment(segments: string[]): boolean {
       s.includes("real_food_reset") ||
       s.includes("real-food-reset")
   );
+}
+
+function isGiftCalendarSegment(segments: string[]): boolean {
+  return segments.some((s) => s.startsWith(GIFT_CALENDAR_SEGMENT_PREFIX));
 }
 
 function isHealthSegment(segments: string[]): boolean {
@@ -179,6 +193,8 @@ export async function resolveNewsletterAudience(
       add(sub.email, name, "subscriber:snack_hack", isSnackHackSegment(segs));
     } else if (group === "real_food_reset") {
       add(sub.email, name, "subscriber:real_food_reset", isRealFoodResetSegment(segs));
+    } else if (group === "gift_calendar") {
+      add(sub.email, name, "subscriber:gift_calendar", isGiftCalendarSegment(segs));
     } else {
       add(sub.email, name, "subscriber:health", isHealthSegment(segs));
     }
@@ -331,4 +347,93 @@ export async function removeFinanceContact(db: Db, emailRaw: string): Promise<vo
     .update(subscribers)
     .set({ segments: JSON.stringify(segs), updatedAt: new Date() })
     .where(eq(subscribers.id, existing.id));
+}
+
+/**
+ * Put a gift calendar signup on the newsletter list, tagged with the
+ * campaign's segment. Same subscriber row every freebie uses, so the person
+ * is in Health and Everyone too. Existing segments are kept, so anyone who
+ * unsubscribed stays unsubscribed.
+ */
+export async function addGiftCalendarSubscriber(
+  db: Db,
+  data: { email: string; firstName?: string | null; campaignSlug: string }
+): Promise<{ created: boolean; tagged: boolean }> {
+  const email = normalizeEmail(data.email);
+  if (!EMAIL_RE.test(email)) return { created: false, tagged: false };
+  const segment = giftCalendarSegment(data.campaignSlug);
+  const firstName = data.firstName?.trim() || null;
+
+  const [existing] = await db
+    .select()
+    .from(subscribers)
+    .where(eq(subscribers.email, email))
+    .limit(1);
+
+  if (existing) {
+    const segs = parseSegments(existing.segments);
+    const needsTag = !segs.includes(segment);
+    const needsName = !existing.firstName && !!firstName;
+    if (!needsTag && !needsName) return { created: false, tagged: false };
+    if (needsTag) segs.push(segment);
+    await db
+      .update(subscribers)
+      .set({
+        segments: JSON.stringify(segs),
+        ...(needsName ? { firstName } : {}),
+        updatedAt: new Date(),
+      })
+      .where(eq(subscribers.id, existing.id));
+    return { created: false, tagged: needsTag };
+  }
+
+  try {
+    await db.insert(subscribers).values({
+      email,
+      firstName,
+      segments: JSON.stringify([segment]),
+    });
+    return { created: true, tagged: true };
+  } catch (err) {
+    // Two signups racing for the same email: the other insert won, so tag that row.
+    const text = String((err as { code?: string })?.code ?? "") + String(err);
+    if (!text.includes("ER_DUP_ENTRY") && !text.includes("Duplicate entry")) throw err;
+    return addGiftCalendarSubscriber(db, data);
+  }
+}
+
+/**
+ * Make sure every gift calendar signup so far is on the newsletter list.
+ * Idempotent, so it is safe to run on every boot.
+ */
+export async function syncGiftCalendarSignupsToNewsletter(
+  db: Db
+): Promise<{ checked: number; created: number; tagged: number; failed: number }> {
+  const rows = await db
+    .select({
+      email: seasonalCampaignSignups.email,
+      firstName: seasonalCampaignSignups.firstName,
+      slug: seasonalCampaigns.slug,
+    })
+    .from(seasonalCampaignSignups)
+    .innerJoin(seasonalCampaigns, eq(seasonalCampaigns.id, seasonalCampaignSignups.campaignId));
+
+  let created = 0;
+  let tagged = 0;
+  let failed = 0;
+  for (const row of rows) {
+    try {
+      const result = await addGiftCalendarSubscriber(db, {
+        email: row.email,
+        firstName: row.firstName,
+        campaignSlug: row.slug,
+      });
+      if (result.created) created++;
+      else if (result.tagged) tagged++;
+    } catch (err) {
+      failed++;
+      if (failed <= 3) console.error("[Newsletter] gift calendar sync failed for a signup:", err);
+    }
+  }
+  return { checked: rows.length, created, tagged, failed };
 }

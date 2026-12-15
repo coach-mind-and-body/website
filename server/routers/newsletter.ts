@@ -39,6 +39,7 @@ const audienceGroupSchema = z.enum([
   "all",
   "snack_hack",
   "real_food_reset",
+  "gift_calendar",
 ]);
 
 const composeFields = {

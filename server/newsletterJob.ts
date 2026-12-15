@@ -49,13 +49,16 @@ function reasonForAudience(group: string): string {
   if (group === "real_food_reset") {
     return "You're receiving this because you registered for the 5-Day No Processed Food Challenge at mindandbodyresetcoach.com.";
   }
+  if (group === "gift_calendar") {
+    return "You're receiving this because you signed up for a gift calendar at mindandbodyresetcoach.com.";
+  }
   if (group === "health") {
     return "You're receiving this because you joined our health & wellness list at mindandbodyresetcoach.com.";
   }
   return "You're receiving this because you joined our email list at mindandbodyresetcoach.com.";
 }
 
-/** Finance and Challenge. Small enough for the daily transactional cap. */
+/** Finance, Challenge and Gift calendar. Small enough for the daily transactional cap. */
 async function sendOneByOne(
   db: NonNullable<Awaited<ReturnType<typeof getDb>>>,
   row: typeof emailNewsletters.$inferSelect,

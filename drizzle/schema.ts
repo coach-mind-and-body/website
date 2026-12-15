@@ -993,6 +993,7 @@ export const emailNewsletters = mysqlTable("email_newsletters", {
     "all",
     "snack_hack",
     "real_food_reset",
+    "gift_calendar",
   ])
     .default("health")
     .notNull(),
