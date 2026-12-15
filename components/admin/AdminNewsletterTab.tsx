@@ -26,7 +26,7 @@ import { trpc } from "@/lib/trpc";
 import { BRAND } from "@shared/brand";
 import { expandNewsletterButtons } from "@shared/newsletterButton";
 
-type AudienceGroup = "finance" | "health" | "all" | "snack_hack" | "real_food_reset";
+type AudienceGroup = "finance" | "health" | "all" | "snack_hack" | "real_food_reset" | "gift_calendar";
 type View = "list" | "compose" | "analytics" | "finance" | "history";
 
 const AUDIENCE_LABELS: Record<AudienceGroup, string> = {
@@ -35,6 +35,7 @@ const AUDIENCE_LABELS: Record<AudienceGroup, string> = {
   all: "Everyone",
   snack_hack: "Snack Hack",
   real_food_reset: "No Processed Food Challenge",
+  gift_calendar: "Gift calendar",
 };
 
 const DEFAULT_GREETING = "Hi {{firstName}},";
@@ -1524,6 +1525,7 @@ export function AdminNewsletterTab() {
                   { id: "health" as const, label: "Health", desc: "Leads, clients, health list" },
                   { id: "snack_hack" as const, label: "Snack Hack", desc: "Guide downloads only" },
                   { id: "real_food_reset" as const, label: "No Processed Food Challenge", desc: "Landing-page form only" },
+                  { id: "gift_calendar" as const, label: "Gift calendar", desc: "12 Days of Christmas signups" },
                   { id: "finance" as const, label: "Finance", desc: "FPU + manual finance list" },
                   { id: "all" as const, label: "Everyone", desc: "All emails we have" },
                 ] as const

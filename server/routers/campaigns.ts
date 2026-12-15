@@ -47,6 +47,19 @@ function isDuplicate(err: unknown): boolean {
   return text.includes("ER_DUP_ENTRY") || text.includes("Duplicate entry");
 }
 
+/** Every signup joins the newsletter list. Never blocks the signup itself. */
+async function joinNewsletterList(
+  db: Awaited<ReturnType<typeof requireDb>>,
+  data: { email: string; firstName?: string | null; campaignSlug: string }
+) {
+  try {
+    const { addGiftCalendarSubscriber } = await import("../newsletterAudience");
+    await addGiftCalendarSubscriber(db, data);
+  } catch (err) {
+    console.error("[Campaign] could not add signup to the newsletter list:", err);
+  }
+}
+
 const slugInput = z.object({ slug: z.string().min(3).max(80) });
 const dateStr = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Use YYYY-MM-DD");
 
@@ -175,6 +188,7 @@ export const seasonalCampaignsRouter = router({
         source: "web",
         userId: ctx.user?.id ?? null,
       });
+      await joinNewsletterList(db, { email: signup.email, firstName: signup.firstName, campaignSlug: loaded.campaign.slug });
 
       const store = await cookies();
       store.set(signupCookieName(loaded.campaign.id), signSignupCookie(ENV.cookieSecret, loaded.campaign.id, signup.id), {
@@ -251,6 +265,7 @@ export const seasonalCampaignsRouter = router({
           source: "app",
           userId: ctx.user.id,
         })).signup;
+        await joinNewsletterList(db, { email: signup.email, firstName: signup.firstName, campaignSlug: loaded.campaign.slug });
       }
       return calendarFor(loaded, signup, now, ENV.cookieSecret);
     }

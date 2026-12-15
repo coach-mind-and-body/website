@@ -48,5 +48,20 @@ export async function register() {
     // Seasonal gift campaigns: one app push each gift day at 7 AM in the campaign's time zone.
     const { startCampaignPushPoller } = await import("./server/campaignPush");
     startCampaignPushPoller();
+
+    // Gift calendar signups on the newsletter list. New signups are added as
+    // they sign up; this catches anyone from before that, once per boot.
+    void (async () => {
+      try {
+        const { getDb } = await import("./server/db");
+        const db = await getDb();
+        if (!db) return;
+        const { syncGiftCalendarSignupsToNewsletter } = await import("./server/newsletterAudience");
+        const result = await syncGiftCalendarSignupsToNewsletter(db);
+        console.log("[Instrumentation] Gift calendar signups on newsletter list:", result);
+      } catch (err) {
+        console.error("[Instrumentation] Gift calendar newsletter sync error:", err);
+      }
+    })();
   }
 }
