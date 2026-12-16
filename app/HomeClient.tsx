@@ -4,8 +4,9 @@ import { useEffect, useState } from "react";
 import Link from 'next/link';
 import Image from 'next/image';
 ;
-import { ArrowRight, Star, CheckCircle2, ChevronRight } from "lucide-react";
+import { ArrowRight, CheckCircle2, ChevronRight } from "lucide-react";
 import SiteNav from "@/components/SiteNav";
+import ReviewsCarousel from "@/components/ReviewsCarousel";
 import SiteFooter from "@/components/SiteFooter";
 import { BRAND, PROGRAM } from "@shared/brand";
 import { PodcastShowLinks } from "@/components/PodcastPlatformLinks";
@@ -191,46 +192,7 @@ export default function Home() {
       </section>
 
       {/* ── TESTIMONIALS ── */}
-      <section className="py-20" style={{ background: "oklch(1 0 0)" }}>
-        <div className="container">
-          <div className="text-center mb-12 fade-up">
-            <span className="badge-gold mb-3 inline-block">Client Stories</span>
-            <h2
-              className="font-bold"
-              style={{ fontFamily: "'Cormorant Garamond', serif", fontSize: "clamp(1.8rem, 3.5vw, 2.8rem)", color: "oklch(0.20 0.015 50)" }}
-            >
-              What Women Just Like You Are Saying
-            </h2>
-          </div>
-          <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-6">
-            {TESTIMONIALS.map((t) => (
-              <div key={t.name} className="card-brand rounded-2xl p-6 fade-up flex flex-col">
-                <div className="flex items-center gap-3 mb-4">
-                  <div
-                    className="w-11 h-11 rounded-full flex items-center justify-center font-bold text-lg flex-shrink-0"
-                    style={{ background: "oklch(0.93 0.06 78)", color: "oklch(0.45 0.12 72)" }}
-                  >
-                    {t.initial}
-                  </div>
-                  <div>
-                    <p className="font-bold text-sm" style={{ color: "oklch(0.20 0.015 50)" }}>{t.name}</p>
-                    {t.date ? (
-                      <p className="text-xs" style={{ color: "oklch(0.52 0.015 50)" }}>{t.date}</p>
-                    ) : null}
-                  </div>
-                </div>
-                <div className="flex gap-0.5 mb-3">
-                  {[...Array(5)].map((_, i) => (
-                    <Star key={i} size={13} className="star-gold" fill="currentColor" />
-                  ))}
-                </div>
-                <p className="text-sm font-bold mb-2" style={{ color: "oklch(0.55 0.11 72)" }}>{t.title}</p>
-                <p className="text-sm leading-relaxed flex-1" style={{ color: "oklch(0.45 0.015 50)" }}>"{t.quote}"</p>
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
+      <ReviewsCarousel reviews={TESTIMONIALS} />
 
       {/* ── MEET LEE ANNE ── */}
       <section className="py-20" style={{ background: "oklch(0.985 0.008 80)" }}>
