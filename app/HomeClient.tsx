@@ -61,6 +61,21 @@ const TESTIMONIALS = [
     title: "They're science, not failure",
     quote: "Working with LeeAnne helped me understand that sugar cravings and brain chatter aren't personal failures. They're science. She taught me how to pause, step back, and recognize when my lower brain is running the show, instead of reacting on autopilot. That awareness alone has changed how I make choices and how I feel day to day. I'd recommend LeeAnne for anyone who wants to understand their brain and actually make changes that last.",
   },
+  {
+    name: "Sara Giles", date: "", initial: "S",
+    title: "A lifestyle transformation",
+    quote: "I came in, wanting to reach my health goals and walked away with so much more - balance, confidence, and a healthier mindset. This wasn't another diet; It was a lifestyle transformation. Thank you Lee Anne!",
+  },
+  {
+    name: "Isabel Darwin", date: "", initial: "I",
+    title: "Greater awareness",
+    quote: "Lee Anne created a safe space where I felt comfortable exploring challenges and figuring out what needed to change. Her feedback on my weekly food logs helped me connect the dots between my food choices, glucose and ketone readings, and how I was feeling. This gave me a better understanding of what was working and where I could make adjustments. Just as importantly, she helped me recognize the emotional and mindset barriers that were getting in the way, while also helping me see my strengths and approach things differently. I came away with greater awareness, practical ideas, and a better understanding of how to move forward.",
+  },
+  {
+    name: "Audrey Schnell", date: "", initial: "A",
+    title: "Connect, guide and inspire",
+    quote: "LeeAnne is not only knowledgeable and caring but has the ability to connect, guide and inspire you to reach your goals. That combination is rare.",
+  },
 ];
 
 const CDN = "https://cdn.mindandbodyresetcoach.com/blog-images";
@@ -199,7 +214,9 @@ export default function Home() {
                   </div>
                   <div>
                     <p className="font-bold text-sm" style={{ color: "oklch(0.20 0.015 50)" }}>{t.name}</p>
-                    <p className="text-xs" style={{ color: "oklch(0.52 0.015 50)" }}>{t.date}</p>
+                    {t.date ? (
+                      <p className="text-xs" style={{ color: "oklch(0.52 0.015 50)" }}>{t.date}</p>
+                    ) : null}
                   </div>
                 </div>
                 <div className="flex gap-0.5 mb-3">
