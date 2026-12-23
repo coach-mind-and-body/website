@@ -3,7 +3,7 @@
 import "@/components/campaigns/campaign.css";
 import { useCallback, useEffect, useState, type CSSProperties, type FormEvent } from "react";
 import { BRAND } from "@shared/brand";
-import type { CampaignCalendarData } from "@shared/campaigns";
+import { CHRISTMAS_SLUG, type CampaignCalendarData } from "@shared/campaigns";
 import { trpc } from "@/lib/trpc";
 import { useMetaPixel } from "@/hooks/useMetaPixel";
 import { getMetaParams, generateMetaEventId } from "@/hooks/useMetaParams";
@@ -15,6 +15,25 @@ import { isMuted, jingle, setMuted } from "@/components/campaigns/effects";
 
 function fmt(iso: string, tz: string, opts: Intl.DateTimeFormatOptions) {
   return new Intl.DateTimeFormat("en-US", { timeZone: tz, ...opts }).format(new Date(iso));
+}
+
+function ChristmasNextStep() {
+  return (
+    <section className="cmp-next" aria-labelledby="cmp-next-heading">
+      <h2 id="cmp-next-heading">What&apos;s Next?</h2>
+      <p>
+        If you&apos;d like to start January with a simple, personal plan, book a free 30-minute
+        conversation. It&apos;s a calm next step after the gifts — no pressure, just a chance to
+        talk through where you are.
+      </p>
+      <a className="cmp-btn" href="/book">
+        Book Your Free 30-Minute Reset Call
+      </a>
+      <p className="cmp-next-note">
+        Watch your inbox for your invite to our free 5-Day Kickstart the week of Jan 17.
+      </p>
+    </section>
+  );
 }
 
 function StatusLine({ data }: { data: CampaignCalendarData }) {
@@ -166,6 +185,7 @@ export default function CampaignLandingClient({ slug }: { slug: string }) {
               </div>
             </form>
           )}
+          {slug === CHRISTMAS_SLUG && <ChristmasNextStep />}
           <p className="cmp-foot">With love, Lee Anne &amp; Sara · Mind and Body Reset</p>
         </div>
       </div>
