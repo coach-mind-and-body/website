@@ -9,6 +9,7 @@ import { generateObject } from "ai";
 import { google } from "@ai-sdk/google";
 import { TRPCError } from "@trpc/server";
 import { privateFoodLogStorageReady, privateStoragePut } from "../storage";
+import { analyzeFoodImage } from "../foodImageAnalysis";
 import {
   WrittenLogError,
   analyzeWrittenFoodLogInput,
@@ -253,36 +254,10 @@ export const caloriesRouter = router({
         checkGuestAiLimit(input.deviceId, day);
       }
 
-      const base64Data = input.imageBase64.replace(/^data:image\/\w+;base64,/, "");
-
-      const result = await generateObject({
-        model: google("gemini-3.5-flash"),
-        schema: z.object({
-          foodName: z.string().describe("A descriptive name for the food identified in the image, incorporating the user's hint if provided."),
-          calories: z.number().describe("Estimated total calories"),
-          protein: z.number().describe("Estimated protein in grams"),
-          carbs: z.number().describe("Estimated carbohydrates in grams"),
-          fat: z.number().describe("Estimated fat in grams"),
-          fiber: z.number().describe("Estimated fiber in grams"),
-        }),
-        messages: [
-          {
-            role: "user",
-            content: [
-              {
-                type: "text",
-                text: `You are an expert nutritionist and calorie estimator. Analyze this image of food. ${input.userHint ? `The user provided this hint about the portion/ingredients: "${input.userHint}".` : ''} Estimate the macros and calories as accurately as possible for the entire visible portion or the portion described in the hint.`,
-              },
-              {
-                type: "image",
-                image: base64Data,
-              },
-            ],
-          },
-        ],
+      return analyzeFoodImage({
+        imageBase64: input.imageBase64,
+        userHint: input.userHint,
       });
-
-      return result.object;
     }),
 
   analyzeFoodText: publicProcedure

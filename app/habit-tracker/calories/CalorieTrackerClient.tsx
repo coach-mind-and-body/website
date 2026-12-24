@@ -30,6 +30,7 @@ import { FOOD_LOG_HINTS } from "@shared/food";
 import WrittenLogScan from "./WrittenLogScan";
 import FastingToday from "./FastingToday";
 import { privateFoodLogPhotoSrc } from "@/lib/foodLogPhoto";
+import { fileToJpegDataUrl } from "@/lib/foodPhotoResize";
 
 type SelectedRecipe = {
   id: number;
@@ -443,20 +444,20 @@ export default function CalorieTrackerClient() {
     setIsAdding(true);
   };
 
-  const handleImageCapture = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleImageCapture = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
-    const reader = new FileReader();
-    reader.onload = (event) => {
-      const base64 = event.target?.result as string;
+    try {
+      const base64 = await fileToJpegDataUrl(file);
       toast.info("Analyzing…");
       analyzeImageMutation.mutate({
         imageBase64: base64,
         userHint,
         deviceId: getDeviceId(),
       });
-    };
-    reader.readAsDataURL(file);
+    } catch {
+      toast.error("Could not read that photo.");
+    }
   };
 
   const quickEstimateAndFocus = () => {

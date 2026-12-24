@@ -1251,7 +1251,7 @@ struct LogFoodSheet: View {
     }
 
     private func applyImage(_ image: UIImage) async {
-        guard let data = image.jpegData(compressionQuality: 0.7) else { return }
+        guard let data = ImageJPEG.jpegData(image, compressionQuality: 0.7) else { return }
         let b64 = "data:image/jpeg;base64," + data.base64EncodedString()
         guard let est = await food.estimateImage(b64, hint: name) else { return }
         applyEstimate(est)
