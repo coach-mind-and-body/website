@@ -39,6 +39,7 @@
 		44C410A9F0D38A4DB060D260 /* HabitTracker/Features/Food/MealPlanView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1BAD50590DCEB91E4E5046B7 /* HabitTracker/Features/Food/MealPlanView.swift */; };
 		D20AECB615B30A96BD9B1484 /* HabitTracker/Features/Food/CaloriesView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5F97C9776AF2AB3585AA3B5C /* HabitTracker/Features/Food/CaloriesView.swift */; };
 		979F45181990B7F29C8C7A76 /* HabitTracker/Features/Fitness/FitnessView.swift in Sources */ = {isa = PBXBuildFile; fileRef = EF1D4FDF431B5AB47A72F4B1 /* HabitTracker/Features/Fitness/FitnessView.swift */; };
+		C1A2B3C4D5E6F708192A3B4C /* HabitTracker/Features/Fitness/StreamWorkoutPlayer.swift in Sources */ = {isa = PBXBuildFile; fileRef = C1A2B3C4D5E6F708192A3B4D /* HabitTracker/Features/Fitness/StreamWorkoutPlayer.swift */; };
 		F8364A2AFBC48E64AE0E894C /* HabitTracker/Features/Podcast/PodcastView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 938900B7043B6C096755EF67 /* HabitTracker/Features/Podcast/PodcastView.swift */; };
 		B291EC2B4505131B76A84B83 /* HabitTracker/Features/Coach/CoachView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7CD1992A3C7EAA350CB4097D /* HabitTracker/Features/Coach/CoachView.swift */; };
 		1603C9441021B7892F92B852 /* HabitTracker/Features/Coach/CoachInboxView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F6490626316D04E8543A32C0 /* HabitTracker/Features/Coach/CoachInboxView.swift */; };
@@ -123,6 +124,7 @@
 		1BAD50590DCEB91E4E5046B7 /* HabitTracker/Features/Food/MealPlanView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HabitTracker/Features/Food/MealPlanView.swift; sourceTree = "<group>"; };
 		5F97C9776AF2AB3585AA3B5C /* HabitTracker/Features/Food/CaloriesView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HabitTracker/Features/Food/CaloriesView.swift; sourceTree = "<group>"; };
 		EF1D4FDF431B5AB47A72F4B1 /* HabitTracker/Features/Fitness/FitnessView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HabitTracker/Features/Fitness/FitnessView.swift; sourceTree = "<group>"; };
+		C1A2B3C4D5E6F708192A3B4D /* HabitTracker/Features/Fitness/StreamWorkoutPlayer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HabitTracker/Features/Fitness/StreamWorkoutPlayer.swift; sourceTree = "<group>"; };
 		938900B7043B6C096755EF67 /* HabitTracker/Features/Podcast/PodcastView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HabitTracker/Features/Podcast/PodcastView.swift; sourceTree = "<group>"; };
 		7CD1992A3C7EAA350CB4097D /* HabitTracker/Features/Coach/CoachView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HabitTracker/Features/Coach/CoachView.swift; sourceTree = "<group>"; };
 		F6490626316D04E8543A32C0 /* HabitTracker/Features/Coach/CoachInboxView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HabitTracker/Features/Coach/CoachInboxView.swift; sourceTree = "<group>"; };
@@ -203,6 +205,7 @@
 				1BAD50590DCEB91E4E5046B7 /* HabitTracker/Features/Food/MealPlanView.swift */,
 				5F97C9776AF2AB3585AA3B5C /* HabitTracker/Features/Food/CaloriesView.swift */,
 				EF1D4FDF431B5AB47A72F4B1 /* HabitTracker/Features/Fitness/FitnessView.swift */,
+				C1A2B3C4D5E6F708192A3B4D /* HabitTracker/Features/Fitness/StreamWorkoutPlayer.swift */,
 				938900B7043B6C096755EF67 /* HabitTracker/Features/Podcast/PodcastView.swift */,
 				7CD1992A3C7EAA350CB4097D /* HabitTracker/Features/Coach/CoachView.swift */,
 				F7D52B81C3E85A7B9D1F22B1 /* HabitTracker/Features/Coach/ChatPhotos.swift */,
@@ -369,6 +372,7 @@
 				44C410A9F0D38A4DB060D260 /* HabitTracker/Features/Food/MealPlanView.swift in Sources */,
 				D20AECB615B30A96BD9B1484 /* HabitTracker/Features/Food/CaloriesView.swift in Sources */,
 				979F45181990B7F29C8C7A76 /* HabitTracker/Features/Fitness/FitnessView.swift in Sources */,
+				C1A2B3C4D5E6F708192A3B4C /* HabitTracker/Features/Fitness/StreamWorkoutPlayer.swift in Sources */,
 				F8364A2AFBC48E64AE0E894C /* HabitTracker/Features/Podcast/PodcastView.swift in Sources */,
 				B291EC2B4505131B76A84B83 /* HabitTracker/Features/Coach/CoachView.swift in Sources */,
 				1603C9441021B7892F92B852 /* HabitTracker/Features/Coach/CoachInboxView.swift in Sources */,
@@ -482,7 +486,7 @@
 				CODE_SIGN_IDENTITY = "Apple Distribution";
 				"CODE_SIGN_IDENTITY[sdk=iphoneos*]" = "Apple Distribution";
 				CODE_SIGN_STYLE = Manual;
-				CURRENT_PROJECT_VERSION = 33;
+				CURRENT_PROJECT_VERSION = 34;
 				DEVELOPMENT_TEAM = 8D3TJ8W8XK;
 				PROVISIONING_PROFILE_SPECIFIER = "HabitTracker App Store";
 
@@ -518,7 +522,7 @@
 				CODE_SIGN_IDENTITY = "Apple Distribution";
 				"CODE_SIGN_IDENTITY[sdk=iphoneos*]" = "Apple Distribution";
 				CODE_SIGN_STYLE = Manual;
-				CURRENT_PROJECT_VERSION = 33;
+				CURRENT_PROJECT_VERSION = 34;
 				DEVELOPMENT_TEAM = 8D3TJ8W8XK;
 				PROVISIONING_PROFILE_SPECIFIER = "HabitTracker App Store";
 
@@ -555,7 +559,7 @@
 				CODE_SIGN_IDENTITY = "Apple Distribution";
 				"CODE_SIGN_IDENTITY[sdk=iphoneos*]" = "Apple Distribution";
 				CODE_SIGN_STYLE = Manual;
-				CURRENT_PROJECT_VERSION = 33;
+				CURRENT_PROJECT_VERSION = 34;
 				DEVELOPMENT_TEAM = 8D3TJ8W8XK;
 				PROVISIONING_PROFILE_SPECIFIER = "HabitTracker Widget App Store";
 				GENERATE_INFOPLIST_FILE = YES;
@@ -580,7 +584,7 @@
 				CODE_SIGN_IDENTITY = "Apple Distribution";
 				"CODE_SIGN_IDENTITY[sdk=iphoneos*]" = "Apple Distribution";
 				CODE_SIGN_STYLE = Manual;
-				CURRENT_PROJECT_VERSION = 33;
+				CURRENT_PROJECT_VERSION = 34;
 				DEVELOPMENT_TEAM = 8D3TJ8W8XK;
 				PROVISIONING_PROFILE_SPECIFIER = "HabitTracker Widget App Store";
 				GENERATE_INFOPLIST_FILE = YES;

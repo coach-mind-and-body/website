@@ -20,7 +20,10 @@ export default function AdminVideosClient() {
   const { user } = useAuth();
   const router = useRouter();
 
-  const { data: videos, refetch } = trpc.fitness.getVideos.useQuery(undefined, {
+  const { data: videos, refetch } = trpc.fitness.adminListVideos.useQuery(undefined, {
+    enabled: user?.role === "admin",
+  });
+  const { data: streamConfig } = trpc.fitness.adminStreamConfig.useQuery(undefined, {
     enabled: user?.role === "admin",
   });
 
@@ -52,6 +55,9 @@ export default function AdminVideosClient() {
     onError: (e) => toast.error(e.message)
   });
 
+  const createStreamUpload = trpc.fitness.adminCreateStreamUpload.useMutation();
+  const refreshStreamVideo = trpc.fitness.adminRefreshStreamVideo.useMutation();
+
   const [isOpen, setIsOpen] = useState(false);
   const [editingId, setEditingId] = useState<number | null>(null);
   const [title, setTitle] = useState("");
@@ -62,6 +68,9 @@ export default function AdminVideosClient() {
   const [showImport, setShowImport] = useState(false);
   const [rawTimestamps, setRawTimestamps] = useState("");
   const [isCustomCategory, setIsCustomCategory] = useState(false);
+  const [videoFile, setVideoFile] = useState<File | null>(null);
+  const [uploadProgress, setUploadProgress] = useState<string | null>(null);
+  const [savingStream, setSavingStream] = useState(false);
 
   const DEFAULT_CATEGORIES = ["7 Minute Workout", "Upper Body", "Core", "Stretching"];
   const uniqueCategories = Array.from(new Set([...DEFAULT_CATEGORIES, ...(videos?.map(v => v.category) || [])]));
@@ -76,13 +85,16 @@ export default function AdminVideosClient() {
     setShowImport(false);
     setRawTimestamps("");
     setIsCustomCategory(false);
+    setVideoFile(null);
+    setUploadProgress(null);
+    setSavingStream(false);
   };
 
   const handleEdit = (video: any) => {
     setEditingId(video.id);
     setTitle(video.title);
     setDescription(video.description || "");
-    setVideoUrl(video.videoUrl);
+    setVideoUrl(video.videoUrl || "");
     setCategory(video.category);
     // Check if this category is in the defaults
     const isDefault = [...DEFAULT_CATEGORIES, ...(videos?.map(v => v.category) || [])].includes(video.category);
@@ -99,12 +111,85 @@ export default function AdminVideosClient() {
     setIsOpen(true);
   };
 
-  const handleSave = () => {
-    if (!title || !videoUrl || !category) return toast.error("Please fill required fields");
-    
-    // Sort intervals by start time
+  const uploadToStream = async (uploadURL: string, protocol: "post" | "tus", file: File) => {
+    if (protocol === "post") {
+      const body = new FormData();
+      body.append("file", file);
+      const res = await fetch(uploadURL, { method: "POST", body });
+      if (!res.ok) throw new Error("The video file could not be uploaded to Stream.");
+      return;
+    }
+
+    const chunkSize = 50 * 1024 * 1024;
+    let offset = 0;
+    while (offset < file.size) {
+      const chunk = file.slice(offset, Math.min(offset + chunkSize, file.size));
+      const res = await fetch(uploadURL, {
+        method: "PATCH",
+        headers: {
+          "Tus-Resumable": "1.0.0",
+          "Upload-Offset": String(offset),
+          "Content-Type": "application/offset+octet-stream",
+        },
+        body: chunk,
+      });
+      if (!res.ok) throw new Error("The large video upload was interrupted. Try again.");
+      const next = Number(res.headers.get("Upload-Offset") || offset + chunk.size);
+      offset = Number.isFinite(next) ? next : offset + chunk.size;
+      setUploadProgress(`Uploading… ${Math.min(100, Math.round((offset / file.size) * 100))}%`);
+    }
+  };
+
+  const pollUntilReady = async (videoId: number) => {
+    for (let i = 0; i < 40; i++) {
+      const row = await refreshStreamVideo.mutateAsync({ id: videoId });
+      if (row.streamStatus === "ready") return;
+      if (row.streamStatus === "error") throw new Error("Stream could not process this video.");
+      setUploadProgress("Processing on Stream…");
+      await new Promise((resolve) => setTimeout(resolve, 3000));
+    }
+    toast.message("Upload received. Refresh in a minute if it still says processing.");
+  };
+
+  const handleSave = async () => {
+    if (!title || !category) return toast.error("Please fill required fields");
+
     const sortedIntervals = [...intervals].sort((a, b) => a.startTime - b.startTime);
     const intervalsJson = sortedIntervals.length > 0 ? JSON.stringify(sortedIntervals) : undefined;
+
+    if (videoFile) {
+      if (!streamConfig?.apiConfigured) {
+        return toast.error("Cloudflare Stream is not configured yet. You can still save a YouTube/Vimeo URL.");
+      }
+      setSavingStream(true);
+      setUploadProgress("Starting upload…");
+      try {
+        const ticket = await createStreamUpload.mutateAsync({
+          title,
+          description,
+          category,
+          intervalsJson,
+          order: 0,
+          fileSize: videoFile.size,
+          fileName: videoFile.name,
+          replaceVideoId: editingId ?? undefined,
+        });
+        await uploadToStream(ticket.uploadURL, ticket.protocol, videoFile);
+        if (ticket.videoId) await pollUntilReady(ticket.videoId);
+        toast.success("Video uploaded");
+        refetch();
+        setIsOpen(false);
+        resetForm();
+      } catch (e: any) {
+        toast.error(e?.message || "Upload failed");
+      } finally {
+        setSavingStream(false);
+        setUploadProgress(null);
+      }
+      return;
+    }
+
+    if (!videoUrl) return toast.error("Add a video file or a YouTube/Vimeo URL");
 
     if (editingId) {
       editVideoMutation.mutate({
@@ -258,8 +343,24 @@ export default function AdminVideosClient() {
                 )}
               </div>
               <div className="md:col-span-2">
-                <label className="text-xs font-bold text-gray-500 uppercase">YouTube/Vimeo URL *</label>
-                <input type="url" value={videoUrl} onChange={e => setVideoUrl(e.target.value)} className="w-full p-3 rounded-lg border mt-1" />
+                <label className="text-xs font-bold text-gray-500 uppercase">Upload workout video</label>
+                <input
+                  type="file"
+                  accept="video/*"
+                  onChange={(e) => setVideoFile(e.target.files?.[0] ?? null)}
+                  className="w-full p-3 rounded-lg border mt-1 bg-white"
+                />
+                <p className="text-xs text-gray-500 mt-1">
+                  {streamConfig?.apiConfigured
+                    ? "The file uploads directly to Cloudflare Stream. Playback stays members-only."
+                    : "Stream upload turns on after the Cloudflare Stream environment variables are added. YouTube/Vimeo URLs still work."}
+                </p>
+                {videoFile && <p className="text-xs text-gray-600 mt-1">{videoFile.name}</p>}
+                {uploadProgress && <p className="text-xs font-semibold text-blue-600 mt-1">{uploadProgress}</p>}
+              </div>
+              <div className="md:col-span-2">
+                <label className="text-xs font-bold text-gray-500 uppercase">YouTube/Vimeo URL (optional fallback)</label>
+                <input type="url" value={videoUrl} onChange={e => setVideoUrl(e.target.value)} className="w-full p-3 rounded-lg border mt-1" placeholder="https://www.youtube.com/watch?v=…" />
               </div>
               <div className="md:col-span-2">
                 <label className="text-xs font-bold text-gray-500 uppercase">Description</label>
@@ -348,8 +449,8 @@ export default function AdminVideosClient() {
 
             <div className="flex justify-end gap-2 pt-4">
               <Button variant="ghost" onClick={() => setIsOpen(false)}>Cancel</Button>
-              <Button onClick={handleSave} disabled={addVideoMutation.isPending || editVideoMutation.isPending} className="bg-blue-600 text-white hover:bg-blue-700">
-                {(addVideoMutation.isPending || editVideoMutation.isPending) ? "Saving..." : "Save Video"}
+              <Button onClick={() => void handleSave()} disabled={addVideoMutation.isPending || editVideoMutation.isPending || savingStream} className="bg-blue-600 text-white hover:bg-blue-700">
+                {(addVideoMutation.isPending || editVideoMutation.isPending || savingStream) ? "Saving..." : "Save Video"}
               </Button>
             </div>
           </div>
@@ -361,7 +462,7 @@ export default function AdminVideosClient() {
               <tr>
                 <th className="p-4">Title</th>
                 <th className="p-4">Category</th>
-                <th className="p-4">URL & Intervals</th>
+                <th className="p-4">Source & Intervals</th>
                 <th className="p-4 text-right">Actions</th>
               </tr>
             </thead>
@@ -377,7 +478,24 @@ export default function AdminVideosClient() {
                     <td className="p-4 font-medium">{video.title}</td>
                     <td className="p-4"><span className="bg-gray-100 px-2 py-1 rounded-md text-xs">{video.category}</span></td>
                     <td className="p-4 text-sm">
-                      <a href={video.videoUrl} target="_blank" rel="noreferrer" className="text-blue-500 truncate block max-w-xs">{video.videoUrl}</a>
+                      {video.streamUid ? (
+                        <div className="space-y-1">
+                          <span className="inline-block bg-blue-50 text-blue-700 px-2 py-0.5 rounded text-[10px] font-bold">
+                            Stream · {video.streamStatus || "pending"}
+                          </span>
+                          {video.streamStatus !== "ready" && (
+                            <button
+                              type="button"
+                              className="block text-xs text-blue-600 underline"
+                              onClick={() => refreshStreamVideo.mutate({ id: video.id }, { onSuccess: () => refetch() })}
+                            >
+                              Check processing
+                            </button>
+                          )}
+                        </div>
+                      ) : (
+                        <a href={video.videoUrl} target="_blank" rel="noreferrer" className="text-blue-500 truncate block max-w-xs">{video.videoUrl}</a>
+                      )}
                       {parsedIntervals.length > 0 && (
                         <span className="inline-block mt-1 bg-green-100 text-green-700 px-2 py-0.5 rounded text-[10px] font-bold">
                           {parsedIntervals.length} Intervals

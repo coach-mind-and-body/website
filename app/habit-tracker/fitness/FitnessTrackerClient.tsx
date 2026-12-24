@@ -83,6 +83,8 @@ export default function FitnessTrackerClient() {
   const [activeTab, setActiveTab] = useState<"log" | "videos">("log");
   const [selectedCategory, setSelectedCategory] = useState<string>("All");
   const [selectedVideo, setSelectedVideo] = useState<any>(null);
+  const [streamIframeUrl, setStreamIframeUrl] = useState<string | null>(null);
+  const [playbackError, setPlaybackError] = useState<string | null>(null);
   const [localLogs, setLocalLogs] = useState<LocalFitnessLog[]>([]);
   const [mounted, setMounted] = useState(false);
 
@@ -107,6 +109,13 @@ export default function FitnessTrackerClient() {
   const { data: videos } = trpc.fitness.getVideos.useQuery(undefined, {
     enabled: activeTab === "videos" || !!selectedVideo || activeTab === "log",
   });
+  const playbackQuery = trpc.fitness.getPlaybackUrl.useQuery(
+    { id: selectedVideo?.id ?? 0 },
+    {
+      enabled: !!selectedVideo && selectedVideo.playbackKind === "stream" && !selectedVideo.locked,
+      retry: false,
+    }
+  );
 
   const addLogMutation = trpc.fitness.addLog.useMutation({
     onSuccess: () => {
@@ -308,13 +317,34 @@ export default function FitnessTrackerClient() {
     return <div className="min-h-screen bg-[#faf5f5]" />;
   }
 
+  const openVideo = (video: any) => {
+    setPlaybackError(null);
+    setStreamIframeUrl(null);
+    if (video.locked) {
+      setSelectedVideo(video);
+      return;
+    }
+    setSelectedVideo(video);
+  };
+
   // --- Detailed Video Workout View ---
   if (selectedVideo) {
+    const locked = !!selectedVideo.locked;
+    const iframeUrl =
+      selectedVideo.playbackKind === "stream" ? playbackQuery.data?.iframeUrl ?? streamIframeUrl : null;
+    const streamError =
+      playbackError ||
+      (playbackQuery.error ? playbackQuery.error.message : null);
+
     return (
       <div className="min-h-screen text-gray-900 pb-28" style={{ background: "#faf5f5" }}>
         <div className="max-w-lg mx-auto px-4 py-6 space-y-4">
           <button
-            onClick={() => setSelectedVideo(null)}
+            onClick={() => {
+              setSelectedVideo(null);
+              setStreamIframeUrl(null);
+              setPlaybackError(null);
+            }}
             className="flex items-center gap-2 text-sm font-bold hover:opacity-70 transition-opacity"
             style={{ color: "#c9a96e" }}
           >
@@ -325,10 +355,29 @@ export default function FitnessTrackerClient() {
             className="bg-white rounded-3xl overflow-hidden shadow-lg border"
             style={{ borderColor: "#f0e8e4" }}
           >
-            <InteractiveVideoPlayer
-              videoUrl={selectedVideo.videoUrl}
-              intervalsJson={selectedVideo.intervalsJson}
-            />
+            {locked ? (
+              <div className="aspect-video flex flex-col items-center justify-center gap-2 px-6 text-center bg-[#f7f1ee]">
+                <p className="font-bold" style={{ color: "#2d3b2d" }}>This workout is for members</p>
+                <p className="text-sm text-gray-500">
+                  Sign in with an active or completed program to watch the full follow-along video.
+                </p>
+                {!isAuthenticated && (
+                  <Link href="/login?returnTo=/habit-tracker/fitness" className="text-sm font-semibold underline" style={{ color: "#c9a96e" }}>
+                    Sign in
+                  </Link>
+                )}
+              </div>
+            ) : selectedVideo.playbackKind === "stream" && playbackQuery.isLoading ? (
+              <div className="aspect-video flex items-center justify-center text-sm text-gray-500">Loading workout…</div>
+            ) : selectedVideo.playbackKind === "stream" && streamError ? (
+              <div className="aspect-video flex items-center justify-center px-6 text-center text-sm text-gray-500">{streamError}</div>
+            ) : (
+              <InteractiveVideoPlayer
+                videoUrl={selectedVideo.videoUrl}
+                intervalsJson={selectedVideo.intervalsJson}
+                streamIframeUrl={iframeUrl}
+              />
+            )}
           </div>
 
           <div
@@ -702,7 +751,7 @@ export default function FitnessTrackerClient() {
                       Try a video
                     </p>
                     {featuredVideos.map((video) => {
-                      const ytId = extractYouTubeId(video.videoUrl);
+                      const ytId = extractYouTubeId(video.videoUrl || "");
                       const thumb = ytId
                         ? `https://img.youtube.com/vi/${ytId}/hqdefault.jpg`
                         : null;
@@ -710,7 +759,7 @@ export default function FitnessTrackerClient() {
                         <button
                           key={video.id}
                           type="button"
-                          onClick={() => setSelectedVideo(video)}
+                          onClick={() => openVideo(video)}
                           className="w-full flex gap-3 p-2 rounded-2xl border hover:shadow-sm transition-all text-left"
                           style={{ borderColor: "#f0e8e4" }}
                         >
@@ -786,10 +835,10 @@ export default function FitnessTrackerClient() {
 
             <div className="grid grid-cols-1 gap-3">
               {filteredVideos.map((video) => {
-                const ytId = extractYouTubeId(video.videoUrl);
+                const ytId = extractYouTubeId(video.videoUrl || "");
                 const thumbnail = ytId
                   ? `https://img.youtube.com/vi/${ytId}/hqdefault.jpg`
-                  : null;
+                  : video.thumbnailUrl || null;
                 let intervalCount = 0;
                 try {
                   if (video.intervalsJson)
@@ -801,7 +850,7 @@ export default function FitnessTrackerClient() {
                 return (
                   <button
                     key={video.id}
-                    onClick={() => setSelectedVideo(video)}
+                    onClick={() => openVideo(video)}
                     className="bg-white rounded-3xl overflow-hidden shadow-sm border text-left hover:shadow-md transition-all group"
                     style={{ borderColor: "#f0e8e4" }}
                   >
@@ -829,6 +878,11 @@ export default function FitnessTrackerClient() {
                           style={{ background: "#c9a96e", color: "white" }}
                         >
                           {intervalCount} moves
+                        </span>
+                      )}
+                      {video.locked && (
+                        <span className="absolute bottom-2 left-2 px-2 py-0.5 rounded-full text-[10px] font-bold bg-white/90" style={{ color: "#2d3b2d" }}>
+                          Members
                         </span>
                       )}
                     </div>

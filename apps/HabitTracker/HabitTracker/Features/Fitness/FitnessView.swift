@@ -172,7 +172,7 @@ struct FitnessView: View {
                 }
             }
             .navigationDestination(for: WorkoutVideo.self) { video in
-                WorkoutWatchView(video: video, model: model)
+                WorkoutWatchView(video: video, model: model, auth: auth)
             }
             .task(id: model.sessionEpoch) { await model.load() }
             .refreshable { await model.load() }
@@ -260,11 +260,9 @@ struct FitnessView: View {
                 .buttonStyle(.plain)
                 .accessibilityLabel("Close video")
             }
-            if let vid = YouTubeID.parse(video.videoUrl) {
-                YouTubeEmbed(videoId: vid, hold: playback)
-                    .duoStage()
-                    .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
-            }
+            WorkoutPlaybackStage(video: video, auth: auth, hold: playback)
+                .duoStage()
+                .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
             if fillsTop { Spacer(minLength: 0) }
         }
         .padding(16)
@@ -484,6 +482,13 @@ struct FitnessView: View {
                 }
             }
             ScrollView {
+                if !auth.isSignedIn {
+                    Text("YouTube warmups stay open. Full follow-along workouts need a program membership.")
+                        .font(.caption)
+                        .foregroundStyle(HTTheme.muted)
+                        .padding(.horizontal, 16)
+                        .padding(.bottom, 8)
+                }
                 if let err = model.errorMessage {
                     Text(err).font(.caption).foregroundStyle(.red).padding(16)
                 } else if model.filteredVideos.isEmpty {
@@ -525,12 +530,13 @@ struct FitnessView: View {
 
     private func videoCard(_ video: WorkoutVideo) -> some View {
         let vid = YouTubeID.parse(video.videoUrl)
+        let thumb = video.thumbnailUrl.flatMap(URL.init(string:)) ?? vid.map(YouTubeID.thumbURL)
         let moves = video.intervals.count
         return VStack(alignment: .leading, spacing: 0) {
             ZStack(alignment: .topLeading) {
                 Group {
-                    if let vid {
-                        AsyncImage(url: YouTubeID.thumbURL(vid)) { phase in
+                    if let thumb {
+                        AsyncImage(url: thumb) { phase in
                             if case .success(let img) = phase {
                                 img.resizable().scaledToFill()
                                     .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -570,6 +576,18 @@ struct FitnessView: View {
                         .frame(maxWidth: .infinity, alignment: .trailing)
                         .padding(10)
                 }
+
+                if video.isLocked {
+                    Text("MEMBERS")
+                        .font(.caption2.weight(.bold))
+                        .padding(.horizontal, 8)
+                        .padding(.vertical, 4)
+                        .background(HTTheme.forest)
+                        .foregroundStyle(.white)
+                        .clipShape(Capsule())
+                        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomLeading)
+                        .padding(10)
+                }
             }
             VStack(alignment: .leading, spacing: 4) {
                 Text(video.title).font(.headline).foregroundStyle(HTTheme.forest)
@@ -588,6 +606,7 @@ struct FitnessView: View {
 struct WorkoutWatchView: View {
     let video: WorkoutVideo
     @Bindable var model: FitnessViewModel
+    @Bindable var auth: AuthStore
     @State private var startSeconds = 0
     @State private var activeIndex = 0
     @State private var remaining = 0
@@ -596,16 +615,13 @@ struct WorkoutWatchView: View {
     @State private var playback = YouTubeHold()
 
     private var intervals: [WorkoutInterval] { video.intervals }
-    private var videoId: String? { YouTubeID.parse(video.videoUrl) }
 
     var body: some View {
         DuoPanes(style: .split) {
             VStack(alignment: .leading, spacing: 14) {
-                if let vid = videoId {
-                    YouTubeEmbed(videoId: vid, startSeconds: startSeconds, hold: playback)
-                        .duoStage()
-                        .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
-                }
+                WorkoutPlaybackStage(video: video, auth: auth, startSeconds: startSeconds, hold: playback)
+                    .duoStage()
+                    .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
                 if let d = video.description, !d.isEmpty {
                     Text(d).font(.subheadline).foregroundStyle(HTTheme.muted)
                 }

@@ -958,10 +958,16 @@ export const workoutVideos = mysqlTable("workout_videos", {
   id: int("id").autoincrement().primaryKey(),
   title: varchar("title", { length: 500 }).notNull(),
   description: text("description"),
-  videoUrl: varchar("videoUrl", { length: 1000 }).notNull(), // YouTube/Vimeo
+  videoUrl: varchar("videoUrl", { length: 1000 }).notNull(), // YouTube/Vimeo; empty for Stream-only rows
   category: varchar("category", { length: 100 }).notNull(), // e.g. "Upper Body", "Cardio"
   intervalsJson: text("intervalsJson"), // JSON string of [{ startTime, endTime, title, description }]
   order: int("order").default(0).notNull(),
+  /** Cloudflare Stream UID. Never returned on public list or playback payloads. */
+  streamUid: varchar("streamUid", { length: 64 }),
+  visibility: mysqlEnum("visibility", ["members", "teaser"]).default("members").notNull(),
+  durationSeconds: int("durationSeconds"),
+  thumbnailUrl: varchar("thumbnailUrl", { length: 1000 }),
+  streamStatus: mysqlEnum("streamStatus", ["pending", "ready", "error"]),
   createdAt: timestamp("createdAt").defaultNow().notNull(),
   updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
 });

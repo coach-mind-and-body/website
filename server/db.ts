@@ -32,6 +32,8 @@ export async function getDb() {
       .then((mod) => mod.ensureCampaignPushSchema(db))
       .then(() => import("./ensureNewsletterAudienceSchema"))
       .then((mod) => mod.ensureNewsletterAudienceSchema(db))
+      .then(() => import("./ensureWorkoutVideoSchema"))
+      .then((mod) => mod.ensureWorkoutVideoSchema(db))
       .catch((error) => {
         schemaReady = null;
         console.error("[Database] Schema ensure failed:", error);
