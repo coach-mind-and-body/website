@@ -1388,7 +1388,46 @@ export type SeasonalCampaign = typeof seasonalCampaigns.$inferSelect;
 export type SeasonalCampaignDay = typeof seasonalCampaignDays.$inferSelect;
 export type SeasonalCampaignSignup = typeof seasonalCampaignSignups.$inferSelect;
 
-// Created at boot by server/ensureBellyQuizSchema.ts (same SQL as drizzle/0042_belly_quiz.sql).
+// ── Alumni Continuity Membership ($29/mo web subscription) ────────────────────
+export const alumniContinuityMemberships = mysqlTable(
+  "alumni_continuity_memberships",
+  {
+    id: int("id").autoincrement().primaryKey(),
+    userId: int("userId").notNull(),
+    email: varchar("email", { length: 320 }).notNull(),
+    status: mysqlEnum("status", ["active", "paused", "cancelled"]).default("cancelled").notNull(),
+    source: mysqlEnum("source", ["stripe", "manual"]).default("stripe").notNull(),
+    stripeCustomerId: varchar("stripeCustomerId", { length: 255 }),
+    stripeSubscriptionId: varchar("stripeSubscriptionId", { length: 255 }),
+    stripeCheckoutSessionId: varchar("stripeCheckoutSessionId", { length: 255 }),
+    currentPeriodEnd: timestamp("currentPeriodEnd"),
+    notes: text("notes"),
+    createdAt: timestamp("createdAt").defaultNow().notNull(),
+    updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+  },
+  (table) => [uniqueIndex("alumni_continuity_memberships_user").on(table.userId)]
+);
+
+export type AlumniContinuityMembership = typeof alumniContinuityMemberships.$inferSelect;
+export type InsertAlumniContinuityMembership = typeof alumniContinuityMemberships.$inferInsert;
+
+// ── Day-42 post-RECLAIM review / referral emails (one live send per enrollment) ─
+export const day42ReviewSends = mysqlTable(
+  "day42_review_sends",
+  {
+    id: int("id").autoincrement().primaryKey(),
+    enrollmentId: int("enrollmentId").notNull(),
+    userId: int("userId").notNull(),
+    email: varchar("email", { length: 320 }).notNull(),
+    sentAt: timestamp("sentAt").defaultNow().notNull(),
+  },
+  (table) => [uniqueIndex("day42_review_sends_enrollment").on(table.enrollmentId)]
+);
+
+export type Day42ReviewSend = typeof day42ReviewSends.$inferSelect;
+export type InsertDay42ReviewSend = typeof day42ReviewSends.$inferInsert;
+
+// Created at boot by server/ensureBellyQuizSchema.ts (same SQL as drizzle/0043_belly_quiz.sql).
 export const bellyQuizLeads = mysqlTable(
   "belly_quiz_leads",
   {

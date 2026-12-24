@@ -34,6 +34,8 @@ export async function getDb() {
       .then((mod) => mod.ensureNewsletterAudienceSchema(db))
       .then(() => import("./ensureWorkoutVideoSchema"))
       .then((mod) => mod.ensureWorkoutVideoSchema(db))
+      .then(() => import("./ensureAlumniContinuitySchema"))
+      .then((mod) => mod.ensureAlumniContinuitySchema(db))
       .then(() => import("./ensureBellyQuizSchema"))
       .then((mod) => mod.ensureBellyQuizSchema(db))
       .catch((error) => {

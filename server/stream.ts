@@ -204,6 +204,54 @@ export async function deleteStreamVideo(uid: string, envSource: StreamEnv = ENV)
   });
 }
 
+export function publicWorkoutThumbnailPath(videoId: number): string {
+  return `/api/workout-videos/${videoId}/thumbnail`;
+}
+
+export async function signedStreamThumbnailUrl(input: {
+  uid: string;
+  env?: StreamEnv;
+  nowSeconds?: number;
+}): Promise<string> {
+  const signed = await signStreamPlayback({
+    uid: input.uid,
+    env: input.env,
+    nowSeconds: input.nowSeconds,
+    ttlSeconds: 60 * 60,
+  });
+  const env = readStreamEnv(input.env ?? ENV);
+  const code = customerCode(env.streamCustomerCode);
+  return `https://customer-${code}.cloudflarestream.com/${signed.token}/thumbnails/thumbnail.jpg?height=720`;
+}
+
+export async function fetchStreamThumbnailBytes(input: {
+  uid: string;
+  env?: StreamEnv;
+}): Promise<{ body: Buffer; contentType: string } | null> {
+  const env = readStreamEnv(input.env ?? ENV);
+  const urls: string[] = [];
+  if (isStreamSigningConfigured(env)) {
+    urls.push(await signedStreamThumbnailUrl({ uid: input.uid, env }));
+  } else if (isStreamApiConfigured(env)) {
+    const details = await getStreamVideo(input.uid, env);
+    if (details.thumbnailUrl) urls.push(details.thumbnailUrl);
+  }
+  for (const url of urls) {
+    try {
+      const res = await fetchImpl(url);
+      if (!res.ok) continue;
+      const contentType = res.headers.get("content-type") || "image/jpeg";
+      if (!contentType.startsWith("image/")) continue;
+      const body = Buffer.from(await res.arrayBuffer());
+      if (body.length === 0) continue;
+      return { body, contentType };
+    } catch {
+      // Try the next source, then the caller falls back to a placeholder.
+    }
+  }
+  return null;
+}
+
 export async function signStreamPlayback(input: {
   uid: string;
   ttlSeconds?: number;

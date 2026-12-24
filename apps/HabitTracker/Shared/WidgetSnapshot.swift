@@ -1,4 +1,5 @@
 import Foundation
+import WidgetKit
 
 struct WidgetSnapshot: Codable, Equatable {
     var dateStr: String
@@ -18,6 +19,14 @@ struct WidgetSnapshot: Codable, Equatable {
     var challengeIsLive: Bool
     var challengeDone: Bool
     var challengeName: String
+    var calories: Int
+    var waterAmount: Int
+    var waterGoal: Int
+    var waterUnit: String
+    var latestWorkoutTitle: String?
+    var latestWorkoutMinutes: Int
+    var latestWorkoutDateStr: String
+    var weightPounds: Double
 
     static var empty: WidgetSnapshot {
         WidgetSnapshot(
@@ -37,7 +46,15 @@ struct WidgetSnapshot: Codable, Equatable {
             challengeDayTitle: "",
             challengeIsLive: false,
             challengeDone: false,
-            challengeName: ""
+            challengeName: "",
+            calories: 0,
+            waterAmount: 0,
+            waterGoal: 0,
+            waterUnit: "",
+            latestWorkoutTitle: nil,
+            latestWorkoutMinutes: 0,
+            latestWorkoutDateStr: "",
+            weightPounds: 0
         )
     }
 
@@ -54,6 +71,11 @@ struct WidgetSnapshot: Codable, Equatable {
         return "\(habitsDone)/\(habitsTotal) today"
     }
 
+    var daily3Line: String {
+        guard habitsTotal > 0 else { return "Daily 3" }
+        return "\(habitsDone)/\(habitsTotal)"
+    }
+
     var proteinLine: String {
         "\(proteinGrams)g protein"
     }
@@ -62,11 +84,47 @@ struct WidgetSnapshot: Codable, Equatable {
         "\(moveMinutes) min · \(stepsToday.formatted()) steps"
     }
 
+    var waterLine: String {
+        if waterGoal > 0 {
+            let unit = waterUnit.isEmpty ? "" : " \(waterUnit)"
+            return "\(waterAmount)/\(waterGoal)\(unit)"
+        }
+        if waterAmount > 0 {
+            let unit = waterUnit.isEmpty ? "" : " \(waterUnit)"
+            return "\(waterAmount)\(unit)"
+        }
+        return "Water"
+    }
+
+    var hasWorkoutToday: Bool {
+        guard let title = latestWorkoutTitle, !title.isEmpty else { return false }
+        return latestWorkoutDateStr == MountainDate.today() || latestWorkoutDateStr == dateStr
+    }
+
+    var workoutTitleLine: String {
+        if hasWorkoutToday, let title = latestWorkoutTitle, !title.isEmpty {
+            return title
+        }
+        return "No workout yet"
+    }
+
+    var workoutDetailLine: String {
+        if hasWorkoutToday {
+            if latestWorkoutMinutes > 0 {
+                return "\(latestWorkoutMinutes) min · today"
+            }
+            return "Logged today"
+        }
+        return "Log a walk or workout"
+    }
+
     enum CodingKeys: String, CodingKey {
         case dateStr, habitsDone, habitsTotal, proteinGrams, proteinGoal
         case nextHabitTitle, updatedAt, stepsToday, moveMinutes, sleepHours
         case challengeEnrolled, challengeBeforeStart, challengeDayN, challengeDayTitle
         case challengeIsLive, challengeDone, challengeName
+        case calories, waterAmount, waterGoal, waterUnit
+        case latestWorkoutTitle, latestWorkoutMinutes, latestWorkoutDateStr, weightPounds
     }
 
     init(
@@ -86,7 +144,15 @@ struct WidgetSnapshot: Codable, Equatable {
         challengeDayTitle: String = "",
         challengeIsLive: Bool = false,
         challengeDone: Bool = false,
-        challengeName: String = ""
+        challengeName: String = "",
+        calories: Int = 0,
+        waterAmount: Int = 0,
+        waterGoal: Int = 0,
+        waterUnit: String = "",
+        latestWorkoutTitle: String? = nil,
+        latestWorkoutMinutes: Int = 0,
+        latestWorkoutDateStr: String = "",
+        weightPounds: Double = 0
     ) {
         self.dateStr = dateStr
         self.habitsDone = habitsDone
@@ -105,6 +171,14 @@ struct WidgetSnapshot: Codable, Equatable {
         self.challengeIsLive = challengeIsLive
         self.challengeDone = challengeDone
         self.challengeName = challengeName
+        self.calories = calories
+        self.waterAmount = waterAmount
+        self.waterGoal = waterGoal
+        self.waterUnit = waterUnit
+        self.latestWorkoutTitle = latestWorkoutTitle
+        self.latestWorkoutMinutes = latestWorkoutMinutes
+        self.latestWorkoutDateStr = latestWorkoutDateStr
+        self.weightPounds = weightPounds
     }
 
     init(from decoder: Decoder) throws {
@@ -126,6 +200,14 @@ struct WidgetSnapshot: Codable, Equatable {
         challengeIsLive = try c.decodeIfPresent(Bool.self, forKey: .challengeIsLive) ?? false
         challengeDone = try c.decodeIfPresent(Bool.self, forKey: .challengeDone) ?? false
         challengeName = try c.decodeIfPresent(String.self, forKey: .challengeName) ?? ""
+        calories = try c.decodeIfPresent(Int.self, forKey: .calories) ?? 0
+        waterAmount = try c.decodeIfPresent(Int.self, forKey: .waterAmount) ?? 0
+        waterGoal = try c.decodeIfPresent(Int.self, forKey: .waterGoal) ?? 0
+        waterUnit = try c.decodeIfPresent(String.self, forKey: .waterUnit) ?? ""
+        latestWorkoutTitle = try c.decodeIfPresent(String.self, forKey: .latestWorkoutTitle)
+        latestWorkoutMinutes = try c.decodeIfPresent(Int.self, forKey: .latestWorkoutMinutes) ?? 0
+        latestWorkoutDateStr = try c.decodeIfPresent(String.self, forKey: .latestWorkoutDateStr) ?? ""
+        weightPounds = try c.decodeIfPresent(Double.self, forKey: .weightPounds) ?? 0
     }
 
     func encode(to encoder: Encoder) throws {
@@ -147,6 +229,14 @@ struct WidgetSnapshot: Codable, Equatable {
         try c.encode(challengeIsLive, forKey: .challengeIsLive)
         try c.encode(challengeDone, forKey: .challengeDone)
         try c.encode(challengeName, forKey: .challengeName)
+        try c.encode(calories, forKey: .calories)
+        try c.encode(waterAmount, forKey: .waterAmount)
+        try c.encode(waterGoal, forKey: .waterGoal)
+        try c.encode(waterUnit, forKey: .waterUnit)
+        try c.encodeIfPresent(latestWorkoutTitle, forKey: .latestWorkoutTitle)
+        try c.encode(latestWorkoutMinutes, forKey: .latestWorkoutMinutes)
+        try c.encode(latestWorkoutDateStr, forKey: .latestWorkoutDateStr)
+        try c.encode(weightPounds, forKey: .weightPounds)
     }
 }
 
@@ -172,14 +262,93 @@ enum MindsetLine {
 enum WidgetSnapshotStore {
     static func save(_ snapshot: WidgetSnapshot) {
         guard let data = try? JSONEncoder().encode(snapshot) else { return }
-        AppGroup.defaults.set(data, forKey: AppGroup.snapshotKey)
+        let defaults = AppGroup.defaults
+        defaults.set(data, forKey: AppGroup.snapshotKey)
+        defaults.synchronize()
+        if let url = AppGroup.snapshotFileURL {
+            try? data.write(to: url, options: .atomic)
+        }
     }
 
     static func load() -> WidgetSnapshot {
+        if let url = AppGroup.snapshotFileURL,
+           let data = try? Data(contentsOf: url),
+           let snap = try? JSONDecoder().decode(WidgetSnapshot.self, from: data) {
+            return snap
+        }
         guard
             let data = AppGroup.defaults.data(forKey: AppGroup.snapshotKey),
             let snap = try? JSONDecoder().decode(WidgetSnapshot.self, from: data)
         else { return .empty }
         return snap
+    }
+}
+
+enum WidgetReloader {
+    static let kind = "HabitTrackerWidget"
+
+    static func reload() {
+        let center = WidgetCenter.shared
+        center.reloadTimelines(ofKind: kind)
+        center.reloadAllTimelines()
+    }
+}
+
+enum WidgetSync {
+    static func publish(_ snapshot: WidgetSnapshot) {
+        WidgetSnapshotStore.save(snapshot)
+        WidgetReloader.reload()
+    }
+
+    static func patch(_ mutate: (inout WidgetSnapshot) -> Void) {
+        var snap = WidgetSnapshotStore.load()
+        let today = MountainDate.today()
+        if snap.dateStr != today {
+            snap = rolledToToday(snap, today: today)
+        }
+        mutate(&snap)
+        snap.dateStr = today
+        snap.updatedAt = Date()
+        publish(snap)
+    }
+
+    static func setLatestWorkout(title: String?, minutes: Int, dateStr: String) {
+        patch { snap in
+            snap.latestWorkoutTitle = title
+            snap.latestWorkoutMinutes = minutes
+            snap.latestWorkoutDateStr = dateStr
+            if minutes > 0 {
+                snap.moveMinutes = max(snap.moveMinutes, minutes)
+            }
+        }
+    }
+
+    static func setMeals(calories: Int, proteinGrams: Int) {
+        patch { snap in
+            snap.calories = calories
+            snap.proteinGrams = proteinGrams
+        }
+    }
+
+    static func reloadFromStore() {
+        WidgetReloader.reload()
+    }
+
+    private static func rolledToToday(_ snap: WidgetSnapshot, today: String) -> WidgetSnapshot {
+        var next = snap
+        next.dateStr = today
+        next.habitsDone = 0
+        next.proteinGrams = 0
+        next.calories = 0
+        next.waterAmount = 0
+        next.stepsToday = 0
+        next.moveMinutes = 0
+        next.nextHabitTitle = nil
+        if next.latestWorkoutDateStr != today {
+            next.latestWorkoutTitle = nil
+            next.latestWorkoutMinutes = 0
+            next.latestWorkoutDateStr = ""
+        }
+        return next
     }
 }

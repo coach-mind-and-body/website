@@ -3,7 +3,7 @@ import type { getDb } from "./db";
 
 type Db = NonNullable<Awaited<ReturnType<typeof getDb>>>;
 
-// Same SQL as drizzle/0042_belly_quiz.sql. CREATE IF NOT EXISTS is safe to repeat.
+// Same SQL as drizzle/0043_belly_quiz.sql. CREATE IF NOT EXISTS is safe to repeat.
 const CREATE_BELLY_QUIZ_LEADS = `
 CREATE TABLE IF NOT EXISTS \`belly_quiz_leads\` (
   \`id\` int AUTO_INCREMENT NOT NULL,
