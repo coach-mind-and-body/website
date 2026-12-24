@@ -9,6 +9,13 @@ import {
 } from "./emails/snackHackSequence";
 import { FOOD_QUIZ_NURTURE_EMAILS } from "./emails/foodQuizNurture";
 import {
+  BELLY_QUIZ_DAY_OFFSETS,
+  BELLY_QUIZ_EMAILS,
+  type BellyQuizEmailContext,
+} from "./emails/bellyQuizSequence";
+import { BELLY_QUIZ_SEQUENCE_ID } from "@shared/bellyQuiz";
+import { getBellyQuizLeadByEmail } from "./bellyQuizLeads";
+import {
   SNACK_HACK_RECLAIM_OFFER_EMAILS,
   SNACK_HACK_RECLAIM_OFFER_DAY_OFFSETS,
   SNACK_HACK_RECLAIM_OFFER_SEQUENCE_ID,
@@ -42,9 +49,12 @@ import {
 
 export const SNACK_HACK_SEQUENCE_ID = "snack_hack_nurture";
 export const FOOD_QUIZ_SEQUENCE_ID = "food_quiz_nurture";
-export { SNACK_HACK_RECLAIM_OFFER_SEQUENCE_ID };
+export { SNACK_HACK_RECLAIM_OFFER_SEQUENCE_ID, BELLY_QUIZ_SEQUENCE_ID };
 
-type EmailGenerator = (name: string) => { subject: string; html: string };
+type EmailGenerator = (
+  name: string,
+  ctx?: BellyQuizEmailContext
+) => { subject: string; html: string };
 
 interface IntervalSequenceConfig {
   type: "interval";
@@ -85,6 +95,12 @@ const SEQUENCE_CONFIG: Record<string, SequenceConfig> = {
     type: "interval",
     emails: FOOD_QUIZ_NURTURE_EMAILS,
     delayDays: 2,
+  },
+  // Belly quiz: Day 0 result, then Days 1 / 3 / 5 / 7. Enroll only on new quiz leads.
+  [BELLY_QUIZ_SEQUENCE_ID]: {
+    type: "absolute_days",
+    emails: BELLY_QUIZ_EMAILS,
+    dayOffsets: BELLY_QUIZ_DAY_OFFSETS,
   },
   // Manual/batch enroll only — Snack Hack list → RECLAIM offer (not auto on leadgen)
   [SNACK_HACK_RECLAIM_OFFER_SEQUENCE_ID]: {
@@ -154,7 +170,20 @@ async function sendSequenceStep(
   const getEmailContent = config.emails[stepIndex];
   if (!getEmailContent) return false;
 
-  const emailContent = getEmailContent(subscriber.firstName || "Friend");
+  let emailCtx: BellyQuizEmailContext | undefined;
+  if (enrollment.sequenceId === BELLY_QUIZ_SEQUENCE_ID) {
+    try {
+      const lead = await getBellyQuizLeadByEmail(subscriber.email);
+      emailCtx = {
+        bellyType: lead?.bellyType ?? null,
+        resultToken: lead?.resultToken ?? null,
+      };
+    } catch (err) {
+      console.error("[Sequences] Belly quiz lead lookup failed:", err);
+    }
+  }
+
+  const emailContent = getEmailContent(subscriber.firstName || "Friend", emailCtx);
 
   if (isEmailOptedOut(subscriber.segments)) {
     console.log(
@@ -174,6 +203,8 @@ async function sendSequenceStep(
       "You're receiving this because you downloaded the Midlife Mindset Snack Hack.",
     [FOOD_QUIZ_SEQUENCE_ID]:
       "You're receiving this because you took the Food Freedom Quiz.",
+    [BELLY_QUIZ_SEQUENCE_ID]:
+      "You're receiving this because you took the What's Really Behind Your Belly? quiz.",
     reclaim_6_week: "You're receiving this as part of your R.E.C.L.A.I.M. program.",
     fpu_babystep_1: "You're receiving this as part of your Financial Peace journey.",
     [REAL_FOOD_RESET_SEQUENCE_ID]:

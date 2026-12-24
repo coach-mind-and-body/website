@@ -27,9 +27,9 @@ export const ADMIN_SECTION_LABELS: Record<AdminSectionId, string> = {
 
 export type ProgramSectionId = "roster" | "signups" | "coaching" | "content" | "page" | "settings";
 
-export type PeopleSourceId = "all" | "contacts" | "applicants" | "intakes" | "snackhack" | "needs";
+export type PeopleSourceId = "all" | "contacts" | "applicants" | "intakes" | "snackhack" | "bellyquiz" | "needs";
 
-export type PeopleScreenId = "contacts" | "applicants" | "intakes" | "snackhack";
+export type PeopleScreenId = "contacts" | "applicants" | "intakes" | "snackhack" | "bellyquiz";
 
 export type LibrarySectionId = "files" | "food";
 
@@ -139,6 +139,7 @@ const PEOPLE_SOURCES: readonly PeopleSourceId[] = [
   "applicants",
   "intakes",
   "snackhack",
+  "bellyquiz",
   "needs",
 ];
 
@@ -148,7 +149,9 @@ export function peopleSource(raw: string | null): PeopleSourceId {
 }
 
 export function peopleScreen(raw: string | null): PeopleScreenId | null {
-  if (raw === "contacts" || raw === "applicants" || raw === "intakes" || raw === "snackhack") return raw;
+  if (raw === "contacts" || raw === "applicants" || raw === "intakes" || raw === "snackhack" || raw === "bellyquiz") {
+    return raw;
+  }
   return null;
 }
 

@@ -28,6 +28,8 @@ const PAGE_FOLLOW_UPS: Record<string, string> = {
     "You're on the Financial Peace University page! 💰 FPU is Dave Ramsey's 9-lesson course taught by Lee Anne — covering budgeting, debt elimination, and building wealth. Would you like to know how the classes are structured?",
   "/food-quiz":
     "You're about to take the free quiz! ✨ It only takes 60 seconds and helps you understand what's really keeping you stuck with food. Go ahead and take it — I'll be here if you have questions after!",
+  "/belly-quiz":
+    "You're about to take What's Really Behind Your Belly? ✨ Eight questions, about 60 seconds, and you'll see whether it's hormones, stress, gut, or food noise. I'll be here if you have questions after!",
   "/about":
     "You're on Lee Anne's About page! 👋 She's a certified Life Coach and Health Coach who personally navigated hormone chaos and insulin resistance. Is there something specific you'd like to know about her approach?",
   "/health-wellness-blog":

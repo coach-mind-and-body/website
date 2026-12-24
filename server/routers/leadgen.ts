@@ -5,7 +5,16 @@ import { getDb } from "../db";
 import { subscribers } from "../../drizzle/schema";
 import { resendSubscribe } from "../resendSubscribe";
 import { sendSnackHackEmail, sendTransactionalEmail } from "../notifications";
-import { enrollUserInSequence, SNACK_HACK_SEQUENCE_ID, FOOD_QUIZ_SEQUENCE_ID } from "../sequences";
+import { enrollUserInSequence, SNACK_HACK_SEQUENCE_ID, FOOD_QUIZ_SEQUENCE_ID, BELLY_QUIZ_SEQUENCE_ID } from "../sequences";
+import {
+  addBellyQuizSubscriberSegment,
+  attachBellyQuizSubscriber,
+  drizzleBellyQuizLeadStore,
+  listBellyQuizLeadsForAdmin,
+  saveBellyQuizLead,
+} from "../bellyQuizLeads";
+import { BELLY_QUIZ_QUESTIONS, isBellyAnswerLetter } from "@shared/bellyQuiz";
+import { BELLY_QUIZ_SEQUENCE_STEPS } from "../emails/bellyQuizSequence";
 import { sendMarketingEmail } from "../emailMarketing";
 import { getRealFoodResetConfirmationEmail, getRealFoodResetReasonLine } from "../emails/realFoodReset";
 import {
@@ -238,6 +247,113 @@ export const leadgenRouter = router({
 
       return { success: true };
     }),
+
+  submitBellyQuiz: publicProcedure
+    .input(
+      leadInputSchema.extend({
+        firstName: z.string().min(1),
+        answers: z.array(z.string()).length(BELLY_QUIZ_QUESTIONS.length),
+      })
+    )
+    .mutation(async ({ input, ctx }) => {
+      if (
+        enforcePublicFormGuard({
+          req: ctx.req,
+          bucket: "belly-quiz",
+          spam: {
+            honeypot: input.companyWebsite,
+            formStartedAt: input.formStartedAt,
+            name: input.firstName,
+            email: input.email,
+          },
+        }) === "drop"
+      ) {
+        return { success: true as const, dropped: true as const };
+      }
+
+      if (!input.answers.every(isBellyAnswerLetter)) {
+        throw new TRPCError({ code: "BAD_REQUEST", message: "Please answer all 8 questions." });
+      }
+
+      const store = await drizzleBellyQuizLeadStore();
+      let saved;
+      try {
+        saved = await saveBellyQuizLead(store, {
+          email: input.email,
+          firstName: input.firstName,
+          answers: input.answers,
+        });
+      } catch (e) {
+        console.error("[LeadGen] CRITICAL: failed to save belly-quiz lead:", e);
+        throw new Error("We couldn't save your quiz. Please try again.");
+      }
+
+      try {
+        const subscriberId = await addBellyQuizSubscriberSegment(
+          input.email,
+          input.firstName,
+          saved.scored.tag
+        );
+        if (subscriberId != null) {
+          await attachBellyQuizSubscriber(store, saved.lead.id, subscriberId);
+        }
+      } catch (e) {
+        console.error("[LeadGen] Failed to tag belly-quiz subscriber:", e);
+      }
+
+      // Enroll only this quiz taker. Deploy never backfills or emails existing contacts.
+      if (saved.created) {
+        const enrolled = await enrollUserInSequence(
+          input.email.toLowerCase().trim(),
+          input.firstName.trim(),
+          BELLY_QUIZ_SEQUENCE_ID
+        );
+        if (!enrolled) {
+          console.error("[LeadGen] Failed to enroll belly-quiz lead in nurture sequence:", input.email);
+        }
+      }
+
+      await fireMetaPixelLead({
+        customerEmail: input.email,
+        customerName: input.firstName,
+        contentName: "Belly Quiz",
+        eventSourceUrl: input.eventSourceUrl ?? "https://mindandbodyresetcoach.com/belly-quiz",
+        eventId: input.eventId,
+        req: ctx.req,
+        fbc: input.fbc,
+        fbp: input.fbp,
+      });
+
+      return {
+        success: true as const,
+        dropped: false as const,
+        tag: saved.scored.tag,
+        scores: saved.scored.scores,
+        resultToken: saved.lead.resultToken,
+        firstName: saved.lead.firstName,
+      };
+    }),
+
+  getBellyQuizResult: publicProcedure
+    .input(z.object({ token: z.string().min(8).max(64) }))
+    .query(async ({ input }) => {
+      const store = await drizzleBellyQuizLeadStore();
+      const lead = await store.findByToken(input.token);
+      if (!lead) return null;
+      return {
+        firstName: lead.firstName,
+        tag: lead.bellyType,
+        resultToken: lead.resultToken,
+      };
+    }),
+
+  adminListBellyQuiz: adminProcedure.query(async () => {
+    return listBellyQuizLeadsForAdmin();
+  }),
+
+  adminBellyQuizSequence: adminProcedure.query(async () => {
+    return BELLY_QUIZ_SEQUENCE_STEPS;
+  }),
 
   submitJoin: publicProcedure
     .input(leadInputSchema)
