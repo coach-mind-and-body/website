@@ -673,6 +673,13 @@ enum NotificationActionCenter {
         if let client = await signedInClient() {
             let path = done ? "notificationActions.markHabitDone" : "notificationActions.skipHabit"
             let _: SuccessFlag? = try? await client.mutate(path, input: HabitActionInput(habitId: habitId, dateStr: day))
+            WidgetSync.patch { snap in
+                if done {
+                    snap.habitsDone = min(max(snap.habitsTotal, 1), snap.habitsDone + 1)
+                } else {
+                    snap.habitsDone = max(0, snap.habitsDone - 1)
+                }
+            }
             notifyRefresh()
             return
         }
@@ -684,6 +691,10 @@ enum NotificationActionCenter {
         let day = MountainDate.today()
         if let client = await signedInClient() {
             let _: SuccessFlag? = try? await client.mutate("notificationActions.addWater", input: DateStrInput(dateStr: day))
+            WidgetSync.patch { snap in
+                let step = snap.waterUnit.lowercased().contains("cup") ? 1 : 8
+                snap.waterAmount += step
+            }
             notifyRefresh()
             return
         }
@@ -695,9 +706,14 @@ enum NotificationActionCenter {
         let day = MountainDate.today()
         if let client = await signedInClient() {
             let _: SuccessFlag? = try? await client.mutate("notificationActions.addProtein", input: ProteinActionInput(dateStr: day))
+            WidgetSync.patch { snap in
+                snap.proteinGrams += 20
+                snap.calories += 80
+            }
             await MainActor.run {
                 NotificationCenter.default.post(name: .mbrFoodLogged, object: nil)
             }
+            WidgetReloader.reload()
             return
         }
         var logs = GuestLocalStore.loadCalories()
@@ -752,6 +768,7 @@ enum NotificationActionCenter {
         }
         let health = await MainActor.run { HealthKitService() }
         await health.saveWorkout(named: name, minutes: minutes, on: day)
+        WidgetSync.setLatestWorkout(title: name, minutes: minutes, dateStr: day)
         notifyRefresh()
     }
 
@@ -875,6 +892,11 @@ enum NotificationActionCenter {
     }
 
     private static func notifyRefresh() {
+        if KeychainStore.readToken()?.isEmpty != false {
+            WidgetGuestSync.publishFromLocalStores()
+        } else {
+            WidgetReloader.reload()
+        }
         DispatchQueue.main.async {
             NotificationCenter.default.post(name: .mbrNotificationAction, object: nil)
         }
