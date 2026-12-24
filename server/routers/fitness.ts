@@ -2,7 +2,7 @@ import { z } from "zod";
 import { TRPCError } from "@trpc/server";
 import { adminProcedure, protectedProcedure, publicProcedure, router } from "../_core/trpc";
 import { getDb } from "../db";
-import { fitnessLogs, workoutVideos, userHabits, userHabitLogs, userChallenges, userChallengeLogs, challenges, enrollments } from "../../drizzle/schema";
+import { fitnessLogs, workoutVideos, userHabits, userHabitLogs, userChallenges, userChallengeLogs, challenges, enrollments, alumniContinuityMemberships } from "../../drizzle/schema";
 import { eq, and, desc } from "drizzle-orm";
 import {
   canPlayMemberWorkouts,
@@ -501,8 +501,13 @@ async function viewerCanPlayMemberWorkouts(
   if (!user) return false;
   if (user.role === "admin") return true;
   const rows = await db.select({ status: enrollments.status }).from(enrollments).where(eq(enrollments.userId, user.id));
+  const memberships = await db
+    .select({ status: alumniContinuityMemberships.status })
+    .from(alumniContinuityMemberships)
+    .where(eq(alumniContinuityMemberships.userId, user.id));
   return canPlayMemberWorkouts({
     user,
     enrollmentStatuses: rows.map((row) => row.status),
+    continuityStatuses: memberships.map((row) => row.status),
   });
 }

@@ -1,6 +1,5 @@
 import Foundation
 import Observation
-import WidgetKit
 
 @MainActor
 @Observable
@@ -299,8 +298,11 @@ final class HabitsViewModel {
         let previous = currentStreak
         if auth.isSignedIn {
             await load()
+        } else {
+            await loadGuest()
         }
         await syncProteinFromMeals()
+        publishWidget()
         celebrateStreakIfIncreased(from: previous)
     }
 
@@ -829,16 +831,24 @@ final class HabitsViewModel {
         return String(url[range])
     }
 
-    private func publishWidget() {
-        let next = checklistHabits.first { log(for: $0.id)?.completed != true }
+    /// Always snapshots Mountain-time today so a past-day edit cannot freeze the widget on yesterday.
+    func publishWidget() {
+        let today = MountainDate.today()
+        let previous = WidgetSnapshotStore.load()
+        let next = checklistHabits.first { log(for: $0.id, on: today)?.completed != true }
         let proteinHabit = checklistHabits.first { $0.isNumeric && Self.isProteinHabit($0.title) }
-        let protein = proteinHabit.flatMap { log(for: $0.id)?.numericValue } ?? 0
-        WidgetSnapshotStore.save(
+        let proteinFromHabit = proteinHabit.map { numericValue($0, on: today) } ?? 0
+        let protein = proteinFromHabit > 0 ? proteinFromHabit : previous.proteinGrams
+        let waterHabit = checklistHabits.first { Self.isWaterHabit($0.title) }
+        let meals = calorieTotals(on: today)
+        let workout = latestWorkout(on: today, previous: previous)
+        let done = checklistHabits.filter { isCompleted($0, on: today) }.count
+        WidgetSync.publish(
             WidgetSnapshot(
-                dateStr: dateStr,
-                habitsDone: doneCount,
+                dateStr: today,
+                habitsDone: done,
                 habitsTotal: checklistHabits.count,
-                proteinGrams: protein,
+                proteinGrams: protein > 0 ? protein : meals.protein,
                 proteinGoal: proteinHabit?.targetValue ?? 100,
                 nextHabitTitle: next?.title,
                 updatedAt: Date(),
@@ -851,15 +861,88 @@ final class HabitsViewModel {
                 challengeDayTitle: todayChallenge?.today?.title ?? "",
                 challengeIsLive: todayChallenge?.today?.format == "live",
                 challengeDone: todayChallenge?.today?.done == true,
-                challengeName: todayChallenge?.title ?? ""
+                challengeName: todayChallenge?.title ?? "",
+                calories: meals.calories > 0 ? meals.calories : previous.calories,
+                waterAmount: waterHabit.map { numericValue($0, on: today) } ?? previous.waterAmount,
+                waterGoal: waterHabit?.targetValue ?? previous.waterGoal,
+                waterUnit: waterHabit?.unit ?? previous.waterUnit,
+                latestWorkoutTitle: workout.title,
+                latestWorkoutMinutes: workout.minutes,
+                latestWorkoutDateStr: workout.dateStr,
+                weightPounds: health.weightPounds ?? previous.weightPounds
             )
         )
-        WidgetReloader.reload()
+    }
+
+    private func calorieTotals(on day: String) -> (calories: Int, protein: Int) {
+        let meals: [CalorieLog]
+        if auth.isSignedIn {
+            meals = []
+        } else {
+            meals = GuestLocalStore.loadCalories().filter { $0.dateStr == day }
+        }
+        return (meals.reduce(0) { $0 + $1.calories }, meals.reduce(0) { $0 + $1.protein })
+    }
+
+    private func latestWorkout(on day: String, previous: WidgetSnapshot) -> (title: String?, minutes: Int, dateStr: String) {
+        if !auth.isSignedIn {
+            if let log = GuestLocalStore.loadFitness().first(where: { $0.dateStr == day }) {
+                return (log.exerciseName, log.durationMinutes, day)
+            }
+        }
+        if previous.latestWorkoutDateStr == day, let title = previous.latestWorkoutTitle, !title.isEmpty {
+            return (title, previous.latestWorkoutMinutes, day)
+        }
+        return (nil, 0, "")
     }
 }
 
-enum WidgetReloader {
-    static func reload() {
-        WidgetCenter.shared.reloadAllTimelines()
+enum WidgetGuestSync {
+    /// Rebuilds the widget snapshot from on-device guest logs after a notification action.
+    static func publishFromLocalStores() {
+        let today = MountainDate.today()
+        let previous = WidgetSnapshotStore.load()
+        let habits = HabitsViewModel.dedupeChecklist(
+            GuestLocalStore.loadHabits().filter { $0.isActive != false && !HabitsViewModel.isVictoryHabit($0.title) }
+        )
+        let logs = GuestLocalStore.loadLogs()
+        func log(for habitId: Int) -> HabitLog? {
+            logs.first { $0.userHabitId == habitId && $0.dateStr == today }
+        }
+        let done = habits.filter { log(for: $0.id)?.completed == true }.count
+        let next = habits.first { log(for: $0.id)?.completed != true }
+        let proteinHabit = habits.first { $0.isNumeric && HabitsViewModel.isProteinHabit($0.title) }
+        let waterHabit = habits.first { HabitsViewModel.isWaterHabit($0.title) }
+        let meals = GuestLocalStore.loadCalories().filter { $0.dateStr == today }
+        let workout = GuestLocalStore.loadFitness().first { $0.dateStr == today }
+        WidgetSync.publish(
+            WidgetSnapshot(
+                dateStr: today,
+                habitsDone: done,
+                habitsTotal: habits.count,
+                proteinGrams: proteinHabit.flatMap { log(for: $0.id)?.numericValue } ?? meals.reduce(0) { $0 + $1.protein },
+                proteinGoal: proteinHabit?.targetValue ?? previous.proteinGoal,
+                nextHabitTitle: next?.title,
+                updatedAt: Date(),
+                stepsToday: previous.stepsToday,
+                moveMinutes: previous.moveMinutes,
+                sleepHours: previous.sleepHours,
+                challengeEnrolled: previous.challengeEnrolled,
+                challengeBeforeStart: previous.challengeBeforeStart,
+                challengeDayN: previous.challengeDayN,
+                challengeDayTitle: previous.challengeDayTitle,
+                challengeIsLive: previous.challengeIsLive,
+                challengeDone: previous.challengeDone,
+                challengeName: previous.challengeName,
+                calories: meals.reduce(0) { $0 + $1.calories },
+                waterAmount: waterHabit.flatMap { log(for: $0.id)?.numericValue } ?? previous.waterAmount,
+                waterGoal: waterHabit?.targetValue ?? previous.waterGoal,
+                waterUnit: waterHabit?.unit ?? previous.waterUnit,
+                latestWorkoutTitle: workout?.exerciseName,
+                latestWorkoutMinutes: workout?.durationMinutes ?? 0,
+                latestWorkoutDateStr: workout == nil ? "" : today,
+                weightPounds: previous.weightPounds
+            )
+        )
     }
 }

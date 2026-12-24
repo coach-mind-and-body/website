@@ -105,10 +105,12 @@ final class FoodViewModel {
             } catch {
                 if !error.isCancellation { errorMessage = error.localizedDescription }
             }
+            publishWidgetMeals()
             return
         }
         logs = GuestLocalStore.loadCalories().filter { $0.dateStr == dateStr }
         fasting = GuestLocalStore.loadFasting().first { $0.dateStr == dateStr } ?? .empty(dateStr: dateStr)
+        publishWidgetMeals()
     }
 
     /// Saves the one fasting answer for the open day. Guest answers stay on the device, same as meals.
@@ -197,6 +199,7 @@ final class FoodViewModel {
                     )
                 )
                 await loadLogs()
+                publishWidgetMeals()
                 NotificationCenter.default.post(name: .mbrFoodLogged, object: nil)
             } catch {
                 if !error.isCancellation { errorMessage = error.localizedDescription }
@@ -207,6 +210,7 @@ final class FoodViewModel {
         all.insert(entry, at: 0)
         GuestLocalStore.saveCalories(all)
         logs = all.filter { $0.dateStr == dateStr }
+        publishWidgetMeals()
         NotificationCenter.default.post(name: .mbrFoodLogged, object: nil)
     }
 
@@ -314,6 +318,7 @@ final class FoodViewModel {
                     )
                 )
                 await loadLogs()
+                publishWidgetMeals()
                 NotificationCenter.default.post(name: .mbrFoodLogged, object: nil)
             } catch {
                 if !error.isCancellation { errorMessage = error.localizedDescription }
@@ -338,6 +343,7 @@ final class FoodViewModel {
         )
         GuestLocalStore.saveCalories(all)
         logs = all.filter { $0.dateStr == dateStr }
+        publishWidgetMeals()
         NotificationCenter.default.post(name: .mbrFoodLogged, object: nil)
     }
 
@@ -348,12 +354,14 @@ final class FoodViewModel {
                 input: DeleteCalorieInput(id: log.id, dateStr: dateStr)
             ) as SuccessFlag
             await loadLogs()
+            publishWidgetMeals()
             NotificationCenter.default.post(name: .mbrFoodLogged, object: nil)
             return
         }
         let all = GuestLocalStore.loadCalories().filter { $0.id != log.id }
         GuestLocalStore.saveCalories(all)
         logs = all.filter { $0.dateStr == dateStr }
+        publishWidgetMeals()
         NotificationCenter.default.post(name: .mbrFoodLogged, object: nil)
     }
 
@@ -387,6 +395,7 @@ final class FoodViewModel {
                 )
                 await loadLogs()
                 errorMessage = nil
+                publishWidgetMeals()
                 NotificationCenter.default.post(name: .mbrFoodLogged, object: nil)
             } catch {
                 if !error.isCancellation { errorMessage = error.localizedDescription }
@@ -405,6 +414,7 @@ final class FoodViewModel {
         GuestLocalStore.saveCalories(all)
         logs = all.filter { $0.dateStr == dateStr }
         errorMessage = nil
+        publishWidgetMeals()
         NotificationCenter.default.post(name: .mbrFoodLogged, object: nil)
     }
 
@@ -497,6 +507,7 @@ final class FoodViewModel {
                 dateStr = day
             }
             await loadLogs()
+            publishWidgetMeals()
             NotificationCenter.default.post(name: .mbrFoodLogged, object: nil)
             errorMessage = nil
             return true
@@ -529,6 +540,11 @@ final class FoodViewModel {
             input: FavoriteInput(recipeId: recipe.id)
         ) as FavoriteResult
         await loadRecipes()
+    }
+
+    func publishWidgetMeals() {
+        guard dateStr == MountainDate.today() else { return }
+        WidgetSync.setMeals(calories: calorieTotal, proteinGrams: proteinTotal)
     }
 }
 

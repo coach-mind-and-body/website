@@ -5,7 +5,9 @@ import {
   createDirectUpload,
   decodeSigningPem,
   payloadLeaksStreamSecret,
+  publicWorkoutThumbnailPath,
   setStreamFetch,
+  signedStreamThumbnailUrl,
   signStreamPlayback,
   STREAM_BASIC_UPLOAD_MAX_BYTES,
   type StreamEnv,
@@ -62,6 +64,15 @@ describe("signStreamPlayback", () => {
 
     const key = await importSPKI(publicPem, "RS256");
     await expect(jwtVerify(signed.token, key)).resolves.toBeTruthy();
+  });
+
+  it("builds a signed thumbnail URL that never puts the UID in the path", async () => {
+    const uid = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
+    const url = await signedStreamThumbnailUrl({ uid, env, nowSeconds: Math.floor(Date.now() / 1000) });
+    expect(url).toMatch(/cloudflarestream\.com\/.+\/thumbnails\/thumbnail\.jpg/);
+    expect(url).not.toContain(uid);
+    expect(publicWorkoutThumbnailPath(12)).toBe("/api/workout-videos/12/thumbnail");
+    expect(payloadLeaksStreamSecret({ thumbnailUrl: publicWorkoutThumbnailPath(12) }, [uid])).toBe(false);
   });
 });
 

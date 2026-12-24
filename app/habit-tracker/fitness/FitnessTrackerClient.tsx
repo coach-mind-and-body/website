@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import InteractiveVideoPlayer from "@/components/InteractiveVideoPlayer";
+import WorkoutCastButton from "@/components/WorkoutCastButton";
 import { motion, AnimatePresence } from "framer-motion";
 import { trpc } from "@/lib/trpc";
 import { useAuth } from "@/hooks/use-auth";
@@ -359,8 +360,11 @@ export default function FitnessTrackerClient() {
               <div className="aspect-video flex flex-col items-center justify-center gap-2 px-6 text-center bg-[#f7f1ee]">
                 <p className="font-bold" style={{ color: "#2d3b2d" }}>This workout is for members</p>
                 <p className="text-sm text-gray-500">
-                  Sign in with an active or completed program to watch the full follow-along video.
+                  Sign in with an active or completed program, or an Alumni Continuity membership, to watch the full follow-along video.
                 </p>
+                <Link href="/membership" className="text-sm font-semibold underline" style={{ color: "#c9a96e" }}>
+                  Alumni Continuity — $29/month
+                </Link>
                 {!isAuthenticated && (
                   <Link href="/login?returnTo=/habit-tracker/fitness" className="text-sm font-semibold underline" style={{ color: "#c9a96e" }}>
                     Sign in
@@ -372,11 +376,20 @@ export default function FitnessTrackerClient() {
             ) : selectedVideo.playbackKind === "stream" && streamError ? (
               <div className="aspect-video flex items-center justify-center px-6 text-center text-sm text-gray-500">{streamError}</div>
             ) : (
-              <InteractiveVideoPlayer
-                videoUrl={selectedVideo.videoUrl}
-                intervalsJson={selectedVideo.intervalsJson}
-                streamIframeUrl={iframeUrl}
-              />
+              <div className="relative">
+                <InteractiveVideoPlayer
+                  videoUrl={selectedVideo.videoUrl}
+                  intervalsJson={selectedVideo.intervalsJson}
+                  streamIframeUrl={iframeUrl}
+                />
+                {selectedVideo.playbackKind === "stream" && playbackQuery.data?.playbackUrl ? (
+                  <WorkoutCastButton
+                    hlsUrl={playbackQuery.data.playbackUrl}
+                    title={selectedVideo.title}
+                    intervalsJson={selectedVideo.intervalsJson}
+                  />
+                ) : null}
+              </div>
             )}
           </div>
 
@@ -754,7 +767,7 @@ export default function FitnessTrackerClient() {
                       const ytId = extractYouTubeId(video.videoUrl || "");
                       const thumb = ytId
                         ? `https://img.youtube.com/vi/${ytId}/hqdefault.jpg`
-                        : null;
+                        : video.thumbnailUrl || null;
                       return (
                         <button
                           key={video.id}

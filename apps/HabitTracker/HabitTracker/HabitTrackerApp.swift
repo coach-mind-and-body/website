@@ -42,6 +42,7 @@ struct HabitTrackerApp: App {
     init() {
         NotificationService.installDelegate()
         LiveWorkoutController.shared.prepareMirroring()
+        WorkoutCastManager.configureIfAvailable()
     }
 
     var body: some Scene {
@@ -58,6 +59,9 @@ struct HabitTrackerApp: App {
                     DeepLink.open(url, applyToken: { _ in })
                 }
                 .onChange(of: scenePhase) { _, phase in
+                    if phase == .background || phase == .inactive {
+                        WidgetReloader.reload()
+                    }
                     guard phase == .active else { return }
                     // Christmas icon in December, regular icon from January 1.
                     // A short delay: iOS ignores icon changes made while the app is still launching.
