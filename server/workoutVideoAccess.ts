@@ -1,5 +1,6 @@
 import { continuityGrantsAppAccess, type ContinuityStatus } from "./alumniContinuity";
 import { enrollmentGrantsContent, type ContentEnrollmentStatus } from "./programAccess";
+import { publicWorkoutThumbnailPath } from "./stream";
 
 export type WorkoutViewer = {
   id: number;
@@ -81,8 +82,8 @@ export function toPublicWorkoutVideo(row: WorkoutVideoRow, canPlayMembers: boole
     intervalsJson: row.intervalsJson,
     order: row.order,
     durationSeconds: row.durationSeconds ?? null,
-    // Stream thumbnail URLs contain the UID, so the public list never includes them.
-    thumbnailUrl: stream ? null : row.thumbnailUrl ?? null,
+    // Stream thumbnail URLs contain the UID, so clients only get the signed proxy path.
+    thumbnailUrl: stream ? publicWorkoutThumbnailPath(row.id) : row.thumbnailUrl ?? null,
     playbackKind: stream ? "stream" : "youtube",
     locked: stream ? !canPlayMembers : false,
     streamReady: stream ? row.streamStatus === "ready" : true,

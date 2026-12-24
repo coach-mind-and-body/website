@@ -41,6 +41,7 @@ struct HabitTrackerApp: App {
 
     init() {
         NotificationService.installDelegate()
+        WorkoutCastManager.configureIfAvailable()
     }
 
     var body: some Scene {

@@ -103,7 +103,8 @@ describe("toPublicWorkoutVideo", () => {
     expect(payloadLeaksStreamSecret(open, [streamRow.streamUid!])).toBe(false);
     expect(locked).not.toHaveProperty("streamUid");
     expect(open.videoUrl).toBe("");
-    expect(open.thumbnailUrl).toBeNull();
+    expect(open.thumbnailUrl).toBe("/api/workout-videos/9/thumbnail");
+    expect(locked.thumbnailUrl).toBe("/api/workout-videos/9/thumbnail");
     expect(locked.locked).toBe(true);
     expect(open.locked).toBe(false);
     expect(open.playbackKind).toBe("stream");
