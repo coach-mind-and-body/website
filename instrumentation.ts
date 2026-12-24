@@ -3,6 +3,9 @@ export async function register() {
     const { startSequencePoller } = await import("./server/sequencePoller");
     startSequencePoller();
 
+    const { startBellyResetPoller } = await import("./server/bellyResetPoller");
+    startBellyResetPoller();
+
     // Daily habit push reminders (~8pm America/Denver) even if the separate
     // worker process isn't running. Durable once-per-day lock prevents doubles.
     const { startHabitReminderPoller } = await import("./server/habitReminderPoller");

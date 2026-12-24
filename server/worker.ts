@@ -3,6 +3,7 @@ import { startCallFollowUpPoller } from "./callFollowUpPoller";
 import { startLmsPoller } from "./lmsPoller";
 import { startYoutubePoller } from "./youtubePoller";
 import { startSequencePoller } from "./sequencePoller";
+import { startBellyResetPoller } from "./bellyResetPoller";
 import { startHabitReminderPoller } from "./habitReminderPoller";
 import { startCoachReplyEmailPoller } from "./coachMessageNotify";
 import { startDay42ReviewPoller } from "./day42ReviewPoller";
@@ -22,6 +23,7 @@ startYoutubePoller();
 
 // Process nurture email sequences (snack hack, reclaim, FPU)
 startSequencePoller();
+startBellyResetPoller();
 
 // Daily habit push reminders (~8:00 PM America/Denver)
 startHabitReminderPoller();
