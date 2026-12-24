@@ -42,7 +42,7 @@ Xcode → Settings → Accounts → the Apple ID that is **on the paid team**.
 - If **Lee Anne enrolled** under her Apple ID: she invites you at [App Store Connect → Users and Access](https://appstoreconnect.apple.com/access/users) as **Admin** or **App Manager**, and at [developer.apple.com](https://developer.apple.com/account) → People. Then you add **her** Apple ID (or accept the invite and sign in with the Apple ID she added).
 - If the $99 went on **your** Apple ID: sign in with that ID. Team should be an organization / paid team, **not** “Personal Team”.
 
-Signing & Capabilities (select **both** targets: HabitTracker and HabitTrackerWidget):
+Signing & Capabilities (select **all** targets: HabitTracker, HabitTrackerWidget, and HabitTrackerWatch):
 
 | Setting | Value |
 |---|---|
@@ -50,6 +50,7 @@ Signing & Capabilities (select **both** targets: HabitTracker and HabitTrackerWi
 | Automatically manage signing | on |
 | Bundle ID (app) | `com.mindandbodyreset.habittracker` |
 | Bundle ID (widget) | `com.mindandbodyreset.habittracker.widget` |
+| Bundle ID (Watch) | `com.mindandbodyreset.habittracker.watchkitapp` |
 
 Do **not** change the bundle IDs. Xcode will create the App ID and turn on HealthKit, Push, App Groups (`group.com.mindandbodyreset.habittracker`), and Sign in with Apple.
 
@@ -147,5 +148,6 @@ Same screens as the PWA:
 - **Coach** (floating circle) — thread, recipe share, attachments
 - **Profile** (top-right) — sign in (Apple / Google / email), Health, notifications
 - Home-screen widget (needs App Groups / paid team)
+- Apple Watch companion for live workout stats (HealthKit + workout mirroring)
 
 Do not need: CocoaPods, Expo, Homebrew, or Node to compile or ship TestFlight.

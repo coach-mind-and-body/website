@@ -96,7 +96,7 @@ final class FitnessViewModel {
         await add(name: name, minutes: minutes)
     }
 
-    func add(name: String, minutes: Int) async {
+    func add(name: String, minutes: Int, skipHealthSave: Bool = false) async {
         let trimmed = name.trimmingCharacters(in: .whitespaces)
         guard !trimmed.isEmpty else { return }
         if auth.isSignedIn {
@@ -105,7 +105,7 @@ final class FitnessViewModel {
                     "fitness.addLog",
                     input: FitnessAddInput(dateStr: dateStr, exerciseName: trimmed, durationMinutes: minutes)
                 )
-                await health.saveWorkout(named: trimmed, minutes: minutes, on: dateStr)
+                await health.saveWorkout(named: trimmed, minutes: minutes, on: dateStr, savedByWatch: skipHealthSave)
                 await load()
             } catch {
                 if !error.isCancellation { errorMessage = error.localizedDescription }
@@ -127,7 +127,7 @@ final class FitnessViewModel {
         )
         GuestLocalStore.saveFitness(all)
         logs = all.filter { $0.dateStr == dateStr }
-        await health.saveWorkout(named: trimmed, minutes: minutes, on: dateStr)
+        await health.saveWorkout(named: trimmed, minutes: minutes, on: dateStr, savedByWatch: skipHealthSave)
     }
 
     func delete(_ log: FitnessLog) async {
@@ -146,6 +146,7 @@ final class FitnessViewModel {
 struct FitnessView: View {
     @Bindable var model: FitnessViewModel
     @Bindable var auth: AuthStore
+    @Bindable var health: HealthKitService
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     @Environment(\.duoPosture) private var posture
     @State private var duoVideo: WorkoutVideo?
@@ -172,7 +173,7 @@ struct FitnessView: View {
                 }
             }
             .navigationDestination(for: WorkoutVideo.self) { video in
-                WorkoutWatchView(video: video, model: model, auth: auth)
+                WorkoutWatchView(video: video, model: model, auth: auth, health: health)
             }
             .task(id: model.sessionEpoch) { await model.load() }
             .refreshable { await model.load() }
@@ -607,21 +608,39 @@ struct WorkoutWatchView: View {
     let video: WorkoutVideo
     @Bindable var model: FitnessViewModel
     @Bindable var auth: AuthStore
+    @Bindable var health: HealthKitService
+    @ObservedObject private var live = LiveWorkoutController.shared
+    @Environment(\.verticalSizeClass) private var verticalSizeClass
     @State private var startSeconds = 0
     @State private var activeIndex = 0
     @State private var remaining = 0
     @State private var running = false
     @State private var logged = false
     @State private var playback = YouTubeHold()
+    @State private var watchChosen = false
 
     private var intervals: [WorkoutInterval] { video.intervals }
+    private var showWatchStats: Bool { live.statsAreActive }
+    private var landscapeStats: Bool { verticalSizeClass == .compact && showWatchStats }
 
     var body: some View {
         DuoPanes(style: .split) {
             VStack(alignment: .leading, spacing: 14) {
-                WorkoutPlaybackStage(video: video, auth: auth, startSeconds: startSeconds, hold: playback)
+                WorkoutPlaybackStage(
+                    video: video,
+                    auth: auth,
+                    startSeconds: startSeconds,
+                    hold: playback,
+                    liveStats: showWatchStats ? live.stats : nil
+                )
                     .duoStage()
                     .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+                if showWatchStats, !landscapeStats {
+                    PortraitLiveStatsRow(stats: live.stats)
+                }
+                if let err = live.lastError, watchChosen {
+                    Text(err).font(.caption).foregroundStyle(HTTheme.muted)
+                }
                 if let d = video.description, !d.isEmpty {
                     Text(d).font(.subheadline).foregroundStyle(HTTheme.muted)
                 }
@@ -629,6 +648,7 @@ struct WorkoutWatchView: View {
             .padding(16)
         } controls: {
             VStack(alignment: .leading, spacing: 14) {
+                watchStartRow
                 if !intervals.isEmpty {
                     timerCard
                     Text("Lee Anne’s timestamps")
@@ -679,12 +699,20 @@ struct WorkoutWatchView: View {
             .padding(16)
             .dockBottomPadding()
         }
+        .overlay(alignment: .trailing) {
+            if landscapeStats {
+                LandscapeLiveStatsStack(stats: live.stats)
+                    .padding(.trailing, 12)
+            }
+        }
         .dockScrollClearance()
         .keyboardTyping()
         .background(HTTheme.cream.ignoresSafeArea())
         .navigationTitle(video.title)
         .navigationBarTitleDisplayMode(.inline)
         .onAppear {
+            live.prepareMirroring()
+            watchChosen = live.useAppleWatch
             if let first = intervals.first {
                 remaining = first.durationSeconds
             }
@@ -702,6 +730,28 @@ struct WorkoutWatchView: View {
         }
     }
 
+    private var watchStartRow: some View {
+        HStack(alignment: .center, spacing: 12) {
+            WatchStartToggle(isOn: $watchChosen, enabled: !running && live.phase == .idle)
+                .onChange(of: watchChosen) { _, on in
+                    live.useAppleWatch = on
+                }
+            Spacer(minLength: 8)
+            Button(running ? "Pause" : "Start") {
+                Task { await toggleStart() }
+            }
+            .font(.subheadline.weight(.bold))
+            .foregroundStyle(HTTheme.forest)
+        }
+        .padding(12)
+        .background(Color.white)
+        .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+        .overlay(
+            RoundedRectangle(cornerRadius: 16, style: .continuous)
+                .stroke(HTTheme.roseBorder, lineWidth: 1)
+        )
+    }
+
     private var timerCard: some View {
         VStack(spacing: 8) {
             if let current = intervals[safe: activeIndex] {
@@ -711,6 +761,8 @@ struct WorkoutWatchView: View {
                 Text(clock(remaining))
                     .font(.system(size: 48, weight: .bold, design: .rounded))
                     .monospacedDigit()
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.6)
                     .foregroundStyle(HTTheme.forest)
                 if let next = intervals[safe: activeIndex + 1] {
                     Text("Next: \(next.title)")
@@ -718,8 +770,7 @@ struct WorkoutWatchView: View {
                         .foregroundStyle(HTTheme.muted)
                 }
                 Button(running ? "Pause" : "Start") {
-                    running.toggle()
-                    if running { startSeconds = current.startSeconds }
+                    Task { await toggleStart() }
                 }
                 .font(.subheadline.weight(.bold))
                 .foregroundStyle(HTTheme.forest)
@@ -731,12 +782,53 @@ struct WorkoutWatchView: View {
         .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
     }
 
+    private func toggleStart() async {
+        if running {
+            running = false
+            playback.pause()
+            if watchChosen { live.pauseFromPhone() }
+            return
+        }
+        running = true
+        if let current = intervals[safe: activeIndex] {
+            startSeconds = current.startSeconds
+        }
+        playback.play()
+        if watchChosen {
+            live.useAppleWatch = true
+            if health.hasUnaskedTypes || health.accessStatus == .notAsked {
+                await health.requestAccess()
+            }
+            live.refreshBirthDate()
+            if live.phase == .paused {
+                live.resumeFromPhone()
+            } else if live.phase == .idle || live.phase == .ended {
+                await live.startFromPhone(activityName: video.title)
+            }
+        }
+    }
+
     private func jump(to index: Int, startTimer: Bool) {
         guard intervals.indices.contains(index) else { return }
         activeIndex = index
         remaining = intervals[index].durationSeconds
         startSeconds = intervals[index].startSeconds
         running = startTimer
+        if startTimer {
+            Task { await ensureWatchStarted() }
+        }
+    }
+
+    private func ensureWatchStarted() async {
+        guard watchChosen else { return }
+        live.useAppleWatch = true
+        if live.phase == .idle || live.phase == .ended {
+            if health.hasUnaskedTypes || health.accessStatus == .notAsked {
+                await health.requestAccess()
+            }
+            live.refreshBirthDate()
+            await live.startFromPhone(activityName: video.title)
+        }
     }
 
     private func clock(_ secs: Int) -> String {
@@ -745,12 +837,20 @@ struct WorkoutWatchView: View {
 
     private func markComplete() async {
         let mins: Int
-        if let last = intervals.last {
+        if watchChosen, live.elapsedSeconds > 0 {
+            mins = max(1, Int((Double(live.elapsedSeconds) / 60).rounded()))
+        } else if let last = intervals.last {
             mins = max(1, Int((last.endTime + 59) / 60))
         } else {
             mins = 20
         }
-        await model.add(name: video.title, minutes: mins)
+        if watchChosen, live.phase == .running || live.phase == .paused || live.phase == .disconnected {
+            live.endFromPhone()
+        }
+        let skipHealth = live.savedByWatch
+        await model.add(name: video.title, minutes: mins, skipHealthSave: skipHealth)
+        UserDefaults.standard.set(false, forKey: LiveWorkoutLogic.savedByWatchKey)
+        live.resetAfterLog()
         logged = true
     }
 }

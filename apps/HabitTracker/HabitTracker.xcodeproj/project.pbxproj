@@ -63,6 +63,19 @@
 		FB90684E69A6C96ED866993E /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = B2B4367B873474FE1C68712A /* Assets.xcassets */; };
 		C33D44E5F60718293A4B5C6D /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = 4381A0DC22C37DDDF75898F4 /* PrivacyInfo.xcprivacy */; };
 		B22C33D44E5F60718293A4B6 /* Widget PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = A11B22C33D44E5F607182941 /* Widget PrivacyInfo.xcprivacy */; };
+		A11E00000000000000000001 /* Shared/LiveWorkoutLogic.swift in Sources */ = {isa = PBXBuildFile; fileRef = A11E00000000000000000002 /* Shared/LiveWorkoutLogic.swift */; };
+		A11E00000000000000000003 /* HabitTracker/Core/LiveWorkout/WorkoutStatsProviding.swift in Sources */ = {isa = PBXBuildFile; fileRef = A11E00000000000000000004 /* HabitTracker/Core/LiveWorkout/WorkoutStatsProviding.swift */; };
+		A11E00000000000000000005 /* HabitTracker/Core/LiveWorkout/LiveWorkoutController.swift in Sources */ = {isa = PBXBuildFile; fileRef = A11E00000000000000000006 /* HabitTracker/Core/LiveWorkout/LiveWorkoutController.swift */; };
+		A11E00000000000000000007 /* HabitTracker/Core/LiveWorkout/LiveWorkoutStatsViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = A11E00000000000000000008 /* HabitTracker/Core/LiveWorkout/LiveWorkoutStatsViews.swift */; };
+		A11E00000000000000000009 /* HabitTrackerWatch.app in Embed Watch Content */ = {isa = PBXBuildFile; fileRef = A11E0000000000000000000A /* HabitTrackerWatch.app */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		A11E0000000000000000000B /* HabitTrackerWatch/HabitTrackerWatchApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = A11E0000000000000000000C /* HabitTrackerWatch/HabitTrackerWatchApp.swift */; };
+		A11E0000000000000000000D /* HabitTrackerWatch/WatchWorkoutManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = A11E0000000000000000000E /* HabitTrackerWatch/WatchWorkoutManager.swift */; };
+		A11E0000000000000000000F /* HabitTrackerWatch/WatchLiveViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = A11E00000000000000000010 /* HabitTrackerWatch/WatchLiveViews.swift */; };
+		A11E00000000000000000011 /* HabitTrackerWatch/WatchTheme.swift in Sources */ = {isa = PBXBuildFile; fileRef = A11E00000000000000000012 /* HabitTrackerWatch/WatchTheme.swift */; };
+		A11E00000000000000000013 /* Shared/LiveWorkoutLogic.swift in Sources */ = {isa = PBXBuildFile; fileRef = A11E00000000000000000002 /* Shared/LiveWorkoutLogic.swift */; };
+		A11E00000000000000000014 /* Watch HealthKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 1A68AE34BBD09FB61A0E997E /* HealthKit.framework */; };
+		A11E00000000000000000015 /* Watch Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = A11E00000000000000000016 /* Assets.xcassets */; };
+		A11E00000000000000000017 /* Watch PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = A11E00000000000000000018 /* PrivacyInfo.xcprivacy */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXCopyFilesBuildPhase section */
@@ -77,6 +90,17 @@
 			name = "Embed Foundation Extensions";
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		A11E00000000000000000019 /* Embed Watch Content */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "$(CONTENTS_FOLDER_PATH)/Watch";
+			dstSubfolderSpec = 16;
+			files = (
+				A11E00000000000000000009 /* HabitTrackerWatch.app in Embed Watch Content */,
+			);
+			name = "Embed Watch Content";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXContainerItemProxy section */
@@ -86,6 +110,13 @@
 			proxyType = 1;
 			remoteGlobalIDString = E48DB3D36935AFE7CB9DE104;
 			remoteInfo = HabitTrackerWidget;
+		};
+		A11E0000000000000000001A /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 98F54143AB4E86B28C3AFEE0 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = A11E0000000000000000001B;
+			remoteInfo = HabitTrackerWatch;
 		};
 /* End PBXContainerItemProxy section */
 
@@ -145,6 +176,19 @@
 		CD3B4A18D83458EA6541A373 /* HabitTrackerWidget.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = HabitTrackerWidget.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		1A68AE34BBD09FB61A0E997E /* HealthKit.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = HealthKit.framework; path = System/Library/Frameworks/HealthKit.framework; sourceTree = SDKROOT; };
 		41EB91E7BA414D2BC395B1A3 /* WidgetKit.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = WidgetKit.framework; path = System/Library/Frameworks/WidgetKit.framework; sourceTree = SDKROOT; };
+		A11E00000000000000000002 /* Shared/LiveWorkoutLogic.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Shared/LiveWorkoutLogic.swift; sourceTree = "<group>"; };
+		A11E00000000000000000004 /* HabitTracker/Core/LiveWorkout/WorkoutStatsProviding.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HabitTracker/Core/LiveWorkout/WorkoutStatsProviding.swift; sourceTree = "<group>"; };
+		A11E00000000000000000006 /* HabitTracker/Core/LiveWorkout/LiveWorkoutController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HabitTracker/Core/LiveWorkout/LiveWorkoutController.swift; sourceTree = "<group>"; };
+		A11E00000000000000000008 /* HabitTracker/Core/LiveWorkout/LiveWorkoutStatsViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HabitTracker/Core/LiveWorkout/LiveWorkoutStatsViews.swift; sourceTree = "<group>"; };
+		A11E0000000000000000000A /* HabitTrackerWatch.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = HabitTrackerWatch.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		A11E0000000000000000000C /* HabitTrackerWatch/HabitTrackerWatchApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HabitTrackerWatch/HabitTrackerWatchApp.swift; sourceTree = "<group>"; };
+		A11E0000000000000000000E /* HabitTrackerWatch/WatchWorkoutManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HabitTrackerWatch/WatchWorkoutManager.swift; sourceTree = "<group>"; };
+		A11E00000000000000000010 /* HabitTrackerWatch/WatchLiveViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HabitTrackerWatch/WatchLiveViews.swift; sourceTree = "<group>"; };
+		A11E00000000000000000012 /* HabitTrackerWatch/WatchTheme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HabitTrackerWatch/WatchTheme.swift; sourceTree = "<group>"; };
+		A11E00000000000000000016 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = HabitTrackerWatch/Assets.xcassets; sourceTree = "<group>"; };
+		A11E00000000000000000018 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; lastKnownFileType = text.xml; path = HabitTrackerWatch/PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
+		A11E0000000000000000001C /* HabitTrackerWatch.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = HabitTrackerWatch/HabitTrackerWatch.entitlements; sourceTree = "<group>"; };
+		A11E0000000000000000001D /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = HabitTrackerWatch/Info.plist; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -162,6 +206,14 @@
 			buildActionMask = 2147483647;
 			files = (
 				16A5F125472940660306E8DA /* WidgetKit.framework in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		A11E0000000000000000001E /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				A11E00000000000000000014 /* Watch HealthKit.framework in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -216,6 +268,18 @@
 				E7A91C4B2D6F4801A3B5C9D3 /* HabitTracker/Features/Programs/ProgramRichText.swift */,
 				D64791DBBD8BA5C8EAA7353F /* HabitTracker/Features/Intents/HabitAppIntents.swift */,
 				FAC86B6D680BA26DF6AD6624 /* Shared/WidgetSnapshot.swift */,
+				A11E00000000000000000002 /* Shared/LiveWorkoutLogic.swift */,
+				A11E00000000000000000004 /* HabitTracker/Core/LiveWorkout/WorkoutStatsProviding.swift */,
+				A11E00000000000000000006 /* HabitTracker/Core/LiveWorkout/LiveWorkoutController.swift */,
+				A11E00000000000000000008 /* HabitTracker/Core/LiveWorkout/LiveWorkoutStatsViews.swift */,
+				A11E0000000000000000000C /* HabitTrackerWatch/HabitTrackerWatchApp.swift */,
+				A11E0000000000000000000E /* HabitTrackerWatch/WatchWorkoutManager.swift */,
+				A11E00000000000000000010 /* HabitTrackerWatch/WatchLiveViews.swift */,
+				A11E00000000000000000012 /* HabitTrackerWatch/WatchTheme.swift */,
+				A11E00000000000000000016 /* Assets.xcassets */,
+				A11E00000000000000000018 /* PrivacyInfo.xcprivacy */,
+				A11E0000000000000000001C /* HabitTrackerWatch.entitlements */,
+				A11E0000000000000000001D /* Info.plist */,
 				BC379BF06780B81C12CC875C /* HabitTrackerWidget/HabitTrackerWidget.swift */,
 				098077F9EFC3B6460C980AA3 /* HabitTrackerWidget/HabitTrackerWidgetBundle.swift */,
 				B2B4367B873474FE1C68712A /* Assets.xcassets */,
@@ -233,6 +297,7 @@
 			children = (
 				1049A9000660D9A3E911B791 /* HabitTracker.app */,
 				CD3B4A18D83458EA6541A373 /* HabitTrackerWidget.appex */,
+				A11E0000000000000000000A /* HabitTrackerWatch.app */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -258,11 +323,13 @@
 				20AAD423BB0665C318491789 /* Frameworks */,
 				90A6474316E0E239D8FFAC02 /* Resources */,
 				F0AB04EE052351C80F3286E9 /* Embed Foundation Extensions */,
+				A11E00000000000000000019 /* Embed Watch Content */,
 			);
 			buildRules = (
 			);
 			dependencies = (
 				B22C33D44E5F60718293A4B5 /* PBXTargetDependency */,
+				A11E0000000000000000001F /* PBXTargetDependency */,
 			);
 			name = HabitTracker;
 			productName = HabitTracker;
@@ -285,6 +352,23 @@
 			productName = HabitTrackerWidget;
 			productReference = CD3B4A18D83458EA6541A373 /* HabitTrackerWidget.appex */;
 			productType = "com.apple.product-type.app-extension";
+		};
+		A11E0000000000000000001B /* HabitTrackerWatch */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = A11E00000000000000000020 /* Build configuration list for PBXNativeTarget "HabitTrackerWatch" */;
+			buildPhases = (
+				A11E00000000000000000021 /* Sources */,
+				A11E0000000000000000001E /* Frameworks */,
+				A11E00000000000000000022 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = HabitTrackerWatch;
+			productName = HabitTrackerWatch;
+			productReference = A11E0000000000000000000A /* HabitTrackerWatch.app */;
+			productType = "com.apple.product-type.application";
 		};
 /* End PBXNativeTarget section */
 
@@ -311,6 +395,7 @@
 			targets = (
 				29C7B681C8D62CBAC94D51C0 /* HabitTracker */,
 				E48DB3D36935AFE7CB9DE104 /* HabitTrackerWidget */,
+				A11E0000000000000000001B /* HabitTrackerWatch */,
 			);
 		};
 /* End PBXProject section */
@@ -330,6 +415,15 @@
 			buildActionMask = 2147483647;
 			files = (
 				B22C33D44E5F60718293A4B6 /* Widget PrivacyInfo.xcprivacy in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		A11E00000000000000000022 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				A11E00000000000000000015 /* Watch Assets.xcassets in Resources */,
+				A11E00000000000000000017 /* Watch PrivacyInfo.xcprivacy in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -384,6 +478,10 @@
 				D00A97248C1CB6A5B7C27098 /* Shared/WidgetSnapshot.swift in Sources */,
 				E8C41A90B2D74F6A8C0E11A2 /* HabitTracker/Core/ImageJPEG.swift in Sources */,
 				F7D52B81C3E85A7B9D1F22B2 /* HabitTracker/Features/Coach/ChatPhotos.swift in Sources */,
+				A11E00000000000000000001 /* Shared/LiveWorkoutLogic.swift in Sources */,
+				A11E00000000000000000003 /* HabitTracker/Core/LiveWorkout/WorkoutStatsProviding.swift in Sources */,
+				A11E00000000000000000005 /* HabitTracker/Core/LiveWorkout/LiveWorkoutController.swift in Sources */,
+				A11E00000000000000000007 /* HabitTracker/Core/LiveWorkout/LiveWorkoutStatsViews.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -399,6 +497,18 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		A11E00000000000000000021 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				A11E0000000000000000000B /* HabitTrackerWatch/HabitTrackerWatchApp.swift in Sources */,
+				A11E0000000000000000000D /* HabitTrackerWatch/WatchWorkoutManager.swift in Sources */,
+				A11E0000000000000000000F /* HabitTrackerWatch/WatchLiveViews.swift in Sources */,
+				A11E00000000000000000011 /* HabitTrackerWatch/WatchTheme.swift in Sources */,
+				A11E00000000000000000013 /* Shared/LiveWorkoutLogic.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXSourcesBuildPhase section */
 
 /* Begin PBXTargetDependency section */
@@ -406,6 +516,11 @@
 			isa = PBXTargetDependency;
 			target = E48DB3D36935AFE7CB9DE104 /* HabitTrackerWidget */;
 			targetProxy = A11B22C33D44E5F60718293A /* PBXContainerItemProxy */;
+		};
+		A11E0000000000000000001F /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = A11E0000000000000000001B /* HabitTrackerWatch */;
+			targetProxy = A11E0000000000000000001A /* PBXContainerItemProxy */;
 		};
 /* End PBXTargetDependency section */
 
@@ -486,7 +601,7 @@
 				CODE_SIGN_IDENTITY = "Apple Distribution";
 				"CODE_SIGN_IDENTITY[sdk=iphoneos*]" = "Apple Distribution";
 				CODE_SIGN_STYLE = Manual;
-				CURRENT_PROJECT_VERSION = 34;
+				CURRENT_PROJECT_VERSION = 36;
 				DEVELOPMENT_TEAM = 8D3TJ8W8XK;
 				PROVISIONING_PROFILE_SPECIFIER = "HabitTracker App Store";
 
@@ -498,8 +613,8 @@
 				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.healthcare-fitness";
 				INFOPLIST_KEY_NSCameraUsageDescription = "Take a photo of a meal so we can estimate protein and extras. You can always type it instead.";
-				INFOPLIST_KEY_NSHealthShareUsageDescription = "Habit Tracker reads steps, exercise minutes, workouts, mindful minutes, last night's sleep, weight, and cycle data (if you allow it) from Apple Health. Cycle stays on this iPhone and is not shared with your coach. This is a coaching tool, not medical advice. We do not sell Health data.";
-				INFOPLIST_KEY_NSHealthUpdateUsageDescription = "When you log a walk, workout, mindful minutes, or a cycle day in Habit Tracker, we can save that to Apple Health so it stays in one place. Cycle is never sent to Lee Anne. We never sell Health data.";
+				INFOPLIST_KEY_NSHealthShareUsageDescription = "Habit Tracker reads steps, exercise minutes, workouts, heart rate, date of birth, mindful minutes, last night's sleep, weight, and cycle data (if you allow it) from Apple Health. Date of birth is only used on this iPhone to name Easy, Steady, or Strong effort. Live heart rate and calories stay on device and are never sent to the server. Cycle stays on this iPhone and is not shared with your coach. This is a coaching tool, not medical advice. We do not sell Health data.";
+				INFOPLIST_KEY_NSHealthUpdateUsageDescription = "When you log a walk, workout, mindful minutes, or a cycle day in Habit Tracker, we can save that to Apple Health so it stays in one place. Apple Watch can also save heart rate and active calories from a live workout. Cycle is never sent to Lee Anne. We never sell Health data.";
 				INFOPLIST_KEY_NSPhotoLibraryUsageDescription = "Attach an existing meal photo if you prefer not to use the camera.";
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
 				INFOPLIST_KEY_UIRequiresFullScreen = NO;
@@ -507,7 +622,7 @@
 				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
 
 				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks";
-				MARKETING_VERSION = 1.4.4;
+				MARKETING_VERSION = 1.5.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.mindandbodyreset.habittracker;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SUPPORTS_MACCATALYST = NO;
@@ -522,7 +637,7 @@
 				CODE_SIGN_IDENTITY = "Apple Distribution";
 				"CODE_SIGN_IDENTITY[sdk=iphoneos*]" = "Apple Distribution";
 				CODE_SIGN_STYLE = Manual;
-				CURRENT_PROJECT_VERSION = 34;
+				CURRENT_PROJECT_VERSION = 36;
 				DEVELOPMENT_TEAM = 8D3TJ8W8XK;
 				PROVISIONING_PROFILE_SPECIFIER = "HabitTracker App Store";
 
@@ -534,8 +649,8 @@
 				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.healthcare-fitness";
 				INFOPLIST_KEY_NSCameraUsageDescription = "Take a photo of a meal so we can estimate protein and extras. You can always type it instead.";
-				INFOPLIST_KEY_NSHealthShareUsageDescription = "Habit Tracker reads steps, exercise minutes, workouts, mindful minutes, last night's sleep, weight, and cycle data (if you allow it) from Apple Health. Cycle stays on this iPhone and is not shared with your coach. This is a coaching tool, not medical advice. We do not sell Health data.";
-				INFOPLIST_KEY_NSHealthUpdateUsageDescription = "When you log a walk, workout, mindful minutes, or a cycle day in Habit Tracker, we can save that to Apple Health so it stays in one place. Cycle is never sent to Lee Anne. We never sell Health data.";
+				INFOPLIST_KEY_NSHealthShareUsageDescription = "Habit Tracker reads steps, exercise minutes, workouts, heart rate, date of birth, mindful minutes, last night's sleep, weight, and cycle data (if you allow it) from Apple Health. Date of birth is only used on this iPhone to name Easy, Steady, or Strong effort. Live heart rate and calories stay on device and are never sent to the server. Cycle stays on this iPhone and is not shared with your coach. This is a coaching tool, not medical advice. We do not sell Health data.";
+				INFOPLIST_KEY_NSHealthUpdateUsageDescription = "When you log a walk, workout, mindful minutes, or a cycle day in Habit Tracker, we can save that to Apple Health so it stays in one place. Apple Watch can also save heart rate and active calories from a live workout. Cycle is never sent to Lee Anne. We never sell Health data.";
 				INFOPLIST_KEY_NSPhotoLibraryUsageDescription = "Attach an existing meal photo if you prefer not to use the camera.";
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
 				INFOPLIST_KEY_UIRequiresFullScreen = NO;
@@ -543,7 +658,7 @@
 				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
 
 				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks";
-				MARKETING_VERSION = 1.4.4;
+				MARKETING_VERSION = 1.5.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.mindandbodyreset.habittracker;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SUPPORTS_MACCATALYST = NO;
@@ -559,7 +674,7 @@
 				CODE_SIGN_IDENTITY = "Apple Distribution";
 				"CODE_SIGN_IDENTITY[sdk=iphoneos*]" = "Apple Distribution";
 				CODE_SIGN_STYLE = Manual;
-				CURRENT_PROJECT_VERSION = 34;
+				CURRENT_PROJECT_VERSION = 36;
 				DEVELOPMENT_TEAM = 8D3TJ8W8XK;
 				PROVISIONING_PROFILE_SPECIFIER = "HabitTracker Widget App Store";
 				GENERATE_INFOPLIST_FILE = YES;
@@ -568,7 +683,7 @@
 				INFOPLIST_KEY_NSExtension_NSExtensionPointIdentifier = "com.apple.widgetkit-extension";
 				INFOPLIST_KEY_NSHumanReadableCopyright = "";
 				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks @executable_path/../../Frameworks";
-				MARKETING_VERSION = 1.4.4;
+				MARKETING_VERSION = 1.5.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.mindandbodyreset.habittracker.widget;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SKIP_INSTALL = YES;
@@ -584,7 +699,7 @@
 				CODE_SIGN_IDENTITY = "Apple Distribution";
 				"CODE_SIGN_IDENTITY[sdk=iphoneos*]" = "Apple Distribution";
 				CODE_SIGN_STYLE = Manual;
-				CURRENT_PROJECT_VERSION = 34;
+				CURRENT_PROJECT_VERSION = 36;
 				DEVELOPMENT_TEAM = 8D3TJ8W8XK;
 				PROVISIONING_PROFILE_SPECIFIER = "HabitTracker Widget App Store";
 				GENERATE_INFOPLIST_FILE = YES;
@@ -593,11 +708,69 @@
 				INFOPLIST_KEY_NSExtension_NSExtensionPointIdentifier = "com.apple.widgetkit-extension";
 				INFOPLIST_KEY_NSHumanReadableCopyright = "";
 				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks @executable_path/../../Frameworks";
-				MARKETING_VERSION = 1.4.4;
+				MARKETING_VERSION = 1.5.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.mindandbodyreset.habittracker.widget;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SKIP_INSTALL = YES;
 				SWIFT_EMIT_LOC_STRINGS = YES;
+			};
+			name = Release;
+		};
+		A11E00000000000000000023 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_ENTITLEMENTS = HabitTrackerWatch/HabitTrackerWatch.entitlements;
+				CODE_SIGN_IDENTITY = "Apple Distribution";
+				"CODE_SIGN_IDENTITY[sdk=watchos*]" = "Apple Distribution";
+				CODE_SIGN_STYLE = Manual;
+				CURRENT_PROJECT_VERSION = 36;
+				DEVELOPMENT_TEAM = 8D3TJ8W8XK;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = HabitTrackerWatch/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = "MBR Workout";
+				INFOPLIST_KEY_NSHealthShareUsageDescription = "Mind and Body Reset reads heart rate, active calories, and date of birth on Apple Watch so a live workout can show Easy, Steady, or Strong. Heart rate and calories stay on your devices and are never sent to the server.";
+				INFOPLIST_KEY_NSHealthUpdateUsageDescription = "Mind and Body Reset saves the finished Apple Watch workout, including heart rate and active calories, to Apple Health.";
+				INFOPLIST_KEY_WKCompanionAppBundleIdentifier = com.mindandbodyreset.habittracker;
+				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks";
+				MARKETING_VERSION = 1.5.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.mindandbodyreset.habittracker.watchkitapp;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				PROVISIONING_PROFILE_SPECIFIER = "HabitTracker Watch App Store";
+				SDKROOT = watchos;
+				SKIP_INSTALL = YES;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				TARGETED_DEVICE_FAMILY = 4;
+				WATCHOS_DEPLOYMENT_TARGET = 11.0;
+			};
+			name = Debug;
+		};
+		A11E00000000000000000024 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_ENTITLEMENTS = HabitTrackerWatch/HabitTrackerWatch.entitlements;
+				CODE_SIGN_IDENTITY = "Apple Distribution";
+				"CODE_SIGN_IDENTITY[sdk=watchos*]" = "Apple Distribution";
+				CODE_SIGN_STYLE = Manual;
+				CURRENT_PROJECT_VERSION = 36;
+				DEVELOPMENT_TEAM = 8D3TJ8W8XK;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = HabitTrackerWatch/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = "MBR Workout";
+				INFOPLIST_KEY_NSHealthShareUsageDescription = "Mind and Body Reset reads heart rate, active calories, and date of birth on Apple Watch so a live workout can show Easy, Steady, or Strong. Heart rate and calories stay on your devices and are never sent to the server.";
+				INFOPLIST_KEY_NSHealthUpdateUsageDescription = "Mind and Body Reset saves the finished Apple Watch workout, including heart rate and active calories, to Apple Health.";
+				INFOPLIST_KEY_WKCompanionAppBundleIdentifier = com.mindandbodyreset.habittracker;
+				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks";
+				MARKETING_VERSION = 1.5.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.mindandbodyreset.habittracker.watchkitapp;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				PROVISIONING_PROFILE_SPECIFIER = "HabitTracker Watch App Store";
+				SDKROOT = watchos;
+				SKIP_INSTALL = YES;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				TARGETED_DEVICE_FAMILY = 4;
+				WATCHOS_DEPLOYMENT_TARGET = 11.0;
 			};
 			name = Release;
 		};
@@ -627,6 +800,15 @@
 			buildConfigurations = (
 				2EC221C7C3775080CCBE0449 /* Debug */,
 				0DA2992FCC00B5A7D83351F2 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		A11E00000000000000000020 /* Build configuration list for PBXNativeTarget "HabitTrackerWatch" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				A11E00000000000000000023 /* Debug */,
+				A11E00000000000000000024 /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;

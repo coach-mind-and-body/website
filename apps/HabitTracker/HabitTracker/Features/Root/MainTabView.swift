@@ -282,7 +282,7 @@ struct MainTabView: View {
                 RecipesHubView(food: food, auth: auth)
                     .tabItem { Label("Food", systemImage: "frying.pan") }
                     .tag(AppTab.recipes)
-                FitnessView(model: fitness, auth: auth)
+                FitnessView(model: fitness, auth: auth, health: health)
                     .tabItem { Label("Fitness", systemImage: "figure.strengthtraining.traditional") }
                     .tag(AppTab.fitness)
                 CoachView(model: coach, auth: auth)
@@ -527,7 +527,7 @@ struct HealthPermissionView: View {
                 Text("Apple Health")
                     .font(HTTheme.serif)
                     .foregroundStyle(HTTheme.forest)
-                Text("With your permission, Habit Tracker reads exercise, workouts, mindful minutes, sleep, steps, weight, and cycle data — and writes back workouts, mindful sessions, and cycle days you log here. Cycle stays on this iPhone; Lee Anne cannot see it. We never sell Health data. This is a coaching tool, not a medical device.")
+                Text("With your permission, Habit Tracker reads exercise, workouts, mindful minutes, sleep, steps, weight, heart rate, date of birth, and cycle data — and writes back workouts, heart rate, active calories, mindful sessions, and cycle days you log here. Live Watch heart rate and calories stay on this iPhone. Cycle stays on this iPhone; Lee Anne cannot see it. We never sell Health data. This is a coaching tool, not a medical device.")
                     .foregroundStyle(HTTheme.muted)
                 if let err = health.lastError {
                     Text(err).foregroundStyle(.red).font(.caption)

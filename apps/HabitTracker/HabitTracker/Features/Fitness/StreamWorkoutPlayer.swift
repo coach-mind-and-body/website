@@ -2,6 +2,7 @@ import AVFoundation
 import AVKit
 import MediaPlayer
 import SwiftUI
+import UIKit
 
 enum WorkoutResumeStore {
     static func key(userId: Int, videoId: Int) -> String {
@@ -39,6 +40,7 @@ struct StreamWorkoutPlayer: UIViewControllerRepresentable {
     let intervals: [WorkoutInterval]
     var startSeconds: Double = 0
     var onTime: ((Double) -> Void)? = nil
+    var liveStats: LiveWorkoutStats? = nil
 
     func makeCoordinator() -> Coordinator {
         Coordinator(title: title, videoId: videoId, userId: userId, intervals: intervals, onTime: onTime)
@@ -52,6 +54,7 @@ struct StreamWorkoutPlayer: UIViewControllerRepresentable {
         controller.updatesNowPlayingInfoCenter = true
         controller.videoGravity = .resizeAspect
         context.coordinator.attach(to: controller, url: playbackURL, startSeconds: startSeconds)
+        context.coordinator.installStatsOverlay(on: controller, stats: liveStats)
         return controller
     }
 
@@ -62,6 +65,7 @@ struct StreamWorkoutPlayer: UIViewControllerRepresentable {
         } else if startSeconds > 0, abs((context.coordinator.player?.currentTime().seconds ?? 0) - startSeconds) > 1.25 {
             context.coordinator.seek(to: startSeconds)
         }
+        context.coordinator.installStatsOverlay(on: controller, stats: liveStats)
     }
 
     static func dismantleUIViewController(_ controller: AVPlayerViewController, coordinator: Coordinator) {
@@ -79,6 +83,7 @@ struct StreamWorkoutPlayer: UIViewControllerRepresentable {
         var loadedURL: URL?
         private var timeObserver: Any?
         private var endObserver: NSObjectProtocol?
+        private var statsHost: UIHostingController<LandscapeLiveStatsStack>?
 
         init(title: String, videoId: Int, userId: Int, intervals: [WorkoutInterval], onTime: ((Double) -> Void)?) {
             self.title = title
@@ -132,6 +137,33 @@ struct StreamWorkoutPlayer: UIViewControllerRepresentable {
             player?.seek(to: CMTime(seconds: seconds, preferredTimescale: 600))
         }
 
+        /// Pins a slim stats stack to the trailing pillarbox so native playback controls stay free.
+        func installStatsOverlay(on controller: AVPlayerViewController, stats: LiveWorkoutStats?) {
+            guard let overlay = controller.contentOverlayView else { return }
+            let landscape = overlay.window?.windowScene?.interfaceOrientation.isLandscape
+                ?? (overlay.bounds.width > overlay.bounds.height && overlay.bounds.height > 220)
+            guard let stats, landscape else {
+                statsHost?.view.removeFromSuperview()
+                statsHost = nil
+                return
+            }
+            if let statsHost {
+                statsHost.rootView = LandscapeLiveStatsStack(stats: stats)
+                overlay.bringSubviewToFront(statsHost.view)
+                return
+            }
+            let host = UIHostingController(rootView: LandscapeLiveStatsStack(stats: stats))
+            host.view.backgroundColor = .clear
+            host.view.translatesAutoresizingMaskIntoConstraints = false
+            overlay.addSubview(host.view)
+            NSLayoutConstraint.activate([
+                host.view.trailingAnchor.constraint(equalTo: overlay.safeAreaLayoutGuide.trailingAnchor, constant: -10),
+                host.view.centerYAnchor.constraint(equalTo: overlay.centerYAnchor),
+                host.view.widthAnchor.constraint(lessThanOrEqualToConstant: 92),
+            ])
+            statsHost = host
+        }
+
         func tearDown() {
             if let timeObserver, let player {
                 player.removeTimeObserver(timeObserver)
@@ -150,6 +182,8 @@ struct StreamWorkoutPlayer: UIViewControllerRepresentable {
             }
             player = nil
             loadedURL = nil
+            statsHost?.view.removeFromSuperview()
+            statsHost = nil
         }
 
         private func markerGroups() -> [AVNavigationMarkersGroup] {
@@ -186,6 +220,7 @@ struct WorkoutPlaybackStage: View {
     var startSeconds: Int = 0
     var hold: YouTubeHold? = nil
     var onTime: ((Double) -> Void)? = nil
+    var liveStats: LiveWorkoutStats? = nil
 
     @State private var playback: WorkoutPlayback?
     @State private var errorMessage: String?
@@ -250,7 +285,8 @@ struct WorkoutPlaybackStage: View {
                 userId: auth.user?.id ?? 0,
                 intervals: video.intervals,
                 startSeconds: Double(startSeconds),
-                onTime: onTime
+                onTime: onTime,
+                liveStats: liveStats
             )
         } else {
             Color.black.opacity(0.08)

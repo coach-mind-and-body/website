@@ -49,6 +49,8 @@ final class HealthKitService {
         if let mindful = HKObjectType.categoryType(forIdentifier: .mindfulSession) {
             set.insert(mindful)
         }
+        if let hr = HKObjectType.quantityType(forIdentifier: .heartRate) { set.insert(hr) }
+        if let energy = HKObjectType.quantityType(forIdentifier: .activeEnergyBurned) { set.insert(energy) }
         for id in Self.cycleCategoryIds {
             if let t = HKObjectType.categoryType(forIdentifier: id) { set.insert(t) }
         }
@@ -61,8 +63,10 @@ final class HealthKitService {
         if let s = HKObjectType.quantityType(forIdentifier: .bodyMass) { set.insert(s) }
         if let s = HKObjectType.quantityType(forIdentifier: .activeEnergyBurned) { set.insert(s) }
         if let s = HKObjectType.quantityType(forIdentifier: .appleExerciseTime) { set.insert(s) }
+        if let s = HKObjectType.quantityType(forIdentifier: .heartRate) { set.insert(s) }
         if let s = HKObjectType.categoryType(forIdentifier: .sleepAnalysis) { set.insert(s) }
         if let s = HKObjectType.categoryType(forIdentifier: .mindfulSession) { set.insert(s) }
+        if let s = HKObjectType.characteristicType(forIdentifier: .dateOfBirth) { set.insert(s) }
         set.insert(HKObjectType.workoutType())
         for id in Self.cycleCategoryIds {
             if let t = HKObjectType.categoryType(forIdentifier: id) { set.insert(t) }
@@ -176,10 +180,19 @@ final class HealthKitService {
         }
     }
 
-    func saveWorkout(named name: String, minutes: Int, on dateStr: String = MountainDate.today()) async {
+    func saveWorkout(
+        named name: String,
+        minutes: Int,
+        on dateStr: String = MountainDate.today(),
+        savedByWatch: Bool = false
+    ) async {
         guard isAvailable, minutes > 0 else { return }
         let existing = await workouts(on: dateStr)
-        if existing.contains(where: { abs($0.minutes - minutes) <= 2 }) {
+        if LiveWorkoutLogic.shouldSkipPhoneHealthSave(
+            savedByWatch: savedByWatch,
+            existingDurationsMinutes: existing.map(\.minutes),
+            minutes: minutes
+        ) {
             return
         }
         let end = endDate(on: dateStr)
