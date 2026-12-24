@@ -100,6 +100,7 @@ export default function SiteFooter() {
                 { href: BRAND.appStoreUrl, label: "Get the iPhone app", external: true },
                 { href: "/book", label: "Book a Free Call" },
                 { href: "/financial-peace", label: "Financial Peace University" },
+                { href: "/unicity", label: "Unicity Feel Great System" },
                 { href: "/midlife-health-podcast", label: "Podcast" },
               ].map((link) =>
                 "external" in link && link.external ? (
