@@ -37,6 +37,23 @@ describe("APNs", () => {
     vi.restoreAllMocks();
   });
 
+  it("normalizes tokens before posting so mixed-case device ids still deliver", async () => {
+    const keys = testKey();
+    const token = "ab".repeat(32);
+    const transport = vi.fn(async (request: { path: string }) => {
+      expect(request.path).toBe(`/3/device/${token}`);
+      return { status: 200, body: "" };
+    });
+    const result = await sendApnsAlerts({
+      config: config("production", keys.pem),
+      tokens: [`<${token.toUpperCase()}>`],
+      alert: { title: "Hi", body: "There" },
+      data: { tab: "admin", url: "/admin", category: "coach-intake" },
+      transport,
+    });
+    expect(result.sent).toBe(1);
+  });
+
   it("normalizes a 64-character device token and rejects anything else", () => {
     const token = "ab".repeat(32);
     expect(normalizeApnsToken(`<${token.toUpperCase()}>`)).toBe(token);
@@ -179,7 +196,8 @@ describe("APNs", () => {
       },
       transport,
     });
-    expect(bad.removed).toEqual([token]);
+    expect(bad.removed).toEqual([]);
+    expect(bad.failed).toBe(1);
 
     const keep = await sendApnsAlerts({
       config: config("production", keys.pem),

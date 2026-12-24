@@ -72,6 +72,18 @@ export async function notifyAdminsOfIntake(
   } catch (err) {
     console.error("[APNs] intake notify failed:", err instanceof Error ? err.message : "error");
   }
+  try {
+    const { notifyAdmins } = await import("./routers/push");
+    const alert = intakeAlert(input.name);
+    await notifyAdmins({
+      title: alert.title,
+      body: alert.body,
+      url: CLIENT_INTAKE_ADMIN_PATH,
+      category: NOTIFICATION_CATEGORY.coachIntake,
+    });
+  } catch (err) {
+    console.error("[Push] intake notify failed:", err instanceof Error ? err.message : "error");
+  }
 }
 
 export async function notifyClientsOfForm(
@@ -100,6 +112,18 @@ export async function notifyClientsOfForm(
       );
     } catch (err) {
       console.error("[APNs] form notify failed:", err instanceof Error ? err.message : "error");
+    }
+    try {
+      const { notifyUser } = await import("./routers/push");
+      await notifyUser(userId, {
+        title: alert.title,
+        body: alert.body,
+        url: data.url,
+        category: data.category,
+        formId: data.formId,
+      });
+    } catch (err) {
+      console.error("[Push] form notify failed:", err instanceof Error ? err.message : "error");
     }
   }
 }

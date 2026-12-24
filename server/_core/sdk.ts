@@ -292,11 +292,7 @@ class SDKServer {
       throw ForbiddenError("User not found");
     }
 
-    await db.upsertUser({
-      openId: user.openId,
-      lastSignedIn: signedInAt,
-    });
-
+    user = await promoteAdminIfNeeded(user, signedInAt);
     return user;
   }
 
@@ -335,13 +331,27 @@ class SDKServer {
       throw ForbiddenError("User not found");
     }
 
-    await db.upsertUser({
-      openId: user.openId,
-      lastSignedIn: signedInAt,
-    });
-
+    user = await promoteAdminIfNeeded(user, signedInAt);
     return user;
   }
+}
+
+async function promoteAdminIfNeeded(user: User, signedInAt: Date): Promise<User> {
+  const { isAdminEmail } = await import("../../shared/adminEmails");
+  if (isAdminEmail(user.email) && user.role !== "admin") {
+    await db.upsertUser({
+      openId: user.openId,
+      email: user.email,
+      role: "admin",
+      lastSignedIn: signedInAt,
+    });
+    return (await db.getUserByOpenId(user.openId)) ?? { ...user, role: "admin" };
+  }
+  await db.upsertUser({
+    openId: user.openId,
+    lastSignedIn: signedInAt,
+  });
+  return user;
 }
 
 export const sdk = new SDKServer();

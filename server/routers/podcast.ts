@@ -6,6 +6,7 @@ import { getDb } from "../db";
 import { podcastEpisodes } from "../../drizzle/schema";
 import { TRPCError } from "@trpc/server";
 import { attachPlatformUrls } from "../podcastPlatforms";
+import { enforcePublicFormGuard } from "../../lib/formSpam";
 
 const PLAYLIST_ID = "PL7rk7dm4oyzKumv4UU53xInS8sNof9q7H";
 
@@ -111,9 +112,25 @@ export const podcastRouter = router({
       z.object({
         email: z.string().email("Please enter a valid email address"),
         firstName: z.string().optional(),
+        companyWebsite: z.string().max(300).optional(),
+        formStartedAt: z.number().optional(),
       })
     )
-    .mutation(async ({ input }) => {
+    .mutation(async ({ input, ctx }) => {
+      if (
+        enforcePublicFormGuard({
+          req: ctx.req,
+          bucket: "podcast-subscribe",
+          spam: {
+            honeypot: input.companyWebsite,
+            formStartedAt: input.formStartedAt,
+            name: input.firstName,
+            email: input.email,
+          },
+        }) === "drop"
+      ) {
+        return { success: true };
+      }
       try {
         const { podcastSubscribers } = await import("../../drizzle/schema");
         const db = await getDb();

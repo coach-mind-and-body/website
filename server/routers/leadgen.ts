@@ -23,6 +23,7 @@ import {
 import { fireMetaPixelLead } from "../metaCapi";
 import { metaTrackingInputSchema } from "@shared/metaTracking";
 import { getClientIp, rateLimit } from "../../lib/rateLimit";
+import { enforcePublicFormGuard } from "../../lib/formSpam";
 import { TRPCError } from "@trpc/server";
 import {
   HOLIDAY_COACH_EMAIL,
@@ -34,12 +35,17 @@ import {
 import { saveHolidayApplication } from "../holidayApplication";
 import { buildHolidayApplicantEmail, buildHolidayCoachEmail } from "../emails/holidayApplication";
 
+const spamInputSchema = z.object({
+  companyWebsite: z.string().max(300).optional(),
+  formStartedAt: z.number().optional(),
+});
+
 const leadInputSchema = z.object({
   email: z.string().email(),
   firstName: z.string().optional(),
   contentName: z.string(),
   eventSourceUrl: z.string().optional(),
-}).merge(metaTrackingInputSchema);
+}).merge(metaTrackingInputSchema).merge(spamInputSchema);
 
 async function addSubscriberSegment(email: string, firstName: string | undefined, segment: string) {
   const db = await getDb();
@@ -87,8 +93,22 @@ export const leadgenRouter = router({
     .input(z.object({
       email: z.string().email(),
       firstName: z.string().optional(),
-    }).merge(metaTrackingInputSchema))
+    }).merge(metaTrackingInputSchema).merge(spamInputSchema))
     .mutation(async ({ input, ctx }) => {
+      if (
+        enforcePublicFormGuard({
+          req: ctx.req,
+          bucket: "snack-hack",
+          spam: {
+            honeypot: input.companyWebsite,
+            formStartedAt: input.formStartedAt,
+            name: input.firstName,
+            email: input.email,
+          },
+        }) === "drop"
+      ) {
+        return { success: true };
+      }
       // 1) Persist lead FIRST so admin always has the contact even if Meta/email fail.
       //    (Previously Meta CAPI ran before DB — pixel could count a Lead with no row.)
       try {
@@ -159,6 +179,20 @@ export const leadgenRouter = router({
       resultLetter: z.string().optional(),
     }))
     .mutation(async ({ input, ctx }) => {
+      if (
+        enforcePublicFormGuard({
+          req: ctx.req,
+          bucket: "food-quiz",
+          spam: {
+            honeypot: input.companyWebsite,
+            formStartedAt: input.formStartedAt,
+            name: input.firstName,
+            email: input.email,
+          },
+        }) === "drop"
+      ) {
+        return { success: true };
+      }
       try {
         await addSubscriberSegment(input.email, input.firstName, "leadgen_food_quiz");
       } catch (e) {
@@ -208,6 +242,20 @@ export const leadgenRouter = router({
   submitJoin: publicProcedure
     .input(leadInputSchema)
     .mutation(async ({ input, ctx }) => {
+      if (
+        enforcePublicFormGuard({
+          req: ctx.req,
+          bucket: "join",
+          spam: {
+            honeypot: input.companyWebsite,
+            formStartedAt: input.formStartedAt,
+            name: input.firstName,
+            email: input.email,
+          },
+        }) === "drop"
+      ) {
+        return { success: true };
+      }
       try {
         await addSubscriberSegment(input.email, input.firstName, "leadgen_join");
       } catch (e) {
@@ -232,6 +280,20 @@ export const leadgenRouter = router({
   subscribeRealFoodReset: publicProcedure
     .input(leadInputSchema)
     .mutation(async ({ input, ctx }) => {
+      if (
+        enforcePublicFormGuard({
+          req: ctx.req,
+          bucket: "real-food-reset",
+          spam: {
+            honeypot: input.companyWebsite,
+            formStartedAt: input.formStartedAt,
+            name: input.firstName,
+            email: input.email,
+          },
+        }) === "drop"
+      ) {
+        return { success: true, claimToken: "" };
+      }
       // Refuse before any list write or email. enroll throws once the challenge has ended or is archived.
       const enrolled = await enrollRealFoodResetByEmail(input.email);
       const claimToken = enrolled.claimToken;

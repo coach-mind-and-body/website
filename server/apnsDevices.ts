@@ -1,4 +1,5 @@
 import { eq, inArray } from "drizzle-orm";
+import { isAdminEmail } from "@shared/adminEmails";
 import { apnsDeviceTokens, users } from "../drizzle/schema";
 import { normalizeApnsToken } from "./apns";
 import { getDb } from "./db";
@@ -46,18 +47,28 @@ export async function tokensForUser(userId: number): Promise<string[]> {
     .select({ token: apnsDeviceTokens.token })
     .from(apnsDeviceTokens)
     .where(eq(apnsDeviceTokens.userId, userId));
-  return rows.map((row) => row.token);
+  return rows.map((row) => normalizeApnsToken(row.token) ?? row.token).filter(Boolean);
 }
 
 export async function tokensForAdmins(): Promise<string[]> {
   const db = await getDb();
   if (!db) return [];
   const rows = await db
-    .select({ token: apnsDeviceTokens.token })
+    .select({
+      token: apnsDeviceTokens.token,
+      role: users.role,
+      email: users.email,
+    })
     .from(apnsDeviceTokens)
-    .innerJoin(users, eq(users.id, apnsDeviceTokens.userId))
-    .where(eq(users.role, "admin"));
-  return rows.map((row) => row.token);
+    .innerJoin(users, eq(users.id, apnsDeviceTokens.userId));
+  return [
+    ...new Set(
+      rows
+        .filter((row) => row.role === "admin" || isAdminEmail(row.email))
+        .map((row) => normalizeApnsToken(row.token) ?? row.token)
+        .filter(Boolean)
+    ),
+  ];
 }
 
 export async function deleteDeviceTokens(tokens: string[]): Promise<void> {

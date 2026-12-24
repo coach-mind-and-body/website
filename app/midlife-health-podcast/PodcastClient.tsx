@@ -12,6 +12,7 @@ import { CrawlArchiveList } from "@/components/CrawlArchiveList";
 import { Youtube, Play, Mail, ArrowRight, Headphones } from "lucide-react";
 import PodcastPlatformLinks, { PodcastShowLinks } from "@/components/PodcastPlatformLinks";
 import { PODCAST_SHOW, youtubeEpisodeUrl } from "@shared/podcastLinks";
+import { FormHoneypot } from "@/components/FormHoneypot";
 import { formatEpisodePublicationDate } from "@/lib/episodePublicationDate";
 import { episodePath, formatArchiveDate } from "@/lib/crawlArchive";
 
@@ -49,6 +50,8 @@ export default function Podcast({
   const playerRef = useRef<HTMLDivElement>(null);
   const [email, setEmail] = useState("");
   const [firstName, setFirstName] = useState("");
+  const [companyWebsite, setCompanyWebsite] = useState("");
+  const [formStartedAt] = useState(() => Date.now());
   const [submitting, setSubmitting] = useState(false);
   const [subscribed, setSubscribed] = useState(false);
   const [page, setPage] = useState(1);
@@ -90,7 +93,7 @@ export default function Podcast({
     if (!email) return;
     setSubmitting(true);
     subscribeMutation.mutate(
-      { email, firstName: firstName || undefined },
+      { email, firstName: firstName || undefined, companyWebsite: companyWebsite || undefined, formStartedAt },
       { onSettled: () => setSubmitting(false) }
     );
   };
@@ -523,6 +526,7 @@ export default function Podcast({
             </div>
           ) : (
             <form onSubmit={handleSubscribe} className="flex flex-col sm:flex-row gap-3 max-w-md mx-auto">
+              <FormHoneypot value={companyWebsite} onChange={setCompanyWebsite} />
               <Input
                 type="text"
                 placeholder="First name (optional)"

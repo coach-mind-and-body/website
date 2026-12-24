@@ -5,6 +5,10 @@ type RateLimitEntry = {
 
 const store = new Map<string, RateLimitEntry>();
 
+export function resetRateLimitForTests() {
+  store.clear();
+}
+
 export type RateLimitResult = {
   allowed: boolean;
   remaining: number;

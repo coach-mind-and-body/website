@@ -395,6 +395,13 @@ struct ProgramsView: View {
                 }
             }
             .task(id: auth.isSignedIn) { await model.load(bypassCache: true) }
+            .task(id: auth.isSignedIn) {
+                while !Task.isCancelled {
+                    try? await Task.sleep(for: .seconds(8))
+                    guard auth.isSignedIn, scenePhase == .active else { continue }
+                    await model.load(bypassCache: true)
+                }
+            }
             .onChange(of: scenePhase) { _, phase in
                 guard phase == .active, auth.isSignedIn else { return }
                 Task { await model.load(bypassCache: true) }

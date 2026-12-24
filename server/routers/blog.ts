@@ -10,6 +10,7 @@ import { resendSubscribe } from "../resendSubscribe";
 import { sanitizeHtml } from "@/lib/sanitizeHtml";
 import { publishDueScheduledContent } from "../publishScheduled";
 import { applyBlogSeoOverride } from "@/lib/blogSeoOverrides";
+import { enforcePublicFormGuard } from "@/lib/formSpam";
 
 function adminOnly(role: string | undefined) {
   if (role !== "admin") throw new TRPCError({ code: "FORBIDDEN", message: "Admins only" });
@@ -275,8 +276,24 @@ export const blogRouter = router({
     .input(z.object({
       email: z.string().email("Please enter a valid email address"),
       firstName: z.string().optional(),
+      companyWebsite: z.string().max(300).optional(),
+      formStartedAt: z.number().optional(),
     }))
-    .mutation(async ({ input }) => {
+    .mutation(async ({ input, ctx }) => {
+      if (
+        enforcePublicFormGuard({
+          req: ctx.req,
+          bucket: "blog-subscribe",
+          spam: {
+            honeypot: input.companyWebsite,
+            formStartedAt: input.formStartedAt,
+            name: input.firstName,
+            email: input.email,
+          },
+        }) === "drop"
+      ) {
+        return { success: true };
+      }
       const result = await resendSubscribe({
         email: input.email,
         firstName: input.firstName,

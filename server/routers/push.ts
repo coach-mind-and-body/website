@@ -267,6 +267,26 @@ export const pushRouter = router({
       body: "Coach Mind & Body push notifications are working correctly.",
       url: DEFAULT_ADMIN_URL,
     });
+    try {
+      const { apnsConfigFromEnv, sendApnsAlerts } = await import("../apns");
+      const { deleteDeviceTokens, tokensForAdmins } = await import("../apnsDevices");
+      const result = await sendApnsAlerts({
+        config: apnsConfigFromEnv(),
+        tokens: await tokensForAdmins(),
+        alert: {
+          title: "Notifications Active!",
+          body: "Coach Mind & Body push notifications are working correctly.",
+        },
+        data: {
+          tab: "admin",
+          url: DEFAULT_ADMIN_URL,
+          category: "coach-intake",
+        },
+      });
+      if (result.removed.length) await deleteDeviceTokens(result.removed);
+    } catch (err) {
+      console.error("[APNs] admin test push failed:", err instanceof Error ? err.message : "error");
+    }
     return { success: true };
   }),
 

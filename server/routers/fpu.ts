@@ -9,6 +9,7 @@ import { eq, and, desc, inArray } from "drizzle-orm";
 import { metaTrackingInputSchema } from "@shared/metaTracking";
 import { extractMetaParamsFromRequest, metaParamsToStripeMetadata } from "../metaParamBuilder";
 import { fireMetaPixelLead } from "../metaCapi";
+import { enforcePublicFormGuard } from "../../lib/formSpam";
 
 function getStripe() {
   return new Stripe(ENV.stripeSecretKey, { apiVersion: "2026-02-25.clover" });
@@ -275,7 +276,26 @@ export const fpuRouter = router({
   /**
    * Public: sign up for the FPU group class — saves name+email and emails Lee Anne
    */
-  groupSignUp: publicProcedure.input(z.object({ name: z.string().min(1), email: z.string().email() }).merge(metaTrackingInputSchema)).mutation(async ({ input, ctx }) => {
+  groupSignUp: publicProcedure.input(z.object({
+        name: z.string().min(1),
+        email: z.string().email(),
+        companyWebsite: z.string().max(300).optional(),
+        formStartedAt: z.number().optional(),
+      }).merge(metaTrackingInputSchema)).mutation(async ({ input, ctx }) => {
+      if (
+        enforcePublicFormGuard({
+          req: ctx.req,
+          bucket: "fpu-group",
+          spam: {
+            honeypot: input.companyWebsite,
+            formStartedAt: input.formStartedAt,
+            name: input.name,
+            email: input.email,
+          },
+        }) === "drop"
+      ) {
+        return { success: true };
+      }
       const db = await getDb();
       if (db) {
         await db.insert(fpuLeads).values({

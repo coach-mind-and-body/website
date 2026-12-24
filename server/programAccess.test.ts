@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { buildAssignmentFeedbackMessage } from "./assignmentFeedback";
 import {
   coachMaySeeFoodLogs,
+  isPublishedFlag,
   viewProgramForClient,
   type AccessAssignment,
   type AccessClientFile,
@@ -160,6 +161,44 @@ describe("per-program content gating", () => {
     });
     expect(view.allowed).toBe(false);
     expect(view.moduleIds).toEqual([]);
+  });
+
+  it("shows a newly published and unlocked Metabolic Coaching module immediately", () => {
+    const view = viewProgramForClient({
+      program: "metabolic",
+      isAdmin: false,
+      enrollments: [{ id: 400, program: "metabolic", status: "active" }],
+      modules: [
+        { id: 21, program: "metabolic", isPublished: true, order: 1 },
+        { id: 22, program: "metabolic", isPublished: false, order: 2 },
+      ],
+      progress: [{ moduleId: 21, unlockedAt: new Date("2026-12-04T18:00:00.000Z") }],
+      assignments: [{ id: 31, moduleId: 21 }],
+      submissions: [],
+      clientFiles: [],
+      libraryFiles: [],
+    });
+    expect(view.allowed).toBe(true);
+    expect(view.moduleIds).toEqual([21]);
+    expect(view.assignmentIds).toEqual([31]);
+  });
+
+  it("treats a MySQL 1 flag as published so a just-saved module is not hidden", () => {
+    expect(isPublishedFlag(1)).toBe(true);
+    expect(isPublishedFlag(true)).toBe(true);
+    expect(isPublishedFlag(0)).toBe(false);
+    const view = viewProgramForClient({
+      program: "metabolic",
+      isAdmin: false,
+      enrollments: [{ id: 400, program: "metabolic", status: "active" }],
+      modules: [{ id: 21, program: "metabolic", isPublished: 1 as unknown as boolean, order: 1 }],
+      progress: [{ moduleId: 21, unlockedAt: "2026-12-04 11:00:00" }],
+      assignments: [],
+      submissions: [],
+      clientFiles: [],
+      libraryFiles: [],
+    });
+    expect(view.moduleIds).toEqual([21]);
   });
 });
 

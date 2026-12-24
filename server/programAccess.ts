@@ -7,6 +7,11 @@ export function enrollmentGrantsContent(status: ContentEnrollmentStatus): boolea
   return status === "active" || status === "completed";
 }
 
+/** MySQL can hand back 0/1 for a boolean column. Treat those as published too. */
+export function isPublishedFlag(value: unknown): boolean {
+  return value === true || value === 1 || value === "1";
+}
+
 export type AccessEnrollment = {
   id: number;
   program: ProgramId;
@@ -93,7 +98,7 @@ export function viewProgramForClient(input: {
     input.progress.filter((row) => row.unlockedAt != null).map((row) => row.moduleId)
   );
   const moduleIds = input.modules
-    .filter((mod) => mod.program === input.program && mod.isPublished)
+    .filter((mod) => mod.program === input.program && isPublishedFlag(mod.isPublished))
     .filter((mod) => input.isAdmin || unlocked.has(mod.id))
     .sort((a, b) => a.order - b.order || a.id - b.id)
     .map((mod) => mod.id);

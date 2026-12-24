@@ -154,11 +154,10 @@ async function providerToken(config: ApnsConfig, now: Date): Promise<string> {
 function shouldDropToken(status: number, body: string): boolean {
   if (status === 410) return true;
   if (status !== 400) return false;
-  return (
-    body.includes("BadDeviceToken") ||
-    body.includes("Unregistered") ||
-    body.includes("DeviceTokenNotForTopic")
-  );
+  // BadDeviceToken often means this process is talking to the wrong APNs
+  // host (sandbox vs production). Keep the token so a later config fix
+  // can deliver again. Unregistered / wrong topic are permanent.
+  return body.includes("Unregistered") || body.includes("DeviceTokenNotForTopic");
 }
 
 export async function defaultApnsTransport(
@@ -206,7 +205,13 @@ export async function sendApnsAlerts(input: ApnsSendInput): Promise<ApnsSendResu
     logMissingConfig();
     return { sent: 0, failed: 0, removed: [], skipped: true };
   }
-  const tokens = [...new Set(input.tokens.map((token) => token.trim()).filter(Boolean))];
+  const tokens = [
+    ...new Set(
+      input.tokens
+        .map((token) => normalizeApnsToken(token))
+        .filter((token): token is string => Boolean(token))
+    ),
+  ];
   if (!tokens.length) {
     return { sent: 0, failed: 0, removed: [], skipped: false };
   }
