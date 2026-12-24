@@ -40,16 +40,22 @@ function thenable<T>(value: T) {
   };
 }
 
-function memoryDb(seed: { videos?: Row[]; enrollments?: Row[] }) {
+function memoryDb(seed: { videos?: Row[]; enrollments?: Row[]; memberships?: Row[] }) {
   const videos = (seed.videos ?? []).map((row) => ({ ...row }));
   const enrollments = (seed.enrollments ?? []).map((row) => ({ ...row }));
+  const memberships = (seed.memberships ?? []).map((row) => ({ ...row }));
 
   return {
     select: (projection?: Record<string, unknown>) => ({
       from: (table: unknown) => {
         const name = getTableName(table as never);
-        const rows = name === "enrollments" ? enrollments : videos;
-        if (projection && name === "enrollments") {
+        const rows =
+          name === "enrollments"
+            ? enrollments
+            : name === "alumni_continuity_memberships"
+              ? memberships
+              : videos;
+        if (projection && (name === "enrollments" || name === "alumni_continuity_memberships")) {
           return thenable(rows.map((row) => ({ status: row.status })));
         }
         return thenable(rows);
@@ -206,6 +212,34 @@ describe("fitness workout video paywall", () => {
     const playback = await caller.getPlaybackUrl({ id: 11 });
     expect(playback.kind).toBe("stream");
     expect(payloadLeaksStreamSecret(playback, [STREAM_UID])).toBe(false);
+  });
+
+  it("issues a signed Stream URL for an active $29/mo Alumni Continuity member", async () => {
+    vi.mocked(getDb).mockResolvedValue(
+      memoryDb({
+        videos: [streamVideo],
+        enrollments: [],
+        memberships: [{ userId: 7, status: "active" }],
+      }) as never
+    );
+    const caller = fitnessRouter.createCaller(ctx(user({ id: 7, role: "user" })));
+    const playback = await caller.getPlaybackUrl({ id: 11 });
+    expect(playback.kind).toBe("stream");
+    expect(payloadLeaksStreamSecret(playback, [STREAM_UID])).toBe(false);
+    const list = await caller.getVideos();
+    expect(list[0]?.locked).toBe(false);
+  });
+
+  it("refuses Stream playback tokens for a paused Alumni Continuity membership", async () => {
+    vi.mocked(getDb).mockResolvedValue(
+      memoryDb({
+        videos: [streamVideo],
+        enrollments: [],
+        memberships: [{ userId: 7, status: "paused" }],
+      }) as never
+    );
+    const caller = fitnessRouter.createCaller(ctx(user({ id: 7, role: "user" })));
+    await expect(caller.getPlaybackUrl({ id: 11 })).rejects.toMatchObject({ code: "FORBIDDEN" });
   });
 
   it("issues a signed Stream URL for an admin", async () => {

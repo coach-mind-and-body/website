@@ -43,4 +43,6 @@ export const ENV = {
   streamSigningKeyId: process.env.STREAM_SIGNING_KEY_ID ?? "",
   streamSigningKeyPem: process.env.STREAM_SIGNING_KEY_PEM ?? "",
   streamCustomerCode: process.env.STREAM_CUSTOMER_CODE ?? "",
+  /** Stripe Price ID for the $29/mo Alumni Continuity subscription. Empty = checkout stays closed. */
+  stripeContinuityPriceId: process.env.STRIPE_CONTINUITY_PRICE_ID ?? "",
 };

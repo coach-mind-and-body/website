@@ -1,3 +1,4 @@
+import { continuityGrantsAppAccess, type ContinuityStatus } from "./alumniContinuity";
 import { enrollmentGrantsContent, type ContentEnrollmentStatus } from "./programAccess";
 
 export type WorkoutViewer = {
@@ -48,13 +49,20 @@ export function isStreamWorkout(row: Pick<WorkoutVideoRow, "streamUid" | "videoU
   return Boolean(row.streamUid) && !isYouTubeOrVimeoUrl(row.videoUrl);
 }
 
-/** Active or completed enrollment in any program, plus admins. */
+/**
+ * Active or completed enrollment in any program, an active Alumni Continuity
+ * membership, plus admins. Paused/cancelled continuity does not open the library.
+ */
 export function canPlayMemberWorkouts(input: {
   user: WorkoutViewer;
   enrollmentStatuses: Array<ContentEnrollmentStatus | string | null | undefined>;
+  continuityStatuses?: Array<ContinuityStatus | string | null | undefined>;
 }): boolean {
   if (!input.user) return false;
   if (input.user.role === "admin") return true;
+  if ((input.continuityStatuses ?? []).some((status) => continuityGrantsAppAccess(status))) {
+    return true;
+  }
   return input.enrollmentStatuses.some((status) =>
     enrollmentGrantsContent(status as ContentEnrollmentStatus)
   );
