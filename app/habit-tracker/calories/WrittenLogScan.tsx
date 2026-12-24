@@ -4,6 +4,7 @@ import { useRef, useState } from "react";
 import { Camera, Loader2, NotebookPen, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { trpc } from "@/lib/trpc";
+import { fileToJpegDataUrl } from "@/lib/foodPhotoResize";
 
 type MealType = "breakfast" | "lunch" | "dinner" | "snack" | "drink";
 
@@ -39,31 +40,6 @@ function nonNeg(value: string): number | null {
   const parsed = Number(value);
   if (!Number.isFinite(parsed) || parsed < 0) return null;
   return Math.round(parsed);
-}
-
-async function fileToJpegDataUrl(file: File): Promise<string> {
-  try {
-    const bitmap = await createImageBitmap(file);
-    const maxSide = 1600;
-    const scale = Math.min(1, maxSide / Math.max(bitmap.width, bitmap.height));
-    const width = Math.max(1, Math.round(bitmap.width * scale));
-    const height = Math.max(1, Math.round(bitmap.height * scale));
-    const canvas = document.createElement("canvas");
-    canvas.width = width;
-    canvas.height = height;
-    const ctx = canvas.getContext("2d");
-    if (!ctx) throw new Error("canvas");
-    ctx.drawImage(bitmap, 0, 0, width, height);
-    bitmap.close();
-    return canvas.toDataURL("image/jpeg", 0.7);
-  } catch {
-    return await new Promise((resolve, reject) => {
-      const reader = new FileReader();
-      reader.onload = () => resolve(String(reader.result || ""));
-      reader.onerror = () => reject(new Error("Could not read that photo."));
-      reader.readAsDataURL(file);
-    });
-  }
 }
 
 export default function WrittenLogScan({
