@@ -37,6 +37,7 @@ import { formsRouter } from "./routers/forms";
 import { programIntakeRouter } from "./routers/programIntake";
 import { notificationActionsRouter } from "./routers/notificationActions";
 import { seasonalCampaignsRouter } from "./routers/campaigns";
+import { membershipRouter } from "./routers/membership";
 import { bellyResetRouter } from "./routers/bellyReset";
 
 export const appRouter = router({
@@ -130,6 +131,7 @@ export const appRouter = router({
   programIntake: programIntakeRouter,
   notificationActions: notificationActionsRouter,
   seasonalCampaigns: seasonalCampaignsRouter,
+  membership: membershipRouter,
   bellyReset: bellyResetRouter,
 });
 

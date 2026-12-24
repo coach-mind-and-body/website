@@ -52,6 +52,10 @@ export async function register() {
     const { startCampaignPushPoller } = await import("./server/campaignPush");
     startCampaignPushPoller();
 
+    // Day-42 post-RECLAIM review emails. Admin toggle defaults off.
+    const { startDay42ReviewPoller } = await import("./server/day42ReviewPoller");
+    startDay42ReviewPoller();
+
     // Gift calendar signups on the newsletter list. New signups are added as
     // they sign up; this catches anyone from before that, once per boot.
     void (async () => {

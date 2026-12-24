@@ -507,6 +507,17 @@ struct WorkoutVideo: Codable, Identifiable, Hashable {
     var isStream: Bool { playbackKind == "stream" }
     var isLocked: Bool { locked == true }
 
+    /// Stream cards receive a same-origin proxy path. Resolve it against the API host.
+    var resolvedThumbnailURL: URL? {
+        if let raw = thumbnailUrl?.trimmingCharacters(in: .whitespacesAndNewlines), !raw.isEmpty {
+            if let absolute = URL(string: raw), absolute.scheme != nil {
+                return absolute
+            }
+            return URL(string: raw, relativeTo: AppConfig.apiRoot)?.absoluteURL
+        }
+        return YouTubeID.parse(videoUrl).map(YouTubeID.thumbURL)
+    }
+
     var intervals: [WorkoutInterval] {
         guard let raw = intervalsJson, let data = raw.data(using: .utf8),
               let parsed = try? JSONDecoder().decode([WorkoutInterval].self, from: data)

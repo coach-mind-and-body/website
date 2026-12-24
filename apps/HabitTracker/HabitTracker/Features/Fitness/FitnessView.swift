@@ -85,6 +85,7 @@ final class FitnessViewModel {
             logs = GuestLocalStore.loadFitness().filter { $0.dateStr == dateStr }
         }
         healthWorkouts = await health.workouts(on: dateStr)
+        publishWidgetWorkout()
         do {
             videos = try await auth.client.query("fitness.getVideos")
         } catch {
@@ -128,6 +129,7 @@ final class FitnessViewModel {
         GuestLocalStore.saveFitness(all)
         logs = all.filter { $0.dateStr == dateStr }
         await health.saveWorkout(named: trimmed, minutes: minutes, on: dateStr)
+        publishWidgetWorkout()
     }
 
     func delete(_ log: FitnessLog) async {
@@ -140,6 +142,21 @@ final class FitnessViewModel {
         let all = GuestLocalStore.loadFitness().filter { $0.id != log.id }
         GuestLocalStore.saveFitness(all)
         logs = all.filter { $0.dateStr == dateStr }
+        publishWidgetWorkout()
+    }
+
+    /// Writes today's latest workout into the shared widget snapshot and reloads timelines.
+    func publishWidgetWorkout() {
+        guard dateStr == MountainDate.today() else { return }
+        if let log = logs.first {
+            WidgetSync.setLatestWorkout(title: log.exerciseName, minutes: log.durationMinutes, dateStr: dateStr)
+            return
+        }
+        if let session = sessions.first {
+            WidgetSync.setLatestWorkout(title: session.name, minutes: session.minutes, dateStr: dateStr)
+            return
+        }
+        WidgetSync.setLatestWorkout(title: nil, minutes: 0, dateStr: dateStr)
     }
 }
 
@@ -529,8 +546,7 @@ struct FitnessView: View {
     }
 
     private func videoCard(_ video: WorkoutVideo) -> some View {
-        let vid = YouTubeID.parse(video.videoUrl)
-        let thumb = video.thumbnailUrl.flatMap(URL.init(string:)) ?? vid.map(YouTubeID.thumbURL)
+        let thumb = video.resolvedThumbnailURL
         let moves = video.intervals.count
         return VStack(alignment: .leading, spacing: 0) {
             ZStack(alignment: .topLeading) {

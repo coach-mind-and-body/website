@@ -70,6 +70,9 @@ struct MainTabView: View {
             }
             applyDeepLink(DeepLink.consumePending())
             await habits.load()
+            await food.loadLogs()
+            await fitness.load()
+            habits.publishWidget()
             applyDeepLink(DeepLink.consumePending())
             await coach.refreshUnread()
             await refreshSessionReminders()
@@ -102,6 +105,7 @@ struct MainTabView: View {
                 await habits.load()
                 await food.loadLogs()
                 await fitness.load()
+                habits.publishWidget()
             }
         }
         .sheet(item: $campaign.route) { route in
@@ -135,6 +139,12 @@ struct MainTabView: View {
             }
         }
         .onChange(of: scenePhase) { _, phase in
+            if phase == .background || phase == .inactive {
+                habits.publishWidget()
+                food.publishWidgetMeals()
+                fitness.publishWidgetWorkout()
+                WidgetReloader.reload()
+            }
             if phase == .active {
                 Task {
                     await campaign.load()

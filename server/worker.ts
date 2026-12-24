@@ -6,6 +6,7 @@ import { startSequencePoller } from "./sequencePoller";
 import { startBellyResetPoller } from "./bellyResetPoller";
 import { startHabitReminderPoller } from "./habitReminderPoller";
 import { startCoachReplyEmailPoller } from "./coachMessageNotify";
+import { startDay42ReviewPoller } from "./day42ReviewPoller";
 import { processScheduledCampaigns } from "./crm/campaignJob";
 import { processSendingNewsletters } from "./newsletterJob";
 
@@ -29,6 +30,9 @@ startHabitReminderPoller();
 
 // Email a client if Lee Anne's in-app reply is still unread after ~10 minutes.
 startCoachReplyEmailPoller();
+
+// Day-42 post-RECLAIM review emails (admin toggle defaults off)
+startDay42ReviewPoller();
 
 // Process scheduled CRM SMS campaigns every 60 seconds
 processScheduledCampaigns().catch((err) =>

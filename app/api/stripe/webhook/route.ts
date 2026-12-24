@@ -14,6 +14,11 @@ import {
   sendWelcomeAndSetPasswordEmail,
 } from "@/server/notifications";
 import { enrollUserInSequence } from "@/server/sequences";
+import {
+  applyContinuityCheckoutCompleted,
+  applyContinuitySubscriptionChange,
+  isContinuityCheckout,
+} from "@/server/alumniContinuityWebhook";
 
 async function firePurchaseFromSession(
   session: Stripe.Checkout.Session,
@@ -95,7 +100,23 @@ async function processStripeEvent(event: Stripe.Event) {
       const clientPhone = session.customer_details?.phone ?? null;
       
       try {
-        if (product === "fpu" || product === "fpu_coaching") {
+        if (isContinuityCheckout(session)) {
+          const stripe = getStripe();
+          await applyContinuityCheckoutCompleted(db, session, stripe);
+          const amount = session.amount_total ?? 2900;
+          const clientEmail = session.customer_details?.email ?? session.metadata?.customer_email ?? null;
+          const clientName = session.customer_details?.name ?? session.metadata?.customer_name ?? null;
+          if (amount > 0) {
+            await firePurchaseFromSession(session, {
+              value: amount,
+              currency: session.currency?.toUpperCase() ?? "USD",
+              content_name: "MBR App + Alumni Continuity Membership",
+              content_category: "Membership",
+              customerEmail: clientEmail,
+              customerName: clientName,
+            });
+          }
+        } else if (product === "fpu" || product === "fpu_coaching") {
           // FPU coaching add-on (or legacy FPU class enrollment)
           await db
             .update(fpuOrders)
@@ -500,6 +521,21 @@ async function processStripeEvent(event: Stripe.Event) {
         }
       } catch (dbErr) {
         console.error("[Stripe Webhook] DB update failed:", dbErr);
+      }
+    }
+  }
+
+  if (
+    event.type === "customer.subscription.updated" ||
+    event.type === "customer.subscription.deleted"
+  ) {
+    const subscription = event.data.object as Stripe.Subscription;
+    const db = await getDb();
+    if (db) {
+      try {
+        await applyContinuitySubscriptionChange(db, subscription);
+      } catch (err) {
+        console.error("[Stripe Webhook] Alumni Continuity subscription update failed:", err);
       }
     }
   }
