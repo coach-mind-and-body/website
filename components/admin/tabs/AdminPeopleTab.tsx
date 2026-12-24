@@ -20,6 +20,7 @@ import { AdminContactsTab } from "@/components/admin/AdminContactsTab";
 import { AdminApplicantsTab } from "@/components/admin/tabs/AdminApplicantsTab";
 import { AdminClientIntakeTab } from "@/components/admin/tabs/AdminClientIntakeTab";
 import { AdminSnackHackTab } from "@/components/admin/tabs/AdminSnackHackTab";
+import { AdminBellyQuizTab } from "@/components/admin/tabs/AdminBellyQuizTab";
 import type { EnrollModalSeed } from "@/components/admin/tabs/AdminManualEnrollModal";
 
 const ink = "oklch(0.20 0.015 50)";
@@ -33,6 +34,7 @@ const SOURCE_LABEL: Record<MergedPerson["sources"][number], string> = {
   applicants: "Applicant",
   intakes: "Intake",
   snackhack: "Snack Hack",
+  bellyquiz: "Belly Quiz",
 };
 
 const PROGRAM_LABEL: Record<string, string> = {
@@ -63,6 +65,7 @@ const DEMO_INPUT: MergePeopleInput = {
   ],
   intakes: [{ id: 9, name: "Camila Ortiz", email: "camila@example.com", phone: "4355550103" }],
   snackHacks: [{ id: 3, email: "dana@example.com", firstName: "Dana" }],
+  bellyQuizLeads: [{ id: 8, email: "hana@example.com", firstName: "Hana" }],
   rosters: [
     { program: "reclaim", email: "ava@example.com", name: "Ava Collins" },
     { program: "fpu", email: "elena@example.com", name: "Elena Park" },
@@ -116,6 +119,7 @@ export function AdminPeopleTab({
   const applicants = trpc.enrollment.adminListHolidayApplications.useQuery(undefined, { enabled: !preview });
   const intakes = trpc.clientIntake.list.useQuery(undefined, { enabled: !preview });
   const snackHacks = trpc.leadgen.adminListSnackHack.useQuery(undefined, { enabled: !preview });
+  const bellyQuizLeads = trpc.leadgen.adminListBellyQuiz.useQuery(undefined, { enabled: !preview });
   const reclaimRoster = trpc.enrollment.adminProgramRoster.useQuery({ program: "reclaim" }, { enabled: !preview });
   const fpuRoster = trpc.enrollment.adminProgramRoster.useQuery({ program: "fpu" }, { enabled: !preview });
   const challengeRoster = trpc.enrollment.adminProgramRoster.useQuery({ program: "challenge" }, { enabled: !preview });
@@ -174,6 +178,7 @@ export function AdminPeopleTab({
               phone: intake.phone,
             })),
             snackHacks: snackHacks.data ?? [],
+            bellyQuizLeads: bellyQuizLeads.data ?? [],
             rosters: rosterRows,
           }
     ),
@@ -182,7 +187,12 @@ export function AdminPeopleTab({
 
   const loading =
     !preview &&
-    (contactsPage1.isLoading || leads.isLoading || applicants.isLoading || intakes.isLoading || snackHacks.isLoading);
+    (contactsPage1.isLoading ||
+      leads.isLoading ||
+      applicants.isLoading ||
+      intakes.isLoading ||
+      snackHacks.isLoading ||
+      bellyQuizLeads.isLoading);
   const truncated = !preview && totalPages > 4;
 
   const screenLabel =
@@ -194,7 +204,9 @@ export function AdminPeopleTab({
           ? "intake form"
           : screen === "snackhack"
             ? "Snack Hack list"
-            : null;
+            : screen === "bellyquiz"
+              ? "Belly Quiz list"
+              : null;
 
   return (
     <div>
@@ -204,8 +216,8 @@ export function AdminPeopleTab({
             People
           </h2>
           <p className="text-sm mt-1 max-w-xl" style={{ color: muted }}>
-            Contacts, applicants, client intakes, and Snack Hack sign-ups in one list. Filter by where they came from
-            or which program they belong to.
+            Contacts, applicants, client intakes, Snack Hack sign-ups, and Belly Quiz leads in one list. Filter by
+            where they came from or which program they belong to.
           </p>
         </div>
         <button
@@ -238,6 +250,7 @@ export function AdminPeopleTab({
             { id: "applicants", label: "Applicants" },
             { id: "intakes", label: "Intakes" },
             { id: "snackhack", label: "Snack Hack" },
+            { id: "bellyquiz", label: "Belly Quiz" },
             { id: "needs", label: "Needs program" },
           ]}
         />
@@ -288,14 +301,16 @@ export function AdminPeopleTab({
             onClick={() =>
               pushPeople((next) => {
                 const target =
-                  source === "applicants" || source === "intakes" || source === "snackhack" ? source : "contacts";
+                  source === "applicants" || source === "intakes" || source === "snackhack" || source === "bellyquiz"
+                    ? source
+                    : "contacts";
                 next.set("screen", target);
               })
             }
             className="text-sm font-semibold"
             style={{ color: gold }}
           >
-            Open the full {source === "applicants" ? "applicant" : source === "intakes" ? "intake" : source === "snackhack" ? "Snack Hack" : "contact"} screen
+            Open the full {source === "applicants" ? "applicant" : source === "intakes" ? "intake" : source === "snackhack" ? "Snack Hack" : source === "bellyquiz" ? "Belly Quiz" : "contact"} screen
           </button>
         )}
       </div>
@@ -328,6 +343,7 @@ export function AdminPeopleTab({
           )}
           {screen === "intakes" && <AdminClientIntakeTab />}
           {screen === "snackhack" && <AdminSnackHackTab />}
+          {screen === "bellyquiz" && <AdminBellyQuizTab />}
         </div>
       ) : (
         <div>

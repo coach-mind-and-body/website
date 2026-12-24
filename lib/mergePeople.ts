@@ -1,6 +1,6 @@
 import type { ProgramId } from "@shared/programs";
 
-export type PeopleSource = "contacts" | "applicants" | "intakes" | "snackhack";
+export type PeopleSource = "contacts" | "applicants" | "intakes" | "snackhack" | "bellyquiz";
 
 export type PeopleProgram = ProgramId | "habit";
 
@@ -19,6 +19,7 @@ export type MergedPerson = {
   applicationFlags: string[];
   intakeId: number | null;
   snackHackId: number | null;
+  bellyQuizId: number | null;
 };
 
 export type MergePeopleInput = {
@@ -59,6 +60,11 @@ export type MergePeopleInput = {
     email: string;
     firstName?: string | null;
   }>;
+  bellyQuizLeads?: Array<{
+    id: number;
+    email: string;
+    firstName?: string | null;
+  }>;
   rosters?: Array<{
     program: PeopleProgram;
     email: string;
@@ -82,6 +88,7 @@ type Bucket = {
   applicationFlags: string[];
   intakeId: number | null;
   snackHackId: number | null;
+  bellyQuizId: number | null;
 };
 
 function emailKey(email: string): string {
@@ -114,6 +121,7 @@ function getBucket(map: Map<string, Bucket>, email: string, name?: string | null
       applicationFlags: [],
       intakeId: null,
       snackHackId: null,
+      bellyQuizId: null,
     };
     map.set(key, bucket);
   }
@@ -137,6 +145,7 @@ export function mergePeople(input: MergePeopleInput): MergedPerson[] {
     if (contact.highestStatus === "fpu" || contact.tags?.includes("fpu_interest")) bucket.programs.add("fpu");
     if (contact.highestStatus === "habit-only" || contact.hasActiveHabits) bucket.programs.add("habit");
     if (contact.tags?.includes("leadgen_snack_hack")) bucket.sources.add("snackhack");
+    if (contact.tags?.includes("leadgen_belly_quiz")) bucket.sources.add("bellyquiz");
   }
 
   for (const lead of input.leads ?? []) {
@@ -178,6 +187,13 @@ export function mergePeople(input: MergePeopleInput): MergedPerson[] {
     if (bucket.snackHackId == null || snack.id > bucket.snackHackId) bucket.snackHackId = snack.id;
   }
 
+  for (const quiz of input.bellyQuizLeads ?? []) {
+    if (!quiz.email?.trim()) continue;
+    const bucket = getBucket(map, quiz.email, quiz.firstName, null);
+    bucket.sources.add("bellyquiz");
+    if (bucket.bellyQuizId == null || quiz.id > bucket.bellyQuizId) bucket.bellyQuizId = quiz.id;
+  }
+
   for (const row of input.rosters ?? []) {
     if (!row.email?.trim()) continue;
     const bucket = getBucket(map, row.email, row.name, row.phone);
@@ -201,6 +217,7 @@ export function mergePeople(input: MergePeopleInput): MergedPerson[] {
       applicationFlags: bucket.applicationFlags,
       intakeId: bucket.intakeId,
       snackHackId: bucket.snackHackId,
+      bellyQuizId: bucket.bellyQuizId,
     }))
     .sort((a, b) => {
       if (a.needsProgram !== b.needsProgram) return a.needsProgram ? -1 : 1;

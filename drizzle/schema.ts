@@ -1387,3 +1387,26 @@ export const seasonalCampaignSignups = mysqlTable(
 export type SeasonalCampaign = typeof seasonalCampaigns.$inferSelect;
 export type SeasonalCampaignDay = typeof seasonalCampaignDays.$inferSelect;
 export type SeasonalCampaignSignup = typeof seasonalCampaignSignups.$inferSelect;
+
+// Created at boot by server/ensureBellyQuizSchema.ts (same SQL as drizzle/0042_belly_quiz.sql).
+export const bellyQuizLeads = mysqlTable(
+  "belly_quiz_leads",
+  {
+    id: int("id").autoincrement().primaryKey(),
+    email: varchar("email", { length: 320 }).notNull(),
+    firstName: varchar("firstName", { length: 120 }),
+    bellyType: varchar("bellyType", { length: 40 }).notNull(),
+    answersJson: text("answersJson").notNull(),
+    scoresJson: text("scoresJson").notNull(),
+    resultToken: varchar("resultToken", { length: 64 }).notNull(),
+    subscriberId: int("subscriberId"),
+    createdAt: timestamp("createdAt").defaultNow().notNull(),
+    updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+  },
+  (table) => [
+    uniqueIndex("belly_quiz_leads_email").on(table.email),
+    uniqueIndex("belly_quiz_leads_token").on(table.resultToken),
+  ]
+);
+
+export type BellyQuizLead = typeof bellyQuizLeads.$inferSelect;

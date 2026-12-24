@@ -42,6 +42,7 @@ const merged = mergePeople({
     { id: 9, name: "Camila Ortiz", email: "camila@example.com", phone: "4355550103" },
   ],
   snackHacks: [{ id: 3, email: "dana@example.com", firstName: "Dana" }],
+  bellyQuizLeads: [{ id: 8, email: "hana@example.com", firstName: "Hana" }],
   rosters: [
     { program: "reclaim", email: "ava@example.com", name: "Ava Collins" },
     { program: "fpu", email: "elena@example.com", name: "Elena Park" },
@@ -59,6 +60,7 @@ describe("mergePeople", () => {
       "elena@example.com",
       "fran@example.com",
       "gina@example.com",
+      "hana@example.com",
     ]);
     const camila = merged[0];
     expect(camila.needsProgram).toBe(true);
@@ -79,6 +81,9 @@ describe("mergePeople", () => {
   it("filters by source and program together", () => {
     expect(filterPeople(merged, { source: "snackhack" }).map((person) => person.email)).toEqual([
       "dana@example.com",
+    ]);
+    expect(filterPeople(merged, { source: "bellyquiz" }).map((person) => person.email)).toEqual([
+      "hana@example.com",
     ]);
     expect(filterPeople(merged, { source: "needs" }).map((person) => person.name)).toEqual(["Camila Ortiz"]);
     expect(filterPeople(merged, { program: "fpu" }).map((person) => person.name)).toEqual(["Elena Park"]);
