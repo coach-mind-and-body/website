@@ -38,4 +38,9 @@ export const ENV = {
   r2PrivateSecretAccessKey: process.env.R2_PRIVATE_SECRET_ACCESS_KEY ?? "",
   /** Account endpoint for the private bucket. Falls back to R2_ENDPOINT when unset. */
   r2PrivateEndpoint: process.env.R2_PRIVATE_ENDPOINT ?? "",
+  cloudflareAccountId: process.env.CLOUDFLARE_ACCOUNT_ID ?? "",
+  cloudflareStreamApiToken: process.env.CLOUDFLARE_STREAM_API_TOKEN ?? "",
+  streamSigningKeyId: process.env.STREAM_SIGNING_KEY_ID ?? "",
+  streamSigningKeyPem: process.env.STREAM_SIGNING_KEY_PEM ?? "",
+  streamCustomerCode: process.env.STREAM_CUSTOMER_CODE ?? "",
 };

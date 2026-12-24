@@ -498,6 +498,14 @@ struct WorkoutVideo: Codable, Identifiable, Hashable {
     var videoUrl: String
     var category: String?
     var intervalsJson: String?
+    var durationSeconds: Int?
+    var thumbnailUrl: String?
+    var playbackKind: String?
+    var locked: Bool?
+    var streamReady: Bool?
+
+    var isStream: Bool { playbackKind == "stream" }
+    var isLocked: Bool { locked == true }
 
     var intervals: [WorkoutInterval] {
         guard let raw = intervalsJson, let data = raw.data(using: .utf8),
@@ -505,6 +513,19 @@ struct WorkoutVideo: Codable, Identifiable, Hashable {
         else { return [] }
         return parsed.sorted { $0.startTime < $1.startTime }
     }
+}
+
+struct WorkoutPlayback: Codable, Hashable {
+    var kind: String
+    var videoUrl: String?
+    var playbackUrl: String?
+    var iframeUrl: String?
+    var expiresAt: String?
+    var intervalsJson: String?
+}
+
+struct WorkoutPlaybackInput: Encodable {
+    let id: Int
 }
 
 struct PodcastEpisode: Codable, Identifiable, Hashable {

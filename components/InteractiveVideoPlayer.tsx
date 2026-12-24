@@ -13,6 +13,7 @@ interface Interval {
 interface Props {
   videoUrl: string;
   intervalsJson?: string | null;
+  streamIframeUrl?: string | null;
 }
 
 const playBeep = () => {
@@ -37,7 +38,7 @@ const playBeep = () => {
   }
 };
 
-export default function InteractiveVideoPlayer({ videoUrl, intervalsJson }: Props) {
+export default function InteractiveVideoPlayer({ videoUrl, intervalsJson, streamIframeUrl }: Props) {
   const containerRef = useRef<HTMLDivElement>(null);
   const playerRef = useRef<any>(null);
   
@@ -165,10 +166,31 @@ export default function InteractiveVideoPlayer({ videoUrl, intervalsJson }: Prop
     return () => clearInterval(intervalId);
   }, [intervals]);
 
+  if (streamIframeUrl) {
+    return (
+      <div className="relative w-full aspect-video bg-black rounded-t-3xl overflow-hidden">
+        <iframe
+          src={streamIframeUrl}
+          className="absolute inset-0 h-full w-full"
+          style={{ border: "none" }}
+          allow="accelerometer; gyroscope; autoplay; encrypted-media; picture-in-picture;"
+          allowFullScreen
+          title="Workout video"
+        />
+      </div>
+    );
+  }
+
   if (!ytId) {
     return (
       <div className="relative w-full aspect-video bg-gray-100 flex items-center justify-center text-sm text-gray-500 rounded-t-3xl">
-        Non-YouTube Video (Link: <a href={videoUrl} target="_blank" rel="noreferrer" className="underline ml-1">Open</a>)
+        {videoUrl ? (
+          <>
+            Non-YouTube Video (Link: <a href={videoUrl} target="_blank" rel="noreferrer" className="underline ml-1">Open</a>)
+          </>
+        ) : (
+          "This workout is not playable yet."
+        )}
       </div>
     );
   }
