@@ -11,8 +11,6 @@ const LOGO = BRAND.logoUrl;
 
 const NAV_LINKS: { href: string; label: string; external?: boolean }[] = [
   { href: "/reclaim", label: "6 Habits" },
-  { href: "/financial-peace", label: "FPU" },
-  { href: "/unicity", label: "Unicity" },
   { href: "/midlife-health-podcast", label: "Podcast" },
   { href: "/health-wellness-blog", label: "Blog" },
   { href: "/food-quiz", label: "Free Quiz" },

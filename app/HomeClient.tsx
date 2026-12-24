@@ -110,7 +110,7 @@ export default function Home() {
 
       {/* ── HERO ── */}
       <section className="relative overflow-hidden" style={{ background: "oklch(0.985 0.008 80)", minHeight: "560px" }}>
-        <div className="container relative z-10 py-16 md:py-20">
+        <div className="container relative z-10 py-10 md:py-20">
           <div className="grid grid-cols-1 lg:grid-cols-[1fr_1.2fr] gap-10 items-center">
             {/* Left: Logo + Copy — centered */}
             <div className="fade-up flex flex-col items-center text-center">
@@ -118,14 +118,14 @@ export default function Home() {
               <Image
                 src={LOGO}
                 alt="Mind and Body Reset Coaching"
-                className="w-32 h-32 rounded-full object-cover mb-6"
+                className="mb-4 h-24 w-24 rounded-full object-cover md:mb-6 md:h-32 md:w-32"
                 style={{ border: "3px solid oklch(0.90 0.015 80)" }}
                 width={128}
                 height={128}
                 priority
               />
               <h1
-                className="font-bold leading-tight mb-5"
+                className="font-bold leading-tight mb-4 md:mb-5"
                 style={{
                   fontFamily: "'Cormorant Garamond', serif",
                   fontSize: "clamp(2.2rem, 4.5vw, 3.2rem)",
@@ -140,6 +140,25 @@ export default function Home() {
               <p className="text-base font-semibold mb-3" style={{ color: "oklch(0.35 0.04 148)", maxWidth: "420px" }}>
                 Mind and body coach for women over 40 — hormones, food noise, and habits that last.
               </p>
+              {/* Mobile-only primary conversion CTA — most Meta traffic lands here on a phone */}
+              <div className="mb-6 w-full max-w-[420px] md:hidden">
+                <Link
+                  href="/book"
+                  className="inline-flex w-full items-center justify-center gap-2 rounded-full px-6 py-3.5 text-sm font-extrabold uppercase tracking-widest"
+                  style={{
+                    background: "#305927",
+                    color: "#fffaf3",
+                    fontFamily: "'Nunito Sans', sans-serif",
+                    boxShadow: "0 4px 16px rgba(48, 89, 39, 0.28)",
+                    border: "1px solid #ca9c4e",
+                  }}
+                >
+                  Book a Free Reset Call <ArrowRight size={16} />
+                </Link>
+                <p className="mt-2 text-xs font-semibold" style={{ color: "#c47a6a" }}>
+                  Free 30-minute call · No pressure
+                </p>
+              </div>
               <p className="text-lg leading-relaxed mb-8" style={{ color: "oklch(0.35 0.015 50)", maxWidth: "420px" }}>
                 Take this <strong style={{ color: "oklch(0.20 0.015 50)" }}>60 second quiz</strong> to understand where you're stuck with food and what to do about it!
               </p>

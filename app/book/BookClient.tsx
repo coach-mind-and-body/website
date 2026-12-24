@@ -137,39 +137,31 @@ export default function Book() {
       <SiteNav />
 
       <section
-        className="py-12 sm:py-16 text-center"
+        className="py-8 text-center sm:py-16"
         style={{
           background: "linear-gradient(135deg, oklch(0.93 0.06 75) 0%, oklch(0.97 0.008 10) 60%)",
         }}
       >
-        <div className="container max-w-3xl mx-auto px-4">
-          <span className="badge-gold mb-4 inline-block">Free · 30 Minutes · No Commitment</span>
+        <div className="container mx-auto max-w-3xl px-4">
+          <span className="badge-gold mb-3 inline-block sm:mb-4">Free · 30 Minutes · No Commitment</span>
           <h1
-            className="font-bold mb-4"
+            className="mb-4 font-bold"
             style={{
               fontFamily: "'Cormorant Garamond', serif",
-              fontSize: "clamp(2.2rem, 4.5vw, 3.4rem)",
+              fontSize: "clamp(1.9rem, 6vw, 3.4rem)",
               color: "oklch(0.22 0.02 160)",
             }}
           >
             Book Your Free Discovery Call
           </h1>
-          <div
-            className="space-y-3 text-left text-base leading-relaxed mx-auto"
-            style={{ color: "oklch(0.45 0.02 160)", maxWidth: "40rem" }}
-          >
-            {BOOK_INTRO.map((paragraph) => (
-              <p key={paragraph}>{paragraph}</p>
-            ))}
-          </div>
-          <div className="mt-8 mx-auto flex max-w-xl flex-col items-center gap-4 sm:flex-row sm:items-center sm:text-left">
+          <div className="mx-auto mt-2 flex max-w-xl flex-col items-center gap-3 sm:mt-6 sm:flex-row sm:items-center sm:gap-4 sm:text-left">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
               src="/photos/lee-anne.jpg"
               alt="Lee Anne — Certified Life & Health Coach"
               width={112}
               height={112}
-              className="h-24 w-24 shrink-0 rounded-full object-cover sm:h-28 sm:w-28"
+              className="h-20 w-20 shrink-0 rounded-full object-cover sm:h-28 sm:w-28"
               style={{ objectPosition: "top", border: "3px solid oklch(0.90 0.01 160)" }}
             />
             <p className="text-base leading-relaxed" style={{ color: "oklch(0.45 0.02 160)" }}>
@@ -183,11 +175,11 @@ export default function Book() {
         </div>
       </section>
 
-      <section className="pb-16 pt-4">
-        <div className="container max-w-4xl mx-auto px-4">
-          <div className="max-w-xl mx-auto space-y-3 mb-10">
+      <section className="pb-20 pt-4 sm:pb-16">
+        <div className="container mx-auto max-w-4xl px-4">
+          <div className="mx-auto mb-6 max-w-xl space-y-2.5 sm:mb-10 sm:space-y-3">
             <h2
-              className="font-bold text-xl mb-2 text-center"
+              className="mb-2 text-center font-bold text-xl"
               style={{
                 fontFamily: "'Cormorant Garamond', serif",
                 color: "oklch(0.22 0.02 160)",
@@ -201,7 +193,7 @@ export default function Book() {
               "Find out if 6 Habits in 6 Weeks is right for you",
               "Walk away with at least one actionable insight",
             ].map((item) => (
-              <div key={item} className="flex items-start gap-2 justify-center sm:justify-start">
+              <div key={item} className="flex items-start justify-start gap-2">
                 <CheckCircle2
                   size={14}
                   style={{ color: "oklch(0.38 0.10 148)", flexShrink: 0, marginTop: 2 }}
@@ -214,14 +206,15 @@ export default function Book() {
           </div>
 
           <div
-            className="rounded-2xl overflow-hidden shadow-lg mb-10"
+            id="book-calendar"
+            className="mb-6 overflow-hidden rounded-2xl shadow-lg sm:mb-10"
             style={{ border: "1px solid oklch(0.90 0.01 160)" }}
             onClick={markCalendarEngaged}
             onFocusCapture={markCalendarEngaged}
             onPointerDown={markCalendarEngaged}
           >
             <div
-              className="flex items-center gap-2 px-5 py-3"
+              className="flex items-center gap-2 px-4 py-3 sm:px-5"
               style={{ background: "oklch(0.38 0.10 148)" }}
             >
               <Calendar size={16} style={{ color: "white" }} />
@@ -231,22 +224,51 @@ export default function Book() {
             </div>
             <iframe
               src={GOOGLE_CALENDAR.discoveryCall}
-              style={{ border: 0, display: "block", maxWidth: "100%" }}
+              className="block h-[1120px] w-full max-w-full bg-white sm:h-[700px]"
+              style={{
+                border: 0,
+                display: "block",
+                width: "100%",
+                maxWidth: "100%",
+                WebkitOverflowScrolling: "touch",
+              }}
               width="100%"
-              height="700"
+              height="1120"
               frameBorder="0"
+              scrolling="yes"
               title="Book a Free Discovery Call with Lee Anne"
             />
           </div>
 
+          <p className="mb-4 text-center text-sm sm:hidden">
+            <a
+              href={GOOGLE_CALENDAR.discoveryCall.replace("?gv=true", "")}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="font-semibold underline"
+              style={{ color: "oklch(0.38 0.10 148)" }}
+            >
+              Open the calendar in a new tab
+            </a>
+          </p>
+
           <p
-            className="text-xs mb-10 text-center leading-relaxed max-w-xl mx-auto"
+            className="mx-auto mb-8 max-w-xl text-center text-xs leading-relaxed sm:mb-10"
             style={{ color: "oklch(0.55 0.02 160)" }}
           >
             After you book, Google emails you a confirmation with the Google Meet link. Your name
             and email are pulled into our admin so we can connect it to any free guide or quiz
             you already signed up for.
           </p>
+
+          <div
+            className="mx-auto mb-10 max-w-xl space-y-3 text-left text-base leading-relaxed"
+            style={{ color: "oklch(0.45 0.02 160)" }}
+          >
+            {BOOK_INTRO.map((paragraph) => (
+              <p key={paragraph}>{paragraph}</p>
+            ))}
+          </div>
 
           <div>
             <h2
