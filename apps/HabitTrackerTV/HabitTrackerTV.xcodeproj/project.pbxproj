@@ -1,0 +1,336 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 56;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		624E6F5EAF265CBBD4BC79D8 /* HabitTrackerTVApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4AA0CF6AD6CDAA9533DDF7D3 /* HabitTrackerTV/HabitTrackerTVApp.swift */; };
+		35E494C7A5405B47EEA503D4 /* AppConfig.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6678487788A003FC34BBAB66 /* HabitTrackerTV/Config/AppConfig.swift */; };
+		A2AAC2F7CEA2F2B2B104D7F1 /* Theme.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4DA4F5F5869952D55453CB43 /* HabitTrackerTV/Core/Theme.swift */; };
+		322FC8868954E0EE2053147C /* Models.swift in Sources */ = {isa = PBXBuildFile; fileRef = A791C3C06E0FF7798BF4665E /* HabitTrackerTV/Core/Models.swift */; };
+		643ECCBD5E2ADE9F3CA09672 /* KeychainStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0A017FE84D8C65E2357A8752 /* HabitTrackerTV/Core/KeychainStore.swift */; };
+		296D089D4331EA6FF060D236 /* APIError.swift in Sources */ = {isa = PBXBuildFile; fileRef = A679B10502F32706E167D716 /* HabitTrackerTV/Core/API/APIError.swift */; };
+		F7AE48AAF427C36E9C04B604 /* SuperJSON.swift in Sources */ = {isa = PBXBuildFile; fileRef = FEE0E6B9B22E122FB7B468DA /* HabitTrackerTV/Core/API/SuperJSON.swift */; };
+		7F147B9D4B42B605F7EB681D /* TRPCClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5DCCA25ADF25E59AE630B658 /* HabitTrackerTV/Core/API/TRPCClient.swift */; };
+		B945E2B2483A6586B2A5CA4A /* AuthStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 15DC6CF6DDC2132009AAD3F2 /* HabitTrackerTV/Core/Auth/AuthStore.swift */; };
+		B20AA971DFACADB3EDF3C672 /* PlaybackSession.swift in Sources */ = {isa = PBXBuildFile; fileRef = BA6CA16A2E92A87137D183C5 /* HabitTrackerTV/Core/Playback/PlaybackSession.swift */; };
+		EADD83BB0A2D589F5A0ECED0 /* WatchStats.swift in Sources */ = {isa = PBXBuildFile; fileRef = 51B7C8D5C2702518868037DE /* HabitTrackerTV/Core/Stats/WatchStats.swift */; };
+		22252F72A41FA667D572C20E /* WatchStatsListener.swift in Sources */ = {isa = PBXBuildFile; fileRef = 16A791B997ADCA76AFD77035 /* HabitTrackerTV/Core/Stats/WatchStatsListener.swift */; };
+		062038171F7088517EFE9478 /* DemoStatsSimulator.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7B36FD978EC76C6BB65AD381 /* HabitTrackerTV/Core/Stats/DemoStatsSimulator.swift */; };
+		F3434CB18B9ABA001F4D6A8F /* RootView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0182D0F28BDDC90414DB9E67 /* HabitTrackerTV/Features/Root/RootView.swift */; };
+		45FA1B0148555FB33C476BE2 /* LoginView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 63063D98E28EC5226699E077 /* HabitTrackerTV/Features/Auth/LoginView.swift */; };
+		16AB0239A5CC466DED4C2F1D /* LibraryView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5ADFA6FD8605CA4979001C3B /* HabitTrackerTV/Features/Library/LibraryView.swift */; };
+		00DDD90967B8BC99CFB89830 /* TVPlayerController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 55B26EF4BAEE0E5215259554 /* HabitTrackerTV/Features/Player/TVPlayerController.swift */; };
+		6C40A309E9AD28C087F00348 /* WorkoutOverlayView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9A62003D728FAE4530AEF5CA /* HabitTrackerTV/Features/Player/WorkoutOverlayView.swift */; };
+		C1BABE54AAE0A1D5B4F0493C /* WorkoutPlayerView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 67057C59A9AF066B615C71D8 /* HabitTrackerTV/Features/Player/WorkoutPlayerView.swift */; };
+		84677E1F4279E84F9706D1C4 /* MembershipPromptView.swift in Sources */ = {isa = PBXBuildFile; fileRef = EDF09B3F3D37511E7D9BB25D /* HabitTrackerTV/Features/Membership/MembershipPromptView.swift */; };
+		FB90684E69A6C96ED866993E /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = B2B4367B873474FE1C68712A /* Assets.xcassets */; };
+		B397C018A17BFBF166508EA2 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = 6AF5BC207385AC15BA570CBF /* PrivacyInfo.xcprivacy */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXFileReference section */
+		4AA0CF6AD6CDAA9533DDF7D3 /* HabitTrackerTV/HabitTrackerTVApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HabitTrackerTV/HabitTrackerTVApp.swift; sourceTree = SOURCE_ROOT; };
+		6678487788A003FC34BBAB66 /* HabitTrackerTV/Config/AppConfig.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HabitTrackerTV/Config/AppConfig.swift; sourceTree = SOURCE_ROOT; };
+		4DA4F5F5869952D55453CB43 /* HabitTrackerTV/Core/Theme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HabitTrackerTV/Core/Theme.swift; sourceTree = SOURCE_ROOT; };
+		A791C3C06E0FF7798BF4665E /* HabitTrackerTV/Core/Models.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HabitTrackerTV/Core/Models.swift; sourceTree = SOURCE_ROOT; };
+		0A017FE84D8C65E2357A8752 /* HabitTrackerTV/Core/KeychainStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HabitTrackerTV/Core/KeychainStore.swift; sourceTree = SOURCE_ROOT; };
+		A679B10502F32706E167D716 /* HabitTrackerTV/Core/API/APIError.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HabitTrackerTV/Core/API/APIError.swift; sourceTree = SOURCE_ROOT; };
+		FEE0E6B9B22E122FB7B468DA /* HabitTrackerTV/Core/API/SuperJSON.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HabitTrackerTV/Core/API/SuperJSON.swift; sourceTree = SOURCE_ROOT; };
+		5DCCA25ADF25E59AE630B658 /* HabitTrackerTV/Core/API/TRPCClient.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HabitTrackerTV/Core/API/TRPCClient.swift; sourceTree = SOURCE_ROOT; };
+		15DC6CF6DDC2132009AAD3F2 /* HabitTrackerTV/Core/Auth/AuthStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HabitTrackerTV/Core/Auth/AuthStore.swift; sourceTree = SOURCE_ROOT; };
+		BA6CA16A2E92A87137D183C5 /* HabitTrackerTV/Core/Playback/PlaybackSession.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HabitTrackerTV/Core/Playback/PlaybackSession.swift; sourceTree = SOURCE_ROOT; };
+		51B7C8D5C2702518868037DE /* HabitTrackerTV/Core/Stats/WatchStats.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HabitTrackerTV/Core/Stats/WatchStats.swift; sourceTree = SOURCE_ROOT; };
+		16A791B997ADCA76AFD77035 /* HabitTrackerTV/Core/Stats/WatchStatsListener.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HabitTrackerTV/Core/Stats/WatchStatsListener.swift; sourceTree = SOURCE_ROOT; };
+		7B36FD978EC76C6BB65AD381 /* HabitTrackerTV/Core/Stats/DemoStatsSimulator.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HabitTrackerTV/Core/Stats/DemoStatsSimulator.swift; sourceTree = SOURCE_ROOT; };
+		0182D0F28BDDC90414DB9E67 /* HabitTrackerTV/Features/Root/RootView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HabitTrackerTV/Features/Root/RootView.swift; sourceTree = SOURCE_ROOT; };
+		63063D98E28EC5226699E077 /* HabitTrackerTV/Features/Auth/LoginView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HabitTrackerTV/Features/Auth/LoginView.swift; sourceTree = SOURCE_ROOT; };
+		5ADFA6FD8605CA4979001C3B /* HabitTrackerTV/Features/Library/LibraryView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HabitTrackerTV/Features/Library/LibraryView.swift; sourceTree = SOURCE_ROOT; };
+		55B26EF4BAEE0E5215259554 /* HabitTrackerTV/Features/Player/TVPlayerController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HabitTrackerTV/Features/Player/TVPlayerController.swift; sourceTree = SOURCE_ROOT; };
+		9A62003D728FAE4530AEF5CA /* HabitTrackerTV/Features/Player/WorkoutOverlayView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HabitTrackerTV/Features/Player/WorkoutOverlayView.swift; sourceTree = SOURCE_ROOT; };
+		67057C59A9AF066B615C71D8 /* HabitTrackerTV/Features/Player/WorkoutPlayerView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HabitTrackerTV/Features/Player/WorkoutPlayerView.swift; sourceTree = SOURCE_ROOT; };
+		EDF09B3F3D37511E7D9BB25D /* HabitTrackerTV/Features/Membership/MembershipPromptView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HabitTrackerTV/Features/Membership/MembershipPromptView.swift; sourceTree = SOURCE_ROOT; };
+		B2B4367B873474FE1C68712A /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = HabitTrackerTV/Assets.xcassets; sourceTree = SOURCE_ROOT; };
+		6AF5BC207385AC15BA570CBF /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; lastKnownFileType = text.xml; path = HabitTrackerTV/PrivacyInfo.xcprivacy; sourceTree = SOURCE_ROOT; };
+		C362F5B1F50D67DA6C7C09E2 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = HabitTrackerTV/Info.plist; sourceTree = SOURCE_ROOT; };
+		2C65B4F7AE4D4021AA8FC16E /* HabitTrackerTV.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = HabitTrackerTV/HabitTrackerTV.entitlements; sourceTree = SOURCE_ROOT; };
+		35A31E3C80FB2C0189419704 /* HabitTrackerTV.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = HabitTrackerTV.app; sourceTree = BUILT_PRODUCTS_DIR; };
+/* End PBXFileReference section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		CF5BDB0BEAFE176F9629192A /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		ADCF10F76EBF2A74473E9DC4 = {
+			isa = PBXGroup;
+			children = (
+				4AA0CF6AD6CDAA9533DDF7D3 /* HabitTrackerTV/HabitTrackerTVApp.swift */,
+				6678487788A003FC34BBAB66 /* HabitTrackerTV/Config/AppConfig.swift */,
+				4DA4F5F5869952D55453CB43 /* HabitTrackerTV/Core/Theme.swift */,
+				A791C3C06E0FF7798BF4665E /* HabitTrackerTV/Core/Models.swift */,
+				0A017FE84D8C65E2357A8752 /* HabitTrackerTV/Core/KeychainStore.swift */,
+				A679B10502F32706E167D716 /* HabitTrackerTV/Core/API/APIError.swift */,
+				FEE0E6B9B22E122FB7B468DA /* HabitTrackerTV/Core/API/SuperJSON.swift */,
+				5DCCA25ADF25E59AE630B658 /* HabitTrackerTV/Core/API/TRPCClient.swift */,
+				15DC6CF6DDC2132009AAD3F2 /* HabitTrackerTV/Core/Auth/AuthStore.swift */,
+				BA6CA16A2E92A87137D183C5 /* HabitTrackerTV/Core/Playback/PlaybackSession.swift */,
+				51B7C8D5C2702518868037DE /* HabitTrackerTV/Core/Stats/WatchStats.swift */,
+				16A791B997ADCA76AFD77035 /* HabitTrackerTV/Core/Stats/WatchStatsListener.swift */,
+				7B36FD978EC76C6BB65AD381 /* HabitTrackerTV/Core/Stats/DemoStatsSimulator.swift */,
+				0182D0F28BDDC90414DB9E67 /* HabitTrackerTV/Features/Root/RootView.swift */,
+				63063D98E28EC5226699E077 /* HabitTrackerTV/Features/Auth/LoginView.swift */,
+				5ADFA6FD8605CA4979001C3B /* HabitTrackerTV/Features/Library/LibraryView.swift */,
+				55B26EF4BAEE0E5215259554 /* HabitTrackerTV/Features/Player/TVPlayerController.swift */,
+				9A62003D728FAE4530AEF5CA /* HabitTrackerTV/Features/Player/WorkoutOverlayView.swift */,
+				67057C59A9AF066B615C71D8 /* HabitTrackerTV/Features/Player/WorkoutPlayerView.swift */,
+				EDF09B3F3D37511E7D9BB25D /* HabitTrackerTV/Features/Membership/MembershipPromptView.swift */,
+				B2B4367B873474FE1C68712A /* Assets.xcassets */,
+				6AF5BC207385AC15BA570CBF /* PrivacyInfo.xcprivacy */,
+				C362F5B1F50D67DA6C7C09E2 /* Info.plist */,
+				2C65B4F7AE4D4021AA8FC16E /* HabitTrackerTV.entitlements */,
+				00C45FD35CB0F9C5F764F070 /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		00C45FD35CB0F9C5F764F070 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				35A31E3C80FB2C0189419704 /* HabitTrackerTV.app */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		29C7B681C8D62CBAC94D51C0 /* HabitTrackerTV */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = D28A2B497FA98060CD1B56AC /* Build configuration list for PBXNativeTarget "HabitTrackerTV" */;
+			buildPhases = (
+				1CDF2F71A52B082132B04DFF /* Sources */,
+				CF5BDB0BEAFE176F9629192A /* Frameworks */,
+				C02F1309AF4906C92F1EAD44 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = HabitTrackerTV;
+			productName = HabitTrackerTV;
+			productReference = 35A31E3C80FB2C0189419704 /* HabitTrackerTV.app */;
+			productType = "com.apple.product-type.application";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		98F54143AB4E86B28C3AFEE0 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = 1;
+				LastSwiftUpdateCheck = 1600;
+				LastUpgradeCheck = 1600;
+				TargetAttributes = {
+					29C7B681C8D62CBAC94D51C0 = {
+						CreatedOnToolsVersion = 16.0;
+					};
+				};
+			};
+			buildConfigurationList = 3D29D9F3A882C4202964FB56 /* Build configuration list for PBXProject "HabitTrackerTV" */;
+			compatibilityVersion = "Xcode 14.0";
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				en,
+				Base,
+			);
+			mainGroup = ADCF10F76EBF2A74473E9DC4;
+			productRefGroup = 00C45FD35CB0F9C5F764F070 /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				29C7B681C8D62CBAC94D51C0 /* HabitTrackerTV */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		C02F1309AF4906C92F1EAD44 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				FB90684E69A6C96ED866993E /* Assets.xcassets in Resources */,
+				B397C018A17BFBF166508EA2 /* PrivacyInfo.xcprivacy in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		1CDF2F71A52B082132B04DFF /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				624E6F5EAF265CBBD4BC79D8 /* HabitTrackerTVApp.swift in Sources */,
+				35E494C7A5405B47EEA503D4 /* AppConfig.swift in Sources */,
+				A2AAC2F7CEA2F2B2B104D7F1 /* Theme.swift in Sources */,
+				322FC8868954E0EE2053147C /* Models.swift in Sources */,
+				643ECCBD5E2ADE9F3CA09672 /* KeychainStore.swift in Sources */,
+				296D089D4331EA6FF060D236 /* APIError.swift in Sources */,
+				F7AE48AAF427C36E9C04B604 /* SuperJSON.swift in Sources */,
+				7F147B9D4B42B605F7EB681D /* TRPCClient.swift in Sources */,
+				B945E2B2483A6586B2A5CA4A /* AuthStore.swift in Sources */,
+				B20AA971DFACADB3EDF3C672 /* PlaybackSession.swift in Sources */,
+				EADD83BB0A2D589F5A0ECED0 /* WatchStats.swift in Sources */,
+				22252F72A41FA667D572C20E /* WatchStatsListener.swift in Sources */,
+				062038171F7088517EFE9478 /* DemoStatsSimulator.swift in Sources */,
+				F3434CB18B9ABA001F4D6A8F /* RootView.swift in Sources */,
+				45FA1B0148555FB33C476BE2 /* LoginView.swift in Sources */,
+				16AB0239A5CC466DED4C2F1D /* LibraryView.swift in Sources */,
+				00DDD90967B8BC99CFB89830 /* TVPlayerController.swift in Sources */,
+				6C40A309E9AD28C087F00348 /* WorkoutOverlayView.swift in Sources */,
+				C1BABE54AAE0A1D5B4F0493C /* WorkoutPlayerView.swift in Sources */,
+				84677E1F4279E84F9706D1C4 /* MembershipPromptView.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin XCBuildConfiguration section */
+		E3EBCBBFB33611052F1F254E /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				COPY_PHASE_STRIP = NO;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				GCC_NO_COMMON_BLOCKS = YES;
+				SDKROOT = appletvos;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 3;
+				TVOS_DEPLOYMENT_TARGET = 18.0;
+
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				ENABLE_TESTABILITY = YES;
+				ONLY_ACTIVE_ARCH = YES;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				TVOS_DEPLOYMENT_TARGET = 18.0;
+			};
+			name = Debug;
+		};
+		45A51FDE45C8C9313F9CC216 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				COPY_PHASE_STRIP = NO;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				GCC_NO_COMMON_BLOCKS = YES;
+				SDKROOT = appletvos;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 3;
+				TVOS_DEPLOYMENT_TARGET = 18.0;
+
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+				VALIDATE_PRODUCT = YES;
+			};
+			name = Release;
+		};
+		9586E89FBE346731A8FAC1E8 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_ENTITLEMENTS = HabitTrackerTV/HabitTrackerTV.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = "";
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = HabitTrackerTV/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = "Mind & Body Reset";
+				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
+				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.healthcare-fitness";
+				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks";
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.mindandbodyreset.habittracker.tv;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = appletvos;
+				SUPPORTED_PLATFORMS = "appletvos appletvsimulator";
+				SUPPORTS_MACCATALYST = NO;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				TARGETED_DEVICE_FAMILY = 3;
+				TVOS_DEPLOYMENT_TARGET = 18.0;
+
+			};
+			name = Debug;
+		};
+		C08309BB1D0C93C4165F9DF3 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_ENTITLEMENTS = HabitTrackerTV/HabitTrackerTV.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = "";
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = HabitTrackerTV/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = "Mind & Body Reset";
+				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
+				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.healthcare-fitness";
+				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks";
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.mindandbodyreset.habittracker.tv;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = appletvos;
+				SUPPORTED_PLATFORMS = "appletvos appletvsimulator";
+				SUPPORTS_MACCATALYST = NO;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				TARGETED_DEVICE_FAMILY = 3;
+				TVOS_DEPLOYMENT_TARGET = 18.0;
+
+			};
+			name = Release;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		3D29D9F3A882C4202964FB56 /* Build configuration list for PBXProject "HabitTrackerTV" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				E3EBCBBFB33611052F1F254E /* Debug */,
+				45A51FDE45C8C9313F9CC216 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		D28A2B497FA98060CD1B56AC /* Build configuration list for PBXNativeTarget "HabitTrackerTV" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				9586E89FBE346731A8FAC1E8 /* Debug */,
+				C08309BB1D0C93C4165F9DF3 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+/* End XCConfigurationList section */
+	};
+	rootObject = 98F54143AB4E86B28C3AFEE0 /* Project object */;
+}
