@@ -7,6 +7,8 @@ enum AppConfig {
     static let appGroupId = "group.com.mindandbodyreset.habittracker"
     static let mountainTimeZone = TimeZone(identifier: "America/Denver")!
     static let privacyURL = URL(string: "https://mindandbodyresetcoach.com/privacy")!
+    /// Default media receiver until the custom `/cast/receiver` app is registered in the Cast console.
+    static let castReceiverAppId = "CC1AD845"
     static let coachName = "Lee Anne"
     static var deviceId: String {
         if let existing = UserDefaults.standard.string(forKey: "mbr.deviceId") { return existing }

@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import InteractiveVideoPlayer from "@/components/InteractiveVideoPlayer";
+import WorkoutCastButton from "@/components/WorkoutCastButton";
 import { motion, AnimatePresence } from "framer-motion";
 import { trpc } from "@/lib/trpc";
 import { useAuth } from "@/hooks/use-auth";
@@ -372,11 +373,20 @@ export default function FitnessTrackerClient() {
             ) : selectedVideo.playbackKind === "stream" && streamError ? (
               <div className="aspect-video flex items-center justify-center px-6 text-center text-sm text-gray-500">{streamError}</div>
             ) : (
-              <InteractiveVideoPlayer
-                videoUrl={selectedVideo.videoUrl}
-                intervalsJson={selectedVideo.intervalsJson}
-                streamIframeUrl={iframeUrl}
-              />
+              <div className="relative">
+                <InteractiveVideoPlayer
+                  videoUrl={selectedVideo.videoUrl}
+                  intervalsJson={selectedVideo.intervalsJson}
+                  streamIframeUrl={iframeUrl}
+                />
+                {selectedVideo.playbackKind === "stream" && playbackQuery.data?.playbackUrl ? (
+                  <WorkoutCastButton
+                    hlsUrl={playbackQuery.data.playbackUrl}
+                    title={selectedVideo.title}
+                    intervalsJson={selectedVideo.intervalsJson}
+                  />
+                ) : null}
+              </div>
             )}
           </div>
 
@@ -754,7 +764,7 @@ export default function FitnessTrackerClient() {
                       const ytId = extractYouTubeId(video.videoUrl || "");
                       const thumb = ytId
                         ? `https://img.youtube.com/vi/${ytId}/hqdefault.jpg`
-                        : null;
+                        : video.thumbnailUrl || null;
                       return (
                         <button
                           key={video.id}

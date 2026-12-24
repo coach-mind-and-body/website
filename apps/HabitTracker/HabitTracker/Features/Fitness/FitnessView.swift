@@ -529,8 +529,7 @@ struct FitnessView: View {
     }
 
     private func videoCard(_ video: WorkoutVideo) -> some View {
-        let vid = YouTubeID.parse(video.videoUrl)
-        let thumb = video.thumbnailUrl.flatMap(URL.init(string:)) ?? vid.map(YouTubeID.thumbURL)
+        let thumb = video.resolvedThumbnailURL
         let moves = video.intervals.count
         return VStack(alignment: .leading, spacing: 0) {
             ZStack(alignment: .topLeading) {

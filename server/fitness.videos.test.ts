@@ -144,6 +144,7 @@ describe("fitness workout video paywall", () => {
     const youtube = list.find((row) => row.id === 4);
     expect(stream?.locked).toBe(true);
     expect(stream?.videoUrl).toBe("");
+    expect(stream?.thumbnailUrl).toBe("/api/workout-videos/11/thumbnail");
     expect(youtube?.videoUrl).toContain("youtube.com");
     expect(youtube?.locked).toBe(false);
   });
@@ -192,6 +193,7 @@ describe("fitness workout video paywall", () => {
     expect(payloadLeaksStreamSecret(playback, [STREAM_UID])).toBe(false);
     const list = await caller.getVideos();
     expect(list[0]?.locked).toBe(false);
+    expect(list[0]?.thumbnailUrl).toBe("/api/workout-videos/11/thumbnail");
     expect(payloadLeaksStreamSecret(list, [STREAM_UID])).toBe(false);
   });
 
