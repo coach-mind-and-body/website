@@ -644,7 +644,7 @@ export const messagingRouter = router({
           threadId: input.conversationId,
           messageId,
         }).catch((e) => console.error("[Messaging] notifyUser failed", e));
-        if (convo.platform === "webchat" && messageId) {
+        if (messageId) {
           const { notifyClientOfCoachMessage } = await import("../coachMessageNotify");
           void notifyClientOfCoachMessage({
             userId: convo.userId,

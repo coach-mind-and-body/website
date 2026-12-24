@@ -158,14 +158,13 @@ final class AuthStore {
 
     func uploadDeviceToken(_ token: String) async {
         guard isSignedIn, !token.isEmpty else { return }
-        let marker = "apns.uploaded.\(user?.id ?? 0)"
-        if UserDefaults.standard.string(forKey: marker) == token { return }
+        // Always re-register. The server may have dropped the row after a
+        // failed delivery, and a local "already uploaded" mark would hide that.
         do {
             let _: SuccessFlag = try await client.mutate(
                 "push.registerDeviceToken",
                 input: DeviceTokenInput(token: token)
             )
-            UserDefaults.standard.set(token, forKey: marker)
         } catch {
             // Keep the token on device and try again next launch.
         }

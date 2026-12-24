@@ -22,6 +22,7 @@ import { absoluteUrl } from "@shared/brand";
 import { sendCampaignTestPush } from "../campaignPush";
 import { metaTrackingInputSchema } from "@shared/metaTracking";
 import { getClientIp, rateLimit } from "../../lib/rateLimit";
+import { enforcePublicFormGuard } from "../../lib/formSpam";
 import {
   SIGNUP_COOKIE_MAX_AGE,
   calendarFor,
@@ -169,6 +170,8 @@ export const seasonalCampaignsRouter = router({
           email: z.string().email().max(320),
           firstName: z.string().max(120).optional(),
           eventSourceUrl: z.string().max(1000).optional(),
+          companyWebsite: z.string().max(300).optional(),
+          formStartedAt: z.number().optional(),
         })
         .merge(metaTrackingInputSchema)
     )
@@ -181,6 +184,20 @@ export const seasonalCampaignsRouter = router({
       const db = await requireDb();
       const loaded = await loadCampaignBySlug(db, input.slug);
       if (!loaded || !loaded.campaign.isActive) throw new TRPCError({ code: "NOT_FOUND", message: "This calendar isn't open." });
+      if (
+        enforcePublicFormGuard({
+          req: ctx.req,
+          bucket: "campaign-signup-spam",
+          spam: {
+            honeypot: input.companyWebsite,
+            formStartedAt: input.formStartedAt,
+            name: input.firstName,
+            email: input.email,
+          },
+        }) === "drop"
+      ) {
+        return { isNew: false, calendar: calendarFor(loaded, null, new Date(), ENV.cookieSecret) };
+      }
 
       const { signup, isNew } = await upsertSignup(db, loaded.campaign.id, {
         email: input.email,

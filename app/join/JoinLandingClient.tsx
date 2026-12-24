@@ -7,6 +7,7 @@ import { getMetaParams, generateMetaEventId } from "@/hooks/useMetaParams";
 import { trpc } from "@/lib/trpc";
 import { BRAND } from "@shared/brand";
 import { useGoogleAnalytics } from "@/hooks/useGoogleAnalytics";
+import { FormHoneypot } from "@/components/FormHoneypot";
 
 
 const WELLNESS_IMG =
@@ -29,6 +30,8 @@ export default function JoinLanding() {
   const router = useRouter();
   const [firstName, setFirstName] = useState("");
   const [email, setEmail] = useState("");
+  const [companyWebsite, setCompanyWebsite] = useState("");
+  const [formStartedAt] = useState(() => Date.now());
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const { trackViewContent, trackLead } = useMetaPixel();
@@ -62,6 +65,8 @@ export default function JoinLanding() {
       await submitJoinLead.mutateAsync({
         email,
         firstName,
+        companyWebsite: companyWebsite || undefined,
+        formStartedAt,
         contentName: "Join the Community - Email Sign-Up",
         eventSourceUrl: typeof window !== "undefined" ? window.location.href : undefined,
         ...meta,
@@ -110,6 +115,7 @@ export default function JoinLanding() {
           </h2>
 
           <div className="flex flex-col gap-4 w-full" style={{ maxWidth: "340px" }}>
+            <FormHoneypot value={companyWebsite} onChange={setCompanyWebsite} />
             <input
               type="text"
               placeholder="First Name"

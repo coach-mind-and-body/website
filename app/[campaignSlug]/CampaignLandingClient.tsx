@@ -12,6 +12,7 @@ import { CANDY_CANE_BACKGROUND, presentFor } from "@/components/campaigns/art";
 import { CampaignCalendar, Countdown, todayDayNumber, useTicker } from "@/components/campaigns/CampaignCalendar";
 import { Sleigh, Snow } from "@/components/campaigns/CampaignExtras";
 import { isMuted, jingle, setMuted } from "@/components/campaigns/effects";
+import { FormHoneypot } from "@/components/FormHoneypot";
 
 function fmt(iso: string, tz: string, opts: Intl.DateTimeFormatOptions) {
   return new Intl.DateTimeFormat("en-US", { timeZone: tz, ...opts }).format(new Date(iso));
@@ -57,6 +58,8 @@ export default function CampaignLandingClient({ slug }: { slug: string }) {
   const now = useTicker();
   const [firstName, setFirstName] = useState("");
   const [email, setEmail] = useState("");
+  const [companyWebsite, setCompanyWebsite] = useState("");
+  const [formStartedAt] = useState(() => Date.now());
   const [error, setError] = useState<string | null>(null);
   const [muted, setMutedState] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
@@ -81,6 +84,8 @@ export default function CampaignLandingClient({ slug }: { slug: string }) {
         slug,
         email: email.trim(),
         firstName: firstName.trim() || undefined,
+        companyWebsite: companyWebsite || undefined,
+        formStartedAt,
         eventSourceUrl: window.location.href.split("#")[0],
         eventId,
         ...getMetaParams(),
@@ -162,6 +167,7 @@ export default function CampaignLandingClient({ slug }: { slug: string }) {
             <CampaignCalendar data={data} onDueRefresh={refresh} />
           ) : (
             <form className="cmp-signup" onSubmit={onSubmit} noValidate>
+              <FormHoneypot value={companyWebsite} onChange={setCompanyWebsite} />
               <h2>{data.campaign.dayCount} days, {data.campaign.dayCount} gifts</h2>
               <p>
                 Every day from {fmt(data.campaign.startsAt, tz, { month: "long", day: "numeric" })}, a new present unwraps: cheat sheets, recipes

@@ -15,6 +15,7 @@ import {
   type ClientCalendarEvent,
 } from "./calendarAppointments";
 import { ENV } from "./_core/env";
+import { looksLikeSpamLead } from "@shared/formSpam";
 import { sdk } from "./_core/sdk";
 import { type Request } from "express";
 
@@ -459,6 +460,10 @@ async function upsertDiscoveryLeadFromCalendarEvent(
       nameFromDesc ||
       email.split("@")[0] ||
       "Discovery Call Guest";
+    if (looksLikeSpamLead({ name, email, notes: description })) {
+      console.warn(`[GCal Sync] Skipped spam-looking calendar guest ${email}`);
+      continue;
+    }
 
     const noteBlock = [
       marker,

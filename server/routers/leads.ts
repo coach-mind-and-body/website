@@ -10,6 +10,7 @@ import { metaTrackingInputSchema } from "@shared/metaTracking";
 import { escapeHtml } from "../../lib/htmlEscape";
 import { getUnifiedContactsPage } from "../crm/unifiedContacts";
 import { formatPhoneE164 } from "../../lib/phone";
+import { enforcePublicFormGuard } from "../../lib/formSpam";
 
 function adminOnly(role: string | undefined) {
   if (role !== "admin") throw new TRPCError({ code: "FORBIDDEN", message: "Admins only" });
@@ -21,7 +22,25 @@ export const leadsRouter = router({
     .input(z.object({
       name: z.string().min(1, "Name is required"),
       email: z.string().email("Valid email required"),
-      phone: z.string().optional(), notes: z.string().optional() }).merge(metaTrackingInputSchema)).mutation(async ({ input, ctx }) => {
+      phone: z.string().optional(), notes: z.string().optional(),
+      companyWebsite: z.string().max(300).optional(),
+      formStartedAt: z.number().optional(),
+    }).merge(metaTrackingInputSchema)).mutation(async ({ input, ctx }) => {
+      if (
+        enforcePublicFormGuard({
+          req: ctx.req,
+          bucket: "leads-submit",
+          spam: {
+            honeypot: input.companyWebsite,
+            formStartedAt: input.formStartedAt,
+            name: input.name,
+            email: input.email,
+            notes: input.notes,
+          },
+        }) === "drop"
+      ) {
+        return { success: true };
+      }
       const db = await getDb();
       if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR" });
       const safeName = escapeHtml(input.name);

@@ -1,11 +1,14 @@
 import { useState, useEffect, useRef } from "react";
 import { trpc } from "@/lib/trpc";
 import { Mail, ArrowRight, X, CheckCircle2 } from "lucide-react";
+import { FormHoneypot } from "@/components/FormHoneypot";
 
 // ── Shared hook ───────────────────────────────────────────────────────────────
 function useSubscribe() {
   const [email, setEmail] = useState("");
   const [firstName, setFirstName] = useState("");
+  const [companyWebsite, setCompanyWebsite] = useState("");
+  const [formStartedAt] = useState(() => Date.now());
   const [done, setDone] = useState(false);
 
   const subscribe = trpc.blog.subscribe.useMutation({
@@ -15,15 +18,30 @@ function useSubscribe() {
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!email.trim()) return;
-    subscribe.mutate({ email: email.trim(), firstName: firstName.trim() || undefined });
+    subscribe.mutate({
+      email: email.trim(),
+      firstName: firstName.trim() || undefined,
+      companyWebsite: companyWebsite || undefined,
+      formStartedAt,
+    });
   };
 
-  return { email, setEmail, firstName, setFirstName, done, handleSubmit, isPending: subscribe.isPending };
+  return {
+    email,
+    setEmail,
+    firstName,
+    setFirstName,
+    companyWebsite,
+    setCompanyWebsite,
+    done,
+    handleSubmit,
+    isPending: subscribe.isPending,
+  };
 }
 
 // ── Inline block (bottom of blog post) ───────────────────────────────────────
 export function NewsletterInline() {
-  const { email, setEmail, firstName, setFirstName, done, handleSubmit, isPending } = useSubscribe();
+  const { email, setEmail, firstName, setFirstName, companyWebsite, setCompanyWebsite, done, handleSubmit, isPending } = useSubscribe();
 
   return (
     <div
@@ -55,6 +73,7 @@ export function NewsletterInline() {
                 Practical wisdom on mindset, hormonal health, and food freedom — straight to you, no noise.
               </p>
               <form onSubmit={handleSubmit} className="flex flex-col sm:flex-row gap-3">
+                <FormHoneypot value={companyWebsite} onChange={setCompanyWebsite} />
                 <input
                   type="text"
                   placeholder="First name (optional)"
@@ -136,7 +155,7 @@ function SuccessMessage({ onClose, inline }: { onClose: () => void; inline?: boo
 
 // ── Scroll-triggered popup ────────────────────────────────────────────────────
 export function NewsletterPopup() {
-  const { email, setEmail, firstName, setFirstName, done, handleSubmit, isPending } = useSubscribe();
+  const { email, setEmail, firstName, setFirstName, companyWebsite, setCompanyWebsite, done, handleSubmit, isPending } = useSubscribe();
   const [visible, setVisible] = useState(false);
   const [dismissed, setDismissed] = useState(false);
   const [mounted, setMounted] = useState(false);
@@ -250,6 +269,7 @@ export function NewsletterPopup() {
               </p>
 
               <form onSubmit={handleSubmit} className="flex flex-col gap-2.5">
+                <FormHoneypot value={companyWebsite} onChange={setCompanyWebsite} />
                 <input
                   type="text"
                   placeholder="First name (optional)"
