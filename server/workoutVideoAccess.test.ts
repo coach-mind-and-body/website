@@ -66,6 +66,33 @@ describe("canPlayMemberWorkouts", () => {
       canPlayMemberWorkouts({ user: { id: 1, role: "admin" }, enrollmentStatuses: [] })
     ).toBe(true);
   });
+
+  it("allows an active $29/mo Alumni Continuity membership without a program enrollment", () => {
+    expect(
+      canPlayMemberWorkouts({
+        user: { id: 4, role: "user" },
+        enrollmentStatuses: [],
+        continuityStatuses: ["active"],
+      })
+    ).toBe(true);
+  });
+
+  it("denies paused or cancelled Alumni Continuity memberships", () => {
+    expect(
+      canPlayMemberWorkouts({
+        user: { id: 4, role: "user" },
+        enrollmentStatuses: [],
+        continuityStatuses: ["paused"],
+      })
+    ).toBe(false);
+    expect(
+      canPlayMemberWorkouts({
+        user: { id: 4, role: "user" },
+        enrollmentStatuses: ["cancelled"],
+        continuityStatuses: ["cancelled"],
+      })
+    ).toBe(false);
+  });
 });
 
 describe("toPublicWorkoutVideo", () => {

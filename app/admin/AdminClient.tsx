@@ -5,6 +5,7 @@ import { Bell } from "lucide-react";
 import { useWebPush } from "@/hooks/useWebPush";
 import { useInboxNewMessageAlerts } from "@/hooks/useInboxNewMessageAlerts";
 import AdminPaymentsTab from "@/components/AdminPaymentsTab";
+import AdminAlumniTab from "@/components/admin/AdminAlumniTab";
 import { AdminEngagementHub } from "@/components/admin/AdminEngagementHub";
 import { AdminPillNav } from "@/components/admin/AdminPillNav";
 import { AdminMessagingSettingsTab } from "@/components/admin/AdminMessagingSettingsTab";
@@ -241,7 +242,12 @@ export default function Admin() {
         {tab === "library" && <AdminLibraryTab />}
         {tab === "marketing" && <AdminMarketingTab />}
         {tab === "engagement" && <AdminEngagementHub />}
-        {tab === "deposits" && <AdminPaymentsTab />}
+        {tab === "deposits" && (
+          <>
+            <AdminPaymentsTab />
+            <AdminAlumniTab />
+          </>
+        )}
         {tab === "settings" && (
           <AdminMessagingSettingsTab gcalStatus={gcalStatus} disconnectGcal={disconnectGcal} />
         )}
