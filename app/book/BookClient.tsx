@@ -82,7 +82,7 @@ function ReclaimBookingExtras() {
   if (!fromReclaim) return null;
   return (
     <p className="mt-3 text-sm font-semibold" style={{ color: "oklch(0.38 0.10 148)" }}>
-      Intro rate still available for the first 10 enrollments · ${PROGRAM.fullPrice}
+      6-week program · ${PROGRAM.fullPrice}
     </p>
   );
 }

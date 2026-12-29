@@ -315,7 +315,7 @@ export function AdminManualEnrollModal({
                     Deposit ($200)
                   </button>
                   <button type="button" onClick={() => setEnrollPaymentType("full")} className="flex-1 py-2 rounded-lg text-sm font-semibold border" style={choiceStyle(enrollPaymentType === "full")}>
-                    Full payment ($597)
+                    Full payment ($1,200)
                   </button>
                 </div>
               </div>

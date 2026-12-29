@@ -53,11 +53,12 @@ export const PROGRAM = {
   tagline: "Private coaching to quiet food noise — not another diet",
   sessionCount: 6,
   sessionDurationMins: 50,
-  fullPrice: 597,
+  fullPrice: 1200,
   depositPrice: 200,
-  balancePrice: 397,
-  originalPrice: 1294,
-  savingsPercent: 54,
+  balancePrice: 1000,
+  kickstartPrice: 597,
+  originalPrice: 1200,
+  savingsPercent: 50,
   currency: "USD",
 } as const;
 

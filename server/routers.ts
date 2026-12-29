@@ -38,6 +38,7 @@ import { programIntakeRouter } from "./routers/programIntake";
 import { notificationActionsRouter } from "./routers/notificationActions";
 import { seasonalCampaignsRouter } from "./routers/campaigns";
 import { membershipRouter } from "./routers/membership";
+import { bellyResetRouter } from "./routers/bellyReset";
 
 export const appRouter = router({
   system: systemRouter,
@@ -131,6 +132,7 @@ export const appRouter = router({
   notificationActions: notificationActionsRouter,
   seasonalCampaigns: seasonalCampaignsRouter,
   membership: membershipRouter,
+  bellyReset: bellyResetRouter,
 });
 
 export type AppRouter = typeof appRouter;

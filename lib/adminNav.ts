@@ -33,7 +33,7 @@ export type PeopleScreenId = "contacts" | "applicants" | "intakes" | "snackhack"
 
 export type LibrarySectionId = "files" | "food";
 
-export type MarketingSectionId = "crm" | "newsletters" | "blog" | "campaigns";
+export type MarketingSectionId = "crm" | "newsletters" | "blog" | "campaigns" | "belly-reset";
 
 export type PeopleProgramId = ProgramId | "habit";
 
@@ -129,7 +129,9 @@ export function librarySection(raw: string | null): LibrarySectionId {
 }
 
 export function marketingSection(raw: string | null): MarketingSectionId {
-  if (raw === "newsletters" || raw === "blog" || raw === "crm" || raw === "campaigns") return raw;
+  if (raw === "newsletters" || raw === "blog" || raw === "crm" || raw === "campaigns" || raw === "belly-reset") {
+    return raw;
+  }
   return "crm";
 }
 

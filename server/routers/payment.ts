@@ -9,6 +9,13 @@ import { TRPCError } from "@trpc/server";
 import { enrollUserInSequence } from "../sequences";
 import { metaTrackingInputSchema } from "@shared/metaTracking";
 import { extractMetaParamsFromRequest, metaParamsToStripeMetadata } from "../metaParamBuilder";
+import { reclaimQuote } from "@shared/programPricing";
+import { consumeKickstartLink, getBellyResetEnrollmentStatus, resolveKickstartOffer } from "../bellyReset";
+
+async function getKickstartUsed(email: string | null | undefined) {
+  const status = await getBellyResetEnrollmentStatus(email);
+  return status.kickstartUsed === true;
+}
 
 function getStripe() {
   return new Stripe(ENV.stripeSecretKey, { apiVersion: "2026-02-25.clover" });
@@ -18,10 +25,23 @@ function adminOnly(role: string | undefined) {
   if (role !== "admin") throw new TRPCError({ code: "FORBIDDEN", message: "Admins only" });
 }
 
-const PLAN_CONFIG = {
-  full: { amount: 59700, label: "R.E.C.L.A.I.M. 6-Week Mind & Body Reset Coaches — Full Payment", desc: "Full enrollment in the 6-Week Mind & Body Reset Coaches program. Includes 6 private 50-minute coaching sessions with Lee Anne." },
-  deposit: { amount: 20000, label: "R.E.C.L.A.I.M. 6-Week Mind & Body Reset Coaches — Non-Refundable Deposit", desc: "Non-refundable deposit to secure your spot. Balance of $397 due before Session 1." },
-};
+function planConfig(kickstart: boolean, plan: "full" | "deposit") {
+  const quote = reclaimQuote(kickstart);
+  if (plan === "deposit") {
+    return {
+      amount: quote.depositCents,
+      label: "R.E.C.L.A.I.M. 6-Week Mind & Body Reset Coaches — Non-Refundable Deposit",
+      desc: `Non-refundable deposit to secure your spot. Balance of $${quote.balancePrice} due before Session 1.`,
+    };
+  }
+  return {
+    amount: quote.fullCents,
+    label: kickstart
+      ? "R.E.C.L.A.I.M. 6-Week — New Year's Kickstart"
+      : "R.E.C.L.A.I.M. 6-Week Mind & Body Reset Coaches — Full Payment",
+    desc: "Full enrollment in the 6-Week Mind & Body Reset Coaches program. Includes 6 private 50-minute coaching sessions with Lee Anne.",
+  };
+}
 
 const RECLAIM_SESSION_LABELS = [
   "Discovery & Reset Foundation",
@@ -35,9 +55,17 @@ const RECLAIM_SESSION_LABELS = [
 export const paymentRouter = router({
   /**
    * Creates a Stripe Checkout Session for program enrollment.
-   * Supports 'full' ($597) and 'deposit' ($200) plans.
+   * Supports full list price ($1,200), Kickstart ($597 for paid Belly Reset participants), and $200 deposit.
    * Works for both logged-in users (captures user_id) and anonymous visitors.
    */
+  quote: publicProcedure
+    .input(z.object({ email: z.string().email().optional(), kickstart: z.string().max(80).optional() }).optional())
+    .query(async ({ input, ctx }) => {
+      const email = (ctx.user?.email || input?.email || "").toLowerCase().trim();
+      const offer = await resolveKickstartOffer({ token: input?.kickstart, email });
+      return reclaimQuote(offer.ok);
+    }),
+
   createDepositCheckout: publicProcedure
     .input(
       z
@@ -49,21 +77,35 @@ export const paymentRouter = router({
             .regex(/^\/[a-zA-Z0-9/_-]*$/)
             .max(120)
             .optional(),
+          email: z.string().email().optional(),
+          kickstart: z.string().max(80).optional(),
         })
         .merge(metaTrackingInputSchema)
     )
     .mutation(async ({ input, ctx }) => {
       const stripe = getStripe();
       const origin = (ctx.req.headers.get("origin") as string) || "https://localhost:3000";
-      const planCfg = PLAN_CONFIG[input.plan];
-      const cancelPath = input.cancelPath || "/enroll";
-
-      // Capture user info if logged in (ctx.user may be set for publicProcedure too)
       const loggedInUser = ctx.user ?? null;
+      const eligibilityEmail = (loggedInUser?.email || input.email || "").toLowerCase().trim();
+      const offer = await resolveKickstartOffer({ token: input.kickstart, email: eligibilityEmail });
+      if (input.kickstart && !offer.ok) {
+        throw new TRPCError({
+          code: "FORBIDDEN",
+          message:
+            offer.reason === "used"
+              ? "This Kickstart link has already been used."
+              : "This Kickstart link is only for the challenge participant it was sent to.",
+        });
+      }
+      const kickstart = offer.ok;
+      const planCfg = planConfig(kickstart, input.plan);
+      const cancelPath = input.cancelPath || "/enroll";
 
       const tracking = extractMetaParamsFromRequest(ctx.req, { fbc: input.fbc, fbp: input.fbp });
       const metadata: Record<string, string> = {
         plan: input.plan,
+        kickstart: kickstart ? "1" : "0",
+        kickstart_token: kickstart ? input.kickstart ?? "" : "",
         ...metaParamsToStripeMetadata(tracking, input.eventId),
       };
       if (loggedInUser) {
@@ -77,7 +119,7 @@ export const paymentRouter = router({
         // Omit payment_method_types so Stripe dynamic methods can show Apple Pay, Google Pay, Link, etc.
         allow_promotion_codes: true,
         phone_number_collection: { enabled: true },
-        customer_email: loggedInUser?.email ?? undefined,
+        customer_email: loggedInUser?.email ?? input.email ?? undefined,
         client_reference_id: loggedInUser ? loggedInUser.id.toString() : undefined,
         line_items: [
           {
@@ -148,7 +190,7 @@ export const paymentRouter = router({
     // Also check enrollments for payment type info
     const allEnrollments = await db.select().from(enrollments);
     
-    // Calculate revenue: each paid deposit could be $200 (deposit) or $597 (full)
+    // Calculate revenue: each paid deposit could be $200 (deposit) or full list/Kickstart
     // We look at enrollment payment type to determine amounts
     let totalRevenue = 0;
     for (const dep of paid) {
@@ -157,8 +199,8 @@ export const paymentRouter = router({
         e => e.stripePaymentIntentId === dep.stripePaymentIntentId
       );
       if (matchingEnrollment) {
-        totalRevenue += matchingEnrollment.paymentType === "full" ? 597 : 200;
-        if (matchingEnrollment.balancePaid) totalRevenue += 397; // balance paid
+        totalRevenue += matchingEnrollment.paymentType === "full" ? 1200 : 200;
+        if (matchingEnrollment.balancePaid) totalRevenue += 1000; // list balance; Kickstart balances are stored on the Stripe session
       } else {
         // Default to deposit amount if no enrollment match
         totalRevenue += 200;
@@ -204,7 +246,9 @@ export const paymentRouter = router({
       line_items: [{
         price_data: {
           currency: "usd",
-          unit_amount: 39700,
+          unit_amount: (await getKickstartUsed(ctx.user!.email))
+            ? reclaimQuote(true).balanceCents
+            : reclaimQuote(false).balanceCents,
           product_data: {
             name: "R.E.C.L.A.I.M. 6-Week Mind & Body Reset Coaches — Balance Payment",
             description: "Remaining balance for your 6-Week Mind & Body Reset Coaches program.",
@@ -256,8 +300,10 @@ export const paymentRouter = router({
     }
 
     // Calculate payment summary
-    const programCost = 597;
-    const depositAmount = enrollment.paymentType === "deposit" ? 200 : 597;
+    const kickstart = await getKickstartUsed(ctx.user!.email);
+    const quote = reclaimQuote(kickstart);
+    const programCost = quote.fullPrice;
+    const depositAmount = enrollment.paymentType === "deposit" ? quote.depositPrice : quote.fullPrice;
     const depositPaid = enrollment.depositPaid;
     const balancePaid = enrollment.balancePaid;
     const amountPaid = depositPaid ? (balancePaid ? programCost : depositAmount) : 0;
