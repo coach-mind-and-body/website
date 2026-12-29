@@ -1,0 +1,344 @@
+"use client";
+
+import { useMemo, useState } from "react";
+import { trpc } from "@/lib/trpc";
+import { SCORECARD_PROMPTS, emptyScorecard, type Scorecard } from "@shared/bellyReset";
+import { toast } from "sonner";
+
+const FOREST = "#305927";
+const GOLD = "#ca9c4e";
+const CREAM = "#faf6f1";
+
+export function BellyResetHomeCard({ onOpen }: { onOpen: () => void }) {
+  const { data } = trpc.challengeHub.state.useQuery(undefined, { retry: false });
+  return (
+    <button
+      type="button"
+      onClick={onOpen}
+      className="w-full text-left rounded-3xl overflow-hidden mb-4"
+      style={{ background: "white", border: "1px solid #f0e8e4" }}
+    >
+      <img src="/photos/lee-anne-sara.jpg" alt="Lee Anne Chapman and Sara Graham" className="w-full h-36 object-cover" />
+      <div className="p-5">
+        <p className="text-xs font-bold uppercase tracking-wide" style={{ color: GOLD }}>
+          With Lee Anne and Sara
+        </p>
+        <h3 className="text-2xl mt-1" style={{ fontFamily: "'Cormorant Garamond', serif", color: FOREST }}>
+          {data?.paid ? "Today’s reset is ready" : data?.rampJoined ? "Your gentle start is underway" : "Come walk into January with us"}
+        </h3>
+        <p className="text-sm mt-1" style={{ color: "#5c6758" }}>
+          A warm place for today’s myth, your Daily 3, and the women walking this with you.
+        </p>
+      </div>
+    </button>
+  );
+}
+
+export default function BellyResetHub({ onClose }: { onClose: () => void }) {
+  const utils = trpc.useUtils();
+  const state = trpc.challengeHub.state.useQuery();
+  const forms = trpc.forms.listMine.useQuery();
+  const [groupId, setGroupId] = useState<number | null>(null);
+  const [draft, setDraft] = useState("");
+  const [commentDraft, setCommentDraft] = useState<Record<number, string>>({});
+  const [score, setScore] = useState<Scorecard>(emptyScorecard());
+  const feed = trpc.challengeHub.feed.useQuery(
+    { groupId: groupId ?? 0 },
+    { enabled: !!groupId }
+  );
+
+  const refresh = () => {
+    void utils.challengeHub.state.invalidate();
+    void utils.challengeHub.feed.invalidate();
+  };
+
+  const joinRamp = trpc.challengeHub.joinRamp.useMutation({ onSuccess: refresh, onError: (e) => toast.error(e.message) });
+  const saveDaily3 = trpc.challengeHub.saveDaily3.useMutation({ onSuccess: refresh, onError: (e) => toast.error(e.message) });
+  const saveScore = trpc.challengeHub.saveScorecard.useMutation({ onSuccess: () => { toast.success("Saved. Thank you for noticing."); refresh(); }, onError: (e) => toast.error(e.message) });
+  const joinGroup = trpc.challengeHub.joinGroup.useMutation({ onSuccess: refresh, onError: (e) => toast.error(e.message) });
+  const checkOff = trpc.challengeHub.checkOff.useMutation({ onSuccess: refresh, onError: (e) => toast.error(e.message) });
+  const post = trpc.challengeHub.post.useMutation({
+    onSuccess: () => {
+      setDraft("");
+      toast.success("Shared with the group. You’re in today’s drawing.");
+      refresh();
+    },
+    onError: (e) => toast.error(e.message),
+  });
+  const like = trpc.challengeHub.like.useMutation({ onSuccess: refresh });
+  const comment = trpc.challengeHub.comment.useMutation({ onSuccess: refresh, onError: (e) => toast.error(e.message) });
+  const report = trpc.challengeHub.report.useMutation({ onSuccess: () => toast.success("Thank you. We’ll take a look."), onError: (e) => toast.error(e.message) });
+  const upload = trpc.challengeHub.uploadPhoto.useMutation();
+
+  const data = state.data;
+  const selectedGroup = data?.groups.find((group) => group.id === groupId) ?? data?.groups.find((group) => group.joined) ?? null;
+  const activeGroupId = groupId ?? selectedGroup?.id ?? null;
+  const dayChecks = data?.dayNumber ? data.checkins.days[data.dayNumber - 1] : null;
+  const beforeAfter = data?.scorecard;
+  const formRows = useMemo(() => forms.data ?? [], [forms.data]);
+
+  if (state.isLoading) {
+    return <div className="p-6" style={{ background: CREAM }}>Gathering today’s notes for you…</div>;
+  }
+  if (state.error) {
+    return (
+      <div className="p-6" style={{ background: CREAM }}>
+        <p>Sign in with the email you used when you joined, and we’ll open your place here.</p>
+        <button type="button" className="mt-3 font-bold" onClick={onClose}>Close</button>
+      </div>
+    );
+  }
+
+  return (
+    <div className="fixed inset-0 z-50 overflow-y-auto" style={{ background: CREAM }}>
+      <div className="max-w-xl mx-auto p-4 pb-16">
+        <div className="flex items-center justify-between mb-4">
+          <h2 className="text-3xl" style={{ fontFamily: "'Cormorant Garamond', serif", color: FOREST }}>Your reset</h2>
+          <button type="button" onClick={onClose} className="text-sm font-bold" style={{ color: FOREST }}>Close</button>
+        </div>
+
+        <section className="rounded-3xl overflow-hidden bg-white mb-4" style={{ border: "1px solid #f0e8e4" }}>
+          <img src="/photos/lee-anne-sara.jpg" alt="Lee Anne Chapman and Sara Graham" className="w-full h-40 object-cover" />
+          <div className="p-4">
+            <p className="text-sm" style={{ color: "#5c6758" }}>
+              We’re so glad you’re here. Start gently now, and we’ll meet you for the five days together.
+            </p>
+            {!data?.rampJoined && (
+              <button type="button" className="mt-3 rounded-full px-4 py-2 text-white font-bold" style={{ background: GOLD }} onClick={() => joinRamp.mutate()}>
+                Begin the two gentle weeks
+              </button>
+            )}
+            {!data?.paid && (
+              <a href={data?.checkoutUrl} className="inline-block mt-3 ml-2 rounded-full px-4 py-2 text-white font-bold" style={{ background: FOREST }}>
+                Save your seat for the five days
+              </a>
+            )}
+            {data?.facebookGroupUrl && (
+              <a href={data.facebookGroupUrl} className="block mt-3 text-sm font-bold" style={{ color: FOREST }}>
+                Join our Facebook group
+              </a>
+            )}
+          </div>
+        </section>
+
+        {data?.todayContent && data.dayNumber && (
+          <section className="rounded-3xl bg-white p-4 mb-4" style={{ border: "1px solid #f0e8e4" }}>
+            <p className="text-xs font-bold uppercase" style={{ color: GOLD }}>Day {data.dayNumber}</p>
+            <h3 className="text-xl mt-1" style={{ color: FOREST }}>{data.todayContent.truth}</h3>
+            <p className="text-sm mt-1">A myth we can set down: {data.todayContent.myth}</p>
+            <p className="text-sm mt-2">{data.todayContent.action}</p>
+            {data.todayContent.videoUrl ? (
+              <a href={data.todayContent.videoUrl} className="block mt-2 text-sm font-bold" style={{ color: FOREST }}>Watch today’s video</a>
+            ) : (
+              <p className="text-sm mt-2" style={{ color: "#5c6758" }}>Today’s video is coming soon.</p>
+            )}
+            <p className="text-sm mt-2">{data.todayContent.liveTime}</p>
+            {data.todayContent.liveUrl ? (
+              <a href={data.todayContent.liveUrl} className="block text-sm font-bold" style={{ color: FOREST }}>Join us live</a>
+            ) : (
+              <p className="text-sm" style={{ color: "#5c6758" }}>The live link will be here when it’s time.</p>
+            )}
+            <div className="mt-3 space-y-2">
+              {(["fuel", "move", "reset"] as const).map((key) => {
+                const open = data.unlocked[key];
+                return (
+                  <label key={key} className="flex items-center gap-2 text-sm">
+                    <input
+                      type="checkbox"
+                      disabled={!open || !data.paid}
+                      checked={!!dayChecks?.[key]}
+                      onChange={(e) => saveDaily3.mutate({ dayNumber: data.dayNumber!, key, value: e.target.checked })}
+                    />
+                    <span style={{ opacity: open ? 1 : 0.55 }}>
+                      {key === "fuel" ? "Fuel" : key === "move" ? "Move" : "Reset"}
+                      {!open ? " · opens on its day" : ""}
+                      {" · "}
+                      {data.todayContent?.[key]}
+                    </span>
+                  </label>
+                );
+              })}
+            </div>
+          </section>
+        )}
+
+        <section className="rounded-3xl bg-white p-4 mb-4" style={{ border: "1px solid #f0e8e4" }}>
+          <h3 className="font-bold" style={{ color: FOREST }}>This week, together</h3>
+          {data?.rampDay && data.rampGoals.find((goal) => goal.dayIndex === data.rampDay) && (
+            <p className="text-sm mt-2">{data.rampGoals.find((goal) => goal.dayIndex === data.rampDay)?.weekChallenge}</p>
+          )}
+          <div className="mt-3 space-y-2">
+            {data?.groups.map((group) => {
+              const progress = data.progress.find((row) => row.groupId === group.id);
+              return (
+                <div key={group.id} className="rounded-2xl p-3" style={{ background: CREAM }}>
+                  <div className="flex justify-between gap-2">
+                    <div>
+                      <p className="font-semibold" style={{ color: FOREST }}>{group.title}</p>
+                      <p className="text-xs" style={{ color: "#5c6758" }}>{group.dailyGoal || group.description}</p>
+                    </div>
+                    {!group.joined ? (
+                      <button type="button" className="text-xs font-bold" onClick={() => joinGroup.mutate({ groupId: group.id })}>Join us</button>
+                    ) : (
+                      <button type="button" className="text-xs font-bold" onClick={() => checkOff.mutate({ groupId: group.id })}>
+                        {progress?.checkedToday ? "Done for today" : "I did today’s promise"}
+                      </button>
+                    )}
+                  </div>
+                  {group.joined && (
+                    <button type="button" className="text-xs mt-2 font-bold" style={{ color: GOLD }} onClick={() => setGroupId(group.id)}>
+                      See the group
+                    </button>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        </section>
+
+        <section className="rounded-3xl bg-white p-4 mb-4" style={{ border: "1px solid #f0e8e4" }}>
+          <h3 className="font-bold" style={{ color: FOREST }}>How you’re feeling</h3>
+          <p className="text-xs mt-1" style={{ color: "#5c6758" }}>A quiet 1 to 10, just for you. This is education, not medical advice.</p>
+          {SCORECARD_PROMPTS.map((item) => (
+            <label key={item.key} className="flex items-center justify-between text-sm mt-2">
+              {item.label}
+              <input
+                type="number"
+                min={1}
+                max={10}
+                value={score[item.key]}
+                onChange={(e) => setScore({ ...score, [item.key]: Number(e.target.value) })}
+                className="w-16 h-9 border rounded-lg px-2"
+              />
+            </label>
+          ))}
+          <div className="flex gap-2 mt-3">
+            <button type="button" className="text-sm font-bold" onClick={() => saveScore.mutate({ which: data?.dayNumber ? "scoreDay1" : "scoreDay0", score })}>Save how I feel today</button>
+            <button type="button" className="text-sm font-bold" onClick={() => saveScore.mutate({ which: "scoreDay5", score })}>Save my Day 5 notes</button>
+          </div>
+          {beforeAfter && (
+            <div className="mt-3 text-sm">
+              <p className="font-semibold" style={{ color: FOREST }}>Before and after</p>
+              {beforeAfter.rows.map((row) => (
+                <p key={row.key}>{labelFor(row.key)}: {row.before ?? "—"} then {row.after ?? "—"}</p>
+              ))}
+            </div>
+          )}
+        </section>
+
+        <section className="rounded-3xl bg-white p-4 mb-4" style={{ border: "1px solid #f0e8e4" }}>
+          <h3 className="font-bold" style={{ color: FOREST }}>Little celebrations</h3>
+          <p className="text-sm mt-1">
+            {data?.giveawayEntries
+              ? `You have ${data.giveawayEntries} ${data.giveawayEntries === 1 ? "entry" : "entries"} so far. Share with the group and you’re in.`
+              : "Share with the group and you’re in today’s drawing."}
+          </p>
+          {data?.announcedWinners.length ? data.announcedWinners.map((winner) => (
+            <p key={`${winner.dayDate}-${winner.winnerName}`} className="text-sm">Congratulations, {winner.winnerName}.</p>
+          )) : (
+            <p className="text-sm mt-1" style={{ color: "#5c6758" }}>Winners will be celebrated here.</p>
+          )}
+          {data?.referralLink && (
+            <p className="text-sm mt-2 break-all">Invite a friend with your link: {data.referralLink}. Friends who joined: {data.paidReferrals}.</p>
+          )}
+        </section>
+
+        {formRows.length > 0 && (
+          <section className="rounded-3xl bg-white p-4 mb-4" style={{ border: "1px solid #f0e8e4" }}>
+            <h3 className="font-bold" style={{ color: FOREST }}>A few notes for you</h3>
+            {formRows.map((form) => (
+              <p key={form.id} className="text-sm mt-1">{form.title}</p>
+            ))}
+            <p className="text-xs mt-2" style={{ color: "#5c6758" }}>You can fill these in from Programs, whenever you’re ready.</p>
+          </section>
+        )}
+
+        {data?.showKickstart && data.kickstartUrl && (
+          <section className="rounded-3xl p-4 mb-4 text-white" style={{ background: FOREST }}>
+            <h3 className="text-xl" style={{ fontFamily: "'Cormorant Garamond', serif" }}>Your next six weeks</h3>
+            <p className="text-sm mt-1">We saved a private invitation just for you.</p>
+            <a href={data.kickstartUrl} className="inline-block mt-3 rounded-full px-4 py-2 font-bold" style={{ background: GOLD }}>Open your invitation</a>
+          </section>
+        )}
+
+        {activeGroupId && (
+          <section className="rounded-3xl bg-white p-4 mb-4" style={{ border: "1px solid #f0e8e4" }}>
+            <h3 className="font-bold" style={{ color: FOREST }}>Our group</h3>
+            {data?.facebookGroupUrl && (
+              <a href={data.facebookGroupUrl} className="block text-sm font-bold mt-1" style={{ color: FOREST }}>Join our Facebook group</a>
+            )}
+            <textarea value={draft} onChange={(e) => setDraft(e.target.value)} className="w-full mt-3 min-h-[80px] border rounded-xl p-2" placeholder="What did you notice today?" />
+            <div className="flex gap-2 mt-2">
+              <button
+                type="button"
+                className="rounded-full px-4 py-2 text-white text-sm font-bold"
+                style={{ background: GOLD }}
+                onClick={() => activeGroupId && post.mutate({ groupId: activeGroupId, body: draft })}
+              >
+                Share
+              </button>
+              <label className="text-sm font-bold self-center">
+                Add a photo
+                <input
+                  type="file"
+                  accept="image/*"
+                  className="hidden"
+                  onChange={async (e) => {
+                    const file = e.target.files?.[0];
+                    if (!file || !activeGroupId) return;
+                    const base64Data = await fileToBase64(file);
+                    const uploaded = await upload.mutateAsync({ mimeType: file.type === "image/png" ? "image/png" : "image/jpeg", base64Data });
+                    post.mutate({ groupId: activeGroupId, body: draft || "A little photo from today", photoUrl: uploaded.url });
+                  }}
+                />
+              </label>
+            </div>
+            <div className="mt-4 space-y-3">
+              {(feed.data?.length ?? 0) === 0 && (
+                <p className="text-sm" style={{ color: "#5c6758" }}>Be the first to say hello. We’re right here with you.</p>
+              )}
+              {feed.data?.map((item) => (
+                <article key={item.id} className="rounded-2xl p-3" style={{ background: CREAM }}>
+                  <p className="text-xs font-bold" style={{ color: GOLD }}>{item.pinned ? "From Lee Anne and Sara · " : ""}{item.displayName}</p>
+                  <p className="text-sm mt-1">{item.body}</p>
+                  {item.photoUrl && <img src={item.photoUrl} alt="" className="mt-2 rounded-xl max-h-56" />}
+                  <div className="flex gap-3 mt-2 text-xs font-bold">
+                    <button type="button" onClick={() => like.mutate({ postId: item.id })}>{item.likedByMe ? "Loved" : "Love"} · {item.likeCount}</button>
+                    <button type="button" onClick={() => report.mutate({ postId: item.id, reason: "Please review this post" })}>Let us know</button>
+                  </div>
+                  {item.comments.map((row) => (
+                    <p key={row.id} className="text-xs mt-1">{row.displayName}: {row.body}</p>
+                  ))}
+                  <div className="flex gap-2 mt-2">
+                    <input
+                      value={commentDraft[item.id] ?? ""}
+                      onChange={(e) => setCommentDraft({ ...commentDraft, [item.id]: e.target.value })}
+                      className="flex-1 h-9 border rounded-lg px-2 text-sm"
+                      placeholder="Add a kind word"
+                    />
+                    <button type="button" className="text-xs font-bold" onClick={() => comment.mutate({ postId: item.id, body: commentDraft[item.id] ?? "" })}>Send</button>
+                  </div>
+                </article>
+              ))}
+            </div>
+          </section>
+        )}
+
+        <p className="text-xs" style={{ color: "#5c6758" }}>{data?.medical}</p>
+      </div>
+    </div>
+  );
+}
+
+function labelFor(key: string) {
+  return key.charAt(0).toUpperCase() + key.slice(1);
+}
+
+function fileToBase64(file: File): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(String(reader.result ?? ""));
+    reader.onerror = () => reject(reader.error);
+    reader.readAsDataURL(file);
+  });
+}

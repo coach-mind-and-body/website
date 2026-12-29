@@ -16,6 +16,7 @@ struct HabitsView: View {
     @State private var cycle = CycleStore()
     @State private var showCycle = false
     @State private var cycleDate = MountainDate.today()
+    @State private var showBellyHub = false
     @Environment(\.openURL) private var openURL
     @Environment(CampaignStore.self) private var campaign: CampaignStore?
 
@@ -73,6 +74,10 @@ struct HabitsView: View {
                 }
             }
             .task(id: model.sessionEpoch) {
+                if DeepLink.pendingBellyHub {
+                    DeepLink.pendingBellyHub = false
+                    showBellyHub = true
+                }
                 await model.load()
                 await health.refreshToday()
                 await model.syncFromHealth()
@@ -106,6 +111,15 @@ struct HabitsView: View {
             .sheet(isPresented: $showCycle) {
                 CycleLogSheet(store: cycle, health: health, dateStr: cycleDate)
             }
+            .sheet(isPresented: $showBellyHub) {
+                BellyResetHubView(auth: auth, onClose: { showBellyHub = false })
+            }
+            .onReceive(NotificationCenter.default.publisher(for: .mbrOpenDeepLink)) { _ in
+                if DeepLink.pendingBellyHub {
+                    DeepLink.pendingBellyHub = false
+                    showBellyHub = true
+                }
+            }
             } controls: {
                 habitControls
             }
@@ -114,6 +128,34 @@ struct HabitsView: View {
 
     private var habitControls: some View {
         HomeOpenPane(model: model, food: food, auth: auth)
+    }
+
+    private var bellyResetHomeCard: some View {
+        Button {
+            showBellyHub = true
+        } label: {
+            HTCard {
+                AsyncImage(url: AppConfig.apiRoot.appending(path: "photos/lee-anne-sara.jpg")) { image in
+                    image.resizable().scaledToFill()
+                } placeholder: {
+                    HTTheme.cream
+                }
+                .frame(height: 120)
+                .clipped()
+                .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+                Text("With Lee Anne and Sara")
+                    .font(.caption.weight(.bold))
+                    .foregroundStyle(HTTheme.gold)
+                    .textCase(.uppercase)
+                Text("Come walk into January with us")
+                    .font(.headline)
+                    .foregroundStyle(HTTheme.forest)
+                Text("A warm place for today’s myth, your Daily 3, and the women walking this with you.")
+                    .font(.caption)
+                    .foregroundStyle(HTTheme.muted)
+            }
+        }
+        .buttonStyle(.plain)
     }
 
     private var guestBanner: some View {
@@ -208,6 +250,7 @@ struct HabitsView: View {
                     if let campaign, campaign.calendar != nil {
                         CampaignHomeCard(store: campaign)
                     }
+                    bellyResetHomeCard
                     healthStrip
                     habitsCard
                 }

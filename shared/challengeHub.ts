@@ -1,0 +1,207 @@
+import { BELLY_RESET_DAYS, SCORECARD_KEYS, type Daily3Day, type Daily3Key, type Scorecard } from "./bellyReset";
+import { SITE_URL } from "./brand";
+
+export const CHALLENGE_HUB_PATH = "/habit-tracker?focus=belly-reset";
+export const BELLY_RESET_CHECKOUT_PATH = "/belly-reset";
+
+export type ChallengeGroupKind = "ramp" | "challenge" | "fast" | "custom";
+
+export type DayContent = {
+  dayNumber: number;
+  myth: string;
+  truth: string;
+  practice: string;
+  fuel: string;
+  move: string;
+  reset: string;
+  videoUrl: string;
+  action: string;
+  liveTime: string;
+  liveUrl: string;
+};
+
+export const DEFAULT_DAY_CONTENT: DayContent[] = BELLY_RESET_DAYS.map((day) => ({
+  dayNumber: day.n,
+  myth: day.myth,
+  truth: day.truth,
+  practice: day.practice,
+  fuel: day.fuel,
+  move: day.move,
+  reset: day.reset,
+  videoUrl: "",
+  action: day.practice,
+  liveTime: "Today’s live time will be posted here.",
+  liveUrl: "",
+}));
+
+const MEMBER_FALLBACKS: Record<string, string> = {
+  video: "Today’s video is coming soon.",
+  live: "Today’s live time will be posted here.",
+  action: "Today’s gentle step is on its way.",
+  ramp: "This week we’re keeping it simple, one small promise at a time.",
+};
+
+/** Member screens never show internal notes. Admin editors still see the stored text. */
+export function memberCopy(text: string | null | undefined, fallback: string): string {
+  const clean = (text ?? "").trim();
+  if (!clean) return fallback;
+  if (/placeholder|finalize|todo|admin|editable|stripe|enrollment/i.test(clean)) return fallback;
+  return clean;
+}
+
+export function memberFallbacks() {
+  return MEMBER_FALLBACKS;
+}
+
+/** Day 1 unlocks Fuel, Day 2 adds Move, Day 3 onward unlocks Reset. Friday uses all three. */
+export function daily3Unlocked(dayNumber: number): Record<Daily3Key, boolean> {
+  const day = Math.max(0, Math.floor(dayNumber));
+  return {
+    fuel: day >= 1,
+    move: day >= 2,
+    reset: day >= 3,
+  };
+}
+
+export function applyDaily3Toggle(opts: {
+  dayNumber: number;
+  current: Daily3Day;
+  key: Daily3Key;
+  value: boolean;
+}): Daily3Day {
+  const unlocked = daily3Unlocked(opts.dayNumber);
+  if (!unlocked[opts.key]) {
+    throw new Error("We’ll open that Daily 3 box when its day arrives.");
+  }
+  return { ...opts.current, [opts.key]: opts.value };
+}
+
+export function scorecardBeforeAfter(before: Scorecard | null, after: Scorecard | null) {
+  if (!before && !after) return null;
+  const rows = SCORECARD_KEYS.map((key) => {
+    const start = before?.[key] ?? null;
+    const end = after?.[key] ?? null;
+    return {
+      key,
+      before: start,
+      after: end,
+      delta: start != null && end != null ? end - start : null,
+    };
+  });
+  return { rows, before, after };
+}
+
+export function displayMemberName(fullName: string | null | undefined, firstName?: string | null): string {
+  const source = (fullName ?? firstName ?? "").trim();
+  if (!source) return "Member";
+  const parts = source.split(/\s+/).filter(Boolean);
+  const first = parts[0] ?? "Member";
+  if (parts.length === 1) return first;
+  const last = parts[parts.length - 1] ?? "";
+  const initial = last.charAt(0).toUpperCase();
+  return initial ? `${first} ${initial}.` : first;
+}
+
+const BLOCKED = [
+  "fuck",
+  "shit",
+  "bitch",
+  "asshole",
+  "cunt",
+  "nigger",
+  "faggot",
+  "kill yourself",
+  "kys",
+];
+
+export function containsAbuse(text: string): boolean {
+  const normalized = text.toLowerCase().replace(/[^a-z0-9\s]/g, " ");
+  return BLOCKED.some((word) => normalized.includes(word));
+}
+
+export function assertCleanText(text: string, label = "Post"): string {
+  const clean = text.trim();
+  if (!clean) throw new Error(`${label} cannot be empty.`);
+  if (clean.length > 2000) throw new Error(`${label} is too long.`);
+  if (containsAbuse(clean)) throw new Error("Let’s keep this a kind place. Try saying that another way.");
+  return clean;
+}
+
+export function canSeeGroupFeed(opts: { isAdmin: boolean; isMember: boolean }): boolean {
+  return opts.isAdmin || opts.isMember;
+}
+
+export function canPostToGroup(opts: { isAdmin: boolean; isMember: boolean }): boolean {
+  return opts.isAdmin || opts.isMember;
+}
+
+export function canSeePost(opts: {
+  isAdmin: boolean;
+  isMember: boolean;
+  hidden: boolean;
+  deleted: boolean;
+}): boolean {
+  if (opts.deleted) return opts.isAdmin;
+  if (!canSeeGroupFeed(opts)) return false;
+  if (opts.hidden) return opts.isAdmin;
+  return true;
+}
+
+export function giveawayAlreadyEntered(existingEmails: Iterable<string>, email: string): boolean {
+  const needle = email.trim().toLowerCase();
+  for (const item of existingEmails) {
+    if (item.trim().toLowerCase() === needle) return true;
+  }
+  return false;
+}
+
+export type PushSettings = {
+  dailyReminderEnabled: boolean;
+  dailyReminderTime: string;
+  liveEventEnabled: boolean;
+  coachPostEnabled: boolean;
+  scheduledPushEnabled: boolean;
+};
+
+export const DEFAULT_PUSH_SETTINGS: PushSettings = {
+  dailyReminderEnabled: false,
+  dailyReminderTime: "08:00",
+  liveEventEnabled: false,
+  coachPostEnabled: false,
+  scheduledPushEnabled: false,
+};
+
+/** Deploy and boot never send. Admin must turn a channel on, and the member must allow challenge pushes. */
+export function pushShouldSend(opts: {
+  channelEnabled: boolean;
+  memberChallengePushEnabled: boolean;
+  due: boolean;
+  alreadySent: boolean;
+  deployBoot?: boolean;
+}): boolean {
+  if (opts.deployBoot) return false;
+  if (!opts.channelEnabled) return false;
+  if (!opts.memberChallengePushEnabled) return false;
+  if (!opts.due) return false;
+  if (opts.alreadySent) return false;
+  return true;
+}
+
+export function referralLink(code: string | null | undefined): string | null {
+  if (!code) return null;
+  return `${SITE_URL}${BELLY_RESET_CHECKOUT_PATH}?ref=${encodeURIComponent(code)}`;
+}
+
+export function checkoutLink(): string {
+  return `${SITE_URL}${BELLY_RESET_CHECKOUT_PATH}`;
+}
+
+export function kickstartLink(token: string | null | undefined): string | null {
+  if (!token) return null;
+  return `${SITE_URL}/enroll?kickstart=${encodeURIComponent(token)}`;
+}
+
+export function facebookGroupVisible(url: string | null | undefined): string | null {
+  const clean = url?.trim() ?? "";
+  return clean ? clean : null;
+}

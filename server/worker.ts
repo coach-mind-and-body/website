@@ -5,6 +5,7 @@ import { startYoutubePoller } from "./youtubePoller";
 import { startSequencePoller } from "./sequencePoller";
 import { startBellyResetPoller } from "./bellyResetPoller";
 import { startHabitReminderPoller } from "./habitReminderPoller";
+import { processChallengeHubPushes } from "./challengeHubPush";
 import { startCoachReplyEmailPoller } from "./coachMessageNotify";
 import { startDay42ReviewPoller } from "./day42ReviewPoller";
 import { processScheduledCampaigns } from "./crm/campaignJob";
@@ -27,6 +28,13 @@ startBellyResetPoller();
 
 // Daily habit push reminders (~8:00 PM America/Denver)
 startHabitReminderPoller();
+
+// Challenge hub pushes stay off until admin enables them. Boot does not send.
+setInterval(() => {
+  processChallengeHubPushes().catch((err) =>
+    console.error("[Challenge Hub Push] Error:", err)
+  );
+}, 60_000);
 
 // Email a client if Lee Anne's in-app reply is still unread after ~10 minutes.
 startCoachReplyEmailPoller();

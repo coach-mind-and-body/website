@@ -38,6 +38,8 @@ export async function getDb() {
       .then((mod) => mod.ensureAlumniContinuitySchema(db))
       .then(() => import("./ensureBellyResetSchema"))
       .then((mod) => mod.ensureBellyResetSchema(db))
+      .then(() => import("./ensureChallengeHubSchema"))
+      .then((mod) => mod.ensureChallengeHubSchema(db))
       .catch((error) => {
         schemaReady = null;
         console.error("[Database] Schema ensure failed:", error);
