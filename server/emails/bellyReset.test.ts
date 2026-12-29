@@ -1,7 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { BELLY_TYPES } from "@shared/bellyReset";
 import { bellyTypePersonalLine, buildBellyResetEmail } from "./bellyReset";
-import { buildRampUpEmail, buildRemarketingEmail } from "./bellyResetExtras";
+import { buildRampUpEmail } from "./bellyResetExtras";
+import { renderDefaultRemarketingEmail } from "./bellyResetRemarketing";
+import { sampleRemarketingMergeValues } from "@shared/bellyResetRemarketing";
 
 describe("Belly Reset emails", () => {
   it("builds Day 0 welcome with the body-awareness scorecard and Jan 18 dates", () => {
@@ -74,7 +76,8 @@ describe("Belly Reset emails", () => {
       body: "[PLACEHOLDER] Drink your water.",
     });
     expect(ramp.html).toContain("$9.99");
-    const remarket = buildRemarketingEmail({ firstName: "Mia", step: 0 });
+    const remarket = renderDefaultRemarketingEmail(0, sampleRemarketingMergeValues());
     expect(remarket.html).toContain("12 Days of Christmas");
+    expect(remarket.subject).toBe("You did the 12 Days. Here is what comes next");
   });
 });
