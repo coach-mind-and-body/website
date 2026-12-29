@@ -1,13 +1,41 @@
 import { sql } from "drizzle-orm";
 import type { getDb } from "./db";
-import { BELLY_RESET_DEFAULT_START } from "@shared/bellyReset";
+import {
+  BELLY_RESET_DEFAULT_START,
+  BELLY_RESET_OLD_DEFAULT_START,
+  DEFAULT_RAMP_GOALS,
+  RAMP_DEFAULT_END,
+  RAMP_DEFAULT_START,
+} from "@shared/bellyReset";
 
 type Db = NonNullable<Awaited<ReturnType<typeof getDb>>>;
+
+function isAlreadyApplied(err: unknown): boolean {
+  const text = String((err as { code?: string })?.code ?? "") + String(err) + String((err as { cause?: unknown })?.cause ?? "");
+  return (
+    text.includes("ER_DUP_FIELDNAME") ||
+    text.includes("Duplicate column") ||
+    text.includes("1060") ||
+    text.includes("ER_DUP_KEYNAME")
+  );
+}
+
+async function runIgnoring(db: Db, statement: string): Promise<void> {
+  try {
+    await db.execute(sql.raw(statement));
+  } catch (err) {
+    if (isAlreadyApplied(err)) return;
+    throw err;
+  }
+}
 
 const CREATE_SETTINGS = `
 CREATE TABLE IF NOT EXISTS \`belly_reset_settings\` (
   \`id\` int NOT NULL,
   \`startDate\` date NOT NULL,
+  \`rampStartDate\` date NULL,
+  \`rampEndDate\` date NULL,
+  \`remarketingEnabled\` boolean NOT NULL DEFAULT false,
   \`updatedAt\` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   PRIMARY KEY (\`id\`)
 )
@@ -24,6 +52,15 @@ CREATE TABLE IF NOT EXISTS \`belly_reset_signups\` (
   \`scoreDay1\` int NULL,
   \`scoreDay5\` int NULL,
   \`claimToken\` varchar(64) NOT NULL,
+  \`paidAt\` timestamp NULL,
+  \`stripeSessionId\` varchar(255) NULL,
+  \`referralCode\` varchar(24) NULL,
+  \`referredByCode\` varchar(24) NULL,
+  \`scoreDay0Json\` text NULL,
+  \`scoreDay1Json\` text NULL,
+  \`scoreDay5Json\` text NULL,
+  \`rewardEarnedAt\` timestamp NULL,
+  \`rewardChoice\` varchar(40) NULL,
   \`createdAt\` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP,
   \`updatedAt\` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   PRIMARY KEY (\`id\`),
@@ -42,19 +79,148 @@ CREATE TABLE IF NOT EXISTS \`belly_reset_email_sends\` (
 )
 `;
 
+const CREATE_PENDING = `
+CREATE TABLE IF NOT EXISTS \`belly_reset_pending_checkouts\` (
+  \`id\` int AUTO_INCREMENT NOT NULL,
+  \`email\` varchar(320) NOT NULL,
+  \`firstName\` varchar(120) NULL,
+  \`bellyType\` varchar(40) NULL,
+  \`referredByCode\` varchar(24) NULL,
+  \`stripeSessionId\` varchar(255) NOT NULL,
+  \`createdAt\` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (\`id\`),
+  UNIQUE KEY \`belly_reset_pending_session\` (\`stripeSessionId\`)
+)
+`;
+
+const CREATE_RAMP_SIGNUPS = `
+CREATE TABLE IF NOT EXISTS \`belly_reset_ramp_signups\` (
+  \`id\` int AUTO_INCREMENT NOT NULL,
+  \`email\` varchar(320) NOT NULL,
+  \`firstName\` varchar(120) NULL,
+  \`bellyType\` varchar(40) NULL,
+  \`createdAt\` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (\`id\`),
+  UNIQUE KEY \`belly_reset_ramp_email\` (\`email\`)
+)
+`;
+
+const CREATE_RAMP_GOALS = `
+CREATE TABLE IF NOT EXISTS \`belly_reset_ramp_goals\` (
+  \`dayIndex\` int NOT NULL,
+  \`subject\` varchar(255) NOT NULL,
+  \`body\` text NOT NULL,
+  \`weekChallenge\` text NULL,
+  PRIMARY KEY (\`dayIndex\`)
+)
+`;
+
+const CREATE_RAMP_SENDS = `
+CREATE TABLE IF NOT EXISTS \`belly_reset_ramp_sends\` (
+  \`id\` int AUTO_INCREMENT NOT NULL,
+  \`signupId\` int NOT NULL,
+  \`dayIndex\` int NOT NULL,
+  \`sentAt\` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (\`id\`),
+  UNIQUE KEY \`belly_reset_ramp_sends_day\` (\`signupId\`, \`dayIndex\`)
+)
+`;
+
+const CREATE_GIVEAWAY_ENTRIES = `
+CREATE TABLE IF NOT EXISTS \`belly_reset_giveaway_entries\` (
+  \`id\` int AUTO_INCREMENT NOT NULL,
+  \`dayDate\` date NOT NULL,
+  \`name\` varchar(120) NOT NULL,
+  \`email\` varchar(320) NOT NULL,
+  \`posted\` text NOT NULL,
+  \`link\` varchar(1000) NULL,
+  \`createdAt\` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (\`id\`)
+)
+`;
+
+const CREATE_GIVEAWAY_DRAWS = `
+CREATE TABLE IF NOT EXISTS \`belly_reset_giveaway_draws\` (
+  \`id\` int AUTO_INCREMENT NOT NULL,
+  \`dayDate\` date NOT NULL,
+  \`winnerEntryId\` int NOT NULL,
+  \`winnerName\` varchar(120) NOT NULL,
+  \`winnerEmail\` varchar(320) NOT NULL,
+  \`drawnAt\` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (\`id\`)
+)
+`;
+
+const CREATE_REMARKET_SENDS = `
+CREATE TABLE IF NOT EXISTS \`belly_reset_remarketing_sends\` (
+  \`id\` int AUTO_INCREMENT NOT NULL,
+  \`email\` varchar(320) NOT NULL,
+  \`step\` int NOT NULL,
+  \`sentAt\` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (\`id\`),
+  UNIQUE KEY \`belly_reset_remarketing_step\` (\`email\`, \`step\`)
+)
+`;
+
 let ready: Promise<void> | null = null;
 
-/** Idempotent Belly Reset tables + default Jan 4, 2027 start. Safe on every boot. */
+/** Idempotent Belly Reset tables. Safe on every boot. Remarketing stays off. */
 export async function ensureBellyResetSchema(db: Db): Promise<void> {
   if (!ready) {
     ready = (async () => {
       await db.execute(sql.raw(CREATE_SETTINGS));
       await db.execute(sql.raw(CREATE_SIGNUPS));
       await db.execute(sql.raw(CREATE_SENDS));
+      await db.execute(sql.raw(CREATE_PENDING));
+      await db.execute(sql.raw(CREATE_RAMP_SIGNUPS));
+      await db.execute(sql.raw(CREATE_RAMP_GOALS));
+      await db.execute(sql.raw(CREATE_RAMP_SENDS));
+      await db.execute(sql.raw(CREATE_GIVEAWAY_ENTRIES));
+      await db.execute(sql.raw(CREATE_GIVEAWAY_DRAWS));
+      await db.execute(sql.raw(CREATE_REMARKET_SENDS));
+
+      await runIgnoring(db, "ALTER TABLE `belly_reset_settings` ADD COLUMN `rampStartDate` date NULL");
+      await runIgnoring(db, "ALTER TABLE `belly_reset_settings` ADD COLUMN `rampEndDate` date NULL");
+      await runIgnoring(
+        db,
+        "ALTER TABLE `belly_reset_settings` ADD COLUMN `remarketingEnabled` boolean NOT NULL DEFAULT false"
+      );
+      for (const col of [
+        "ADD COLUMN `paidAt` timestamp NULL",
+        "ADD COLUMN `stripeSessionId` varchar(255) NULL",
+        "ADD COLUMN `referralCode` varchar(24) NULL",
+        "ADD COLUMN `referredByCode` varchar(24) NULL",
+        "ADD COLUMN `scoreDay0Json` text NULL",
+        "ADD COLUMN `scoreDay1Json` text NULL",
+        "ADD COLUMN `scoreDay5Json` text NULL",
+        "ADD COLUMN `rewardEarnedAt` timestamp NULL",
+        "ADD COLUMN `rewardChoice` varchar(40) NULL",
+      ]) {
+        await runIgnoring(db, `ALTER TABLE \`belly_reset_signups\` ${col}`);
+      }
+
       await db.execute(sql`
-        INSERT IGNORE INTO belly_reset_settings (id, startDate)
-        VALUES (1, ${BELLY_RESET_DEFAULT_START})
+        INSERT IGNORE INTO belly_reset_settings (id, startDate, rampStartDate, rampEndDate, remarketingEnabled)
+        VALUES (1, ${BELLY_RESET_DEFAULT_START}, ${RAMP_DEFAULT_START}, ${RAMP_DEFAULT_END}, false)
       `);
+      await db.execute(sql`
+        UPDATE belly_reset_settings
+        SET startDate = ${BELLY_RESET_DEFAULT_START}
+        WHERE id = 1 AND startDate = ${BELLY_RESET_OLD_DEFAULT_START}
+      `);
+      await db.execute(sql`
+        UPDATE belly_reset_settings
+        SET rampStartDate = COALESCE(rampStartDate, ${RAMP_DEFAULT_START}),
+            rampEndDate = COALESCE(rampEndDate, ${RAMP_DEFAULT_END})
+        WHERE id = 1
+      `);
+
+      for (const goal of DEFAULT_RAMP_GOALS) {
+        await db.execute(sql`
+          INSERT IGNORE INTO belly_reset_ramp_goals (dayIndex, subject, body, weekChallenge)
+          VALUES (${goal.dayIndex}, ${goal.subject}, ${goal.body}, ${goal.weekChallenge})
+        `);
+      }
     })().catch((err) => {
       ready = null;
       throw err;

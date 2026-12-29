@@ -53,7 +53,7 @@ export const REAL_FOOD_RESET = {
   offerClosesDate: "2026-11-01",
   offerClosesLabel: "November 1",
   paidProgram: "6 Habits in 6 Weeks to Quiet Food Noise",
-  paidPrice: "$597",
+  paidPrice: "$1,200",
   paidProgramPath: "/reclaim-invite",
   segment: "leadgen_real_food_reset",
   welcomeVideoId: "-c7-sQUW46M",

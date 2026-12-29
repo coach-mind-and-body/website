@@ -13,7 +13,7 @@ import {
 } from "@/hooks/useMetaParams";
 import { useGoogleAnalytics } from "@/hooks/useGoogleAnalytics";
 
-/** Full rate for value anchor. Intro price = PROGRAM.fullPrice ($597). Matches ad videos. */
+/** List price. Kickstart $597 is only for paid Belly Reset participants, applied at checkout. */
 const USUAL_PRICE = 1200;
 /** Intro cohort — first N enrollments at intro rate. */
 const SPOTS = 10;
@@ -616,8 +616,8 @@ export default function ReclaimInviteClient() {
             <div className="space-y-3 sm:space-y-4">
               {[
                 {
-                  q: `Is the $${PROGRAM.fullPrice} only for the first ${SPOTS}?`,
-                  a: `Yes. Intro pricing of $${PROGRAM.fullPrice} is for the first ${SPOTS} women who enroll in this cohort, or until ${COHORT_WINDOW} — whichever comes first. After that, the full rate is $${USUAL_PRICE}.`,
+                  q: `Is the 6-week program $${PROGRAM.fullPrice}?`,
+                  a: `Yes. The list price is $${PROGRAM.fullPrice}. Paid 5-Day Belly Reset participants receive the New Year's Kickstart price of $597, applied at checkout from their enrollment.`,
                 },
                 {
                   q: "Is this a diet program?",

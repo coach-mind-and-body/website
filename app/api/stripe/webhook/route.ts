@@ -100,7 +100,12 @@ async function processStripeEvent(event: Stripe.Event) {
       const clientPhone = session.customer_details?.phone ?? null;
       
       try {
-        if (isContinuityCheckout(session)) {
+        if (session.metadata?.product === "belly_reset") {
+          const { confirmBellyResetCheckout } = await import("@/server/bellyReset");
+          if (session.payment_status === "paid") {
+            await confirmBellyResetCheckout(session);
+          }
+        } else if (isContinuityCheckout(session)) {
           const stripe = getStripe();
           await applyContinuityCheckoutCompleted(db, session, stripe);
           const amount = session.amount_total ?? 2900;
@@ -288,7 +293,7 @@ async function processStripeEvent(event: Stripe.Event) {
           const paymentIntentId = session.payment_intent as string ?? null;
           
           // Fire Meta Conversions API Purchase event
-          const reclaimAmount = session.amount_total ?? (plan === "full" ? 59700 : 20000); // $597 full or $200 deposit
+          const reclaimAmount = session.amount_total ?? (plan === "full" ? 120000 : 20000);
           if (reclaimAmount > 0) {
             await firePurchaseFromSession(session, {
               value: reclaimAmount,
@@ -508,7 +513,7 @@ async function processStripeEvent(event: Stripe.Event) {
                     <p style="margin:0 0 8px;font-size:18px;font-weight:700;color:#3a5a3a;">${clientName}</p>
                     <p style="margin:0;font-size:16px;color:#4a4a4a;"><strong>Email:</strong> <a href="mailto:${clientEmail}" style="color:#c9a96e;">${clientEmail}</a></p>
                     ${clientPhone ? `<p style="margin:8px 0 0;font-size:16px;color:#4a4a4a;"><strong>Phone:</strong> <a href="tel:${clientPhone}" style="color:#c9a96e;">${clientPhone}</a></p>` : ""}
-                    <p style="margin:8px 0 0;font-size:14px;color:#6a6a6a;">${plan === "full" ? "Paid in full: $597" : "Deposit paid: $200 (balance $397 remaining)"}</p>
+                    <p style="margin:8px 0 0;font-size:14px;color:#6a6a6a;">${plan === "full" ? `Paid in full: $${((session.amount_total ?? 120000) / 100).toLocaleString("en-US")}` : "Deposit paid: $200"}</p>
                     <p style="margin:8px 0 0;font-size:14px;color:#6a6a6a;">${userId ? `✅ Portal user #${userId} + enrollment created` : "⚠️ Could not create enrollment — check logs"}</p>
                   </div>
                   <hr style="border:none;border-top:1px solid #e8e0d8;margin:28px 0;" />
@@ -516,7 +521,7 @@ async function processStripeEvent(event: Stripe.Event) {
                 </div>
               </div>
             `,
-            textBody: `New RECLAIM Client!\n\nName: ${clientName}\nEmail: ${clientEmail}\nPhone: ${clientPhone ?? "n/a"}\nPayment: ${plan === "full" ? "Full $597" : "$200 deposit (balance $397 remaining)"}\n${userId ? `Enrollment created (user ${userId}).` : "WARNING: enrollment not created."}`,
+            textBody: `New RECLAIM Client!\n\nName: ${clientName}\nEmail: ${clientEmail}\nPhone: ${clientPhone ?? "n/a"}\nPayment: ${plan === "full" ? `Full $${((session.amount_total ?? 120000) / 100).toLocaleString("en-US")}` : "$200 deposit"}\n${userId ? `Enrollment created (user ${userId}).` : "WARNING: enrollment not created."}`,
           });
         }
       } catch (dbErr) {

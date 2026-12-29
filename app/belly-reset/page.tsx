@@ -3,7 +3,7 @@ import BellyResetClient from "./BellyResetClient";
 
 const title = "The 5-Day Belly Reset";
 const description =
-  "A free 5-day reset for women 45-65 who are doing everything right and still can't zip their jeans. Hosted by LeeAnne Chapman and Sara Graham.";
+  "A 5-day reset for women 45-65. Hosted by LeeAnne Chapman and Sara Graham. Free ramp-up, then the $9.99 challenge.";
 
 export const metadata: Metadata = {
   title,
@@ -25,8 +25,14 @@ export const metadata: Metadata = {
 export default async function Page({
   searchParams,
 }: {
-  searchParams: Promise<{ belly_type?: string }>;
+  searchParams: Promise<{ belly_type?: string; ref?: string; session_id?: string; paid?: string }>;
 }) {
   const params = await searchParams;
-  return <BellyResetClient bellyTypeParam={params.belly_type ?? null} />;
+  return (
+    <BellyResetClient
+      bellyTypeParam={params.belly_type ?? null}
+      referralParam={params.ref ?? null}
+      sessionIdParam={params.session_id ?? null}
+    />
+  );
 }

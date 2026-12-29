@@ -46,7 +46,7 @@ const FAQ = [
   },
   {
     q: "What is the $200 deposit option?",
-    a: "You can secure your spot with a non-refundable $200 deposit and pay the remaining $397 balance before your first session. The full $597 payment is also available if you prefer to pay upfront.",
+    a: "You can secure your spot with a non-refundable $200 deposit and pay the remaining $1,000 balance before your first session. The full $1,200 payment is also available if you prefer to pay upfront. Paid 5-Day Belly Reset participants receive the New Year's Kickstart price of $597.",
   },
   {
     q: "How quickly will I see results?",

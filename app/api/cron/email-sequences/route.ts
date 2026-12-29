@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { processEmailSequences } from "@/server/sequences";
-import { processBellyResetEmails } from "@/server/bellyReset";
+import { processBellyResetJobs } from "@/server/bellyReset";
 
 export async function GET(req: NextRequest) {
   const secret = process.env.CRON_SECRET;
@@ -21,6 +21,6 @@ export async function GET(req: NextRequest) {
   }
 
   const result = await processEmailSequences();
-  const bellyReset = await processBellyResetEmails();
+  const bellyReset = await processBellyResetJobs();
   return NextResponse.json({ ...result, bellyReset });
 }

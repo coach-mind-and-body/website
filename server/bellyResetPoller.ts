@@ -1,4 +1,4 @@
-import { processBellyResetEmails } from "./bellyReset";
+import { processBellyResetJobs } from "./bellyReset";
 
 const CHECK_INTERVAL_MS = 15 * 60 * 1000;
 
@@ -10,12 +10,12 @@ export function startBellyResetPoller() {
 
   console.log("[Belly Reset Poller] Checking challenge emails every 15 minutes...");
 
-  processBellyResetEmails().catch((err) =>
+  processBellyResetJobs().catch((err) =>
     console.error("[Belly Reset Poller] Error on initial run:", err)
   );
 
   setInterval(() => {
-    processBellyResetEmails().catch((err) =>
+    processBellyResetJobs().catch((err) =>
       console.error("[Belly Reset Poller] Error on interval run:", err)
     );
   }, CHECK_INTERVAL_MS);

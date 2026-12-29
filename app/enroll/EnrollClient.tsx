@@ -22,6 +22,12 @@ export default function Enroll() {
   const [step, setStep] = useState<Step>(planParam === "full" || planParam === "deposit" ? "pay" : "choose");
   const [plan, setPlan] = useState<"full" | "deposit">(planParam === "deposit" ? "deposit" : "full");
   const [paymentDone, setPaymentDone] = useState(false);
+  const [checkoutEmail, setCheckoutEmail] = useState("");
+  const quote = trpc.payment.quote.useQuery(
+    checkoutEmail.includes("@") ? { email: checkoutEmail } : undefined
+  );
+  const fullPrice = quote.data?.fullPrice ?? PROGRAM.fullPrice;
+  const balancePrice = quote.data?.balancePrice ?? PROGRAM.balancePrice;
 
   const { trackInitiateCheckout, trackPurchase, trackViewContent } = useMetaPixel();
   const ga = useGoogleAnalytics();
@@ -61,7 +67,7 @@ export default function Enroll() {
           : storedPlan === "deposit"
             ? "deposit"
             : "full";
-    const value = effectivePlan === "deposit" ? PROGRAM.depositPrice : PROGRAM.fullPrice;
+    const value = effectivePlan === "deposit" ? PROGRAM.depositPrice : fullPrice;
     const contentName =
       effectivePlan === "deposit"
         ? "R.E.C.L.A.I.M. Program - Deposit"
@@ -111,7 +117,7 @@ export default function Enroll() {
       sessionStorage.setItem("enroll_checkout_plan", p);
       sessionStorage.setItem("meta_checkout_event_id", eventId);
     }
-    const value = p === "full" ? PROGRAM.fullPrice : PROGRAM.depositPrice;
+    const value = p === "full" ? fullPrice : PROGRAM.depositPrice;
     const contentName =
       p === "full"
         ? "R.E.C.L.A.I.M. Program - Full Payment"
@@ -136,7 +142,13 @@ export default function Enroll() {
       currency: "USD"
     });
     const meta = getMetaParams();
-    createCheckout.mutate({ plan: p, cancelPath: "/enroll", ...meta, eventId });
+    createCheckout.mutate({
+      plan: p,
+      cancelPath: "/enroll",
+      email: checkoutEmail.includes("@") ? checkoutEmail : undefined,
+      ...meta,
+      eventId,
+    });
   };
 
   // One-click path: /enroll?plan=full&checkout=1 (or deposit) ? straight to Stripe
@@ -209,8 +221,12 @@ export default function Enroll() {
                 >
                   <div className="absolute top-3 right-3 px-2 py-1 rounded-full text-xs font-bold" style={{ background: "oklch(0.72 0.12 75)", color: "oklch(0.22 0.02 160)" }}>BEST VALUE</div>
                   <h3 className="font-bold text-xl mb-2" style={{ fontFamily: "'Cormorant Garamond', serif", color: "oklch(0.97 0.008 10)" }}>Pay in Full</h3>
-                  <div className="text-5xl font-bold mb-1" style={{ fontFamily: "'Cormorant Garamond', serif", color: "oklch(0.72 0.12 75)" }}>${PROGRAM.fullPrice}</div>
-                  <div className="text-sm line-through mb-4" style={{ color: "oklch(0.55 0.02 160)" }}>${PROGRAM.originalPrice}</div>
+                  <div className="text-5xl font-bold mb-1" style={{ fontFamily: "'Cormorant Garamond', serif", color: "oklch(0.72 0.12 75)" }}>${fullPrice}</div>
+                  {quote.data?.kickstart ? (
+                    <div className="text-sm mb-4" style={{ color: "oklch(0.72 0.12 75)" }}>New Year's Kickstart · list ${PROGRAM.fullPrice}</div>
+                  ) : (
+                    <div className="text-sm mb-4" style={{ color: "oklch(0.55 0.02 160)" }}>6-week program</div>
+                  )}
                   <p className="text-sm mb-6" style={{ color: "oklch(0.65 0.02 160)" }}>One payment. Full access. Immediate enrollment.</p>
                   <span className="inline-flex items-center justify-center w-full py-3 rounded-full font-bold text-sm transition-all hover:shadow-lg" style={{ background: "oklch(0.72 0.12 75)", color: "oklch(0.22 0.02 160)" }}>
                     Select — Pay in Full <ArrowRight size={14} className="inline ml-1" />
@@ -224,7 +240,7 @@ export default function Enroll() {
                 >
                   <h3 className="font-bold text-xl mb-2" style={{ fontFamily: "'Cormorant Garamond', serif", color: "oklch(0.22 0.02 160)" }}>Deposit Option</h3>
                   <div className="text-5xl font-bold mb-1" style={{ fontFamily: "'Cormorant Garamond', serif", color: "oklch(0.45 0.12 65)" }}>${PROGRAM.depositPrice}</div>
-                  <div className="text-sm mb-1" style={{ color: "oklch(0.55 0.02 160)" }}>today, then ${PROGRAM.balancePrice} before Session 1</div>
+                  <div className="text-sm mb-1" style={{ color: "oklch(0.55 0.02 160)" }}>today, then ${balancePrice} before Session 1</div>
                   <div className="text-xs mb-4 px-3 py-1 rounded-full inline-block" style={{ background: "oklch(0.93 0.03 10)", color: "oklch(0.45 0.09 10)" }}>Non-refundable deposit</div>
                   <p className="text-sm mb-6" style={{ color: "oklch(0.45 0.02 160)" }}>Secure your spot now, pay balance before your first session.</p>
                   <span className="inline-flex items-center justify-center w-full py-3 rounded-full font-bold text-sm border-2 transition-all hover:shadow-md" style={{ borderColor: "oklch(0.45 0.12 65)", color: "oklch(0.45 0.12 65)", background: "transparent" }}>
@@ -248,7 +264,7 @@ export default function Enroll() {
                     Opening secure checkout…
                   </h2>
                   <p className="text-sm" style={{ color: "oklch(0.55 0.02 160)" }}>
-                    Taking you to Stripe to complete your ${plan === "full" ? PROGRAM.fullPrice : PROGRAM.depositPrice} payment.
+                    Taking you to Stripe to complete your ${plan === "full" ? fullPrice : PROGRAM.depositPrice} payment.
                   </p>
                 </div>
               ) : (
@@ -268,20 +284,27 @@ export default function Enroll() {
                       <div>
                         <p className="font-bold text-sm" style={{ color: "oklch(0.22 0.02 160)" }}>{PROGRAM.fullName}</p>
                         <p className="text-xs" style={{ color: "oklch(0.55 0.02 160)" }}>
-                          {plan === "deposit" ? `$${PROGRAM.depositPrice} deposit (non-refundable) + $${PROGRAM.balancePrice} balance before Session 1` : `Full program — ${PROGRAM.sessionCount} sessions × ${PROGRAM.sessionDurationMins} min`}
+                          {plan === "deposit" ? `$${PROGRAM.depositPrice} deposit (non-refundable) + $${balancePrice} balance before Session 1` : `Full program — ${PROGRAM.sessionCount} sessions × ${PROGRAM.sessionDurationMins} min`}
                         </p>
                       </div>
                       <span className="font-bold text-xl" style={{ fontFamily: "'Cormorant Garamond', serif", color: "oklch(0.45 0.12 65)" }}>
-                        ${plan === "full" ? PROGRAM.fullPrice : PROGRAM.depositPrice}
+                        ${plan === "full" ? fullPrice : PROGRAM.depositPrice}
                       </span>
                     </div>
+                    <input
+                      type="email"
+                      value={checkoutEmail}
+                      onChange={(e) => setCheckoutEmail(e.target.value)}
+                      placeholder="Email used for the Belly Reset (for Kickstart pricing)"
+                      className="w-full h-11 px-3 rounded-xl border mb-4"
+                    />
                     <button
                       onClick={() => handlePay()}
                       disabled={createCheckout.isPending}
                       className="w-full py-4 rounded-full font-bold text-base transition-all hover:shadow-xl disabled:opacity-60"
                       style={{ background: "oklch(0.22 0.02 160)", color: "oklch(0.97 0.008 10)" }}
                     >
-                      {createCheckout.isPending ? "Opening Checkout..." : `Pay $${plan === "full" ? PROGRAM.fullPrice : PROGRAM.depositPrice} Securely ?`}
+                      {createCheckout.isPending ? "Opening Checkout..." : `Pay $${plan === "full" ? fullPrice : PROGRAM.depositPrice} Securely`}
                     </button>
                     <p className="text-xs text-center mt-3" style={{ color: "oklch(0.60 0.02 160)" }}>
                       You&apos;ll be redirected to Stripe&apos;s secure checkout. After payment, return here to book Session 1.

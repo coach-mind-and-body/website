@@ -226,8 +226,8 @@ export async function sendReclaimWelcomeEmail(params: {
   const subject = `Welcome to R.E.C.L.A.I.M., ${firstName}! Here's how to get started`;
 
   const paymentNote = isPaidInFull
-    ? `<p style="color:#4a4a4a;font-size:15px;">Your full payment of <strong>$597</strong> has been received — you're all set!</p>`
-    : `<p style="color:#4a4a4a;font-size:15px;">Your <strong>$200 deposit</strong> has been received. Your remaining balance of $397 will be due before your 4th session.</p>`;
+    ? `<p style="color:#4a4a4a;font-size:15px;">Your full payment has been received — you're all set!</p>`
+    : `<p style="color:#4a4a4a;font-size:15px;">Your <strong>$200 deposit</strong> has been received. Your remaining balance will be due before your first session.</p>`;
 
   const htmlBody = `
     <div style="font-family:'Nunito Sans',Arial,sans-serif;max-width:600px;margin:0 auto;background:#fff;border-radius:12px;overflow:hidden;box-shadow:0 4px 24px rgba(0,0,0,0.08);">
@@ -264,8 +264,8 @@ export async function sendReclaimWelcomeEmail(params: {
     `Welcome to R.E.C.L.A.I.M.! I'm so excited to have you on this journey.`,
     ``,
     isPaidInFull
-      ? `Your full payment of $597 has been received.`
-      : `Your $200 deposit has been received. Your remaining balance of $397 is due before your 4th session.`,
+      ? `Your full payment has been received.`
+      : `Your $200 deposit has been received. Your remaining balance is due before your first session.`,
     ``,
     `Next steps:`,
     `1. Create your portal account: https://mindandbodyresetcoach.com/portal`,

@@ -1,12 +1,20 @@
 import { SITE_URL } from "./brand";
+import { BELLY_RESET_PRICE_USD, KICKSTART_NAME, RECLAIM_KICKSTART_PRICE, RECLAIM_LIST_PRICE } from "./programPricing";
 
 export const BELLY_RESET_PATH = "/belly-reset";
 export const BELLY_RESET_CLAIM_KEY = "mbr_belly_reset_claim";
 export const BELLY_RESET_SEGMENT = "leadgen_belly_reset";
+export const BELLY_RESET_PAID_SEGMENT = "belly_reset_paid";
 export const BELLY_RESET_FIVE_FOR_FIVE_TAG = "belly-reset-5-for-5";
-export const BELLY_RESET_DEFAULT_START = "2027-01-04";
+export const BELLY_RESET_DEFAULT_START = "2027-01-18";
+export const BELLY_RESET_OLD_DEFAULT_START = "2027-01-04";
 export const BELLY_RESET_DAY_COUNT = 5;
-export const BELLY_RESET_EMAIL_STEPS = 6; // Day 0 + Days 1–5
+export const BELLY_RESET_EMAIL_STEPS = 7; // Day 0 + Days 1–5 + post-challenge
+export const RAMP_DEFAULT_START = "2027-01-04";
+export const RAMP_DEFAULT_END = "2027-01-17";
+export const RAMP_DAY_COUNT = 14;
+export const REFERRAL_REWARD_AT = 5;
+export const BELLY_RESET_PRODUCT = "belly_reset";
 
 export const BELLY_TYPES = [
   "belly-hormone",
@@ -34,10 +42,15 @@ export type Daily3Day = {
   reset: boolean;
 };
 
+export type ScorecardKey = "energy" | "sleep" | "cravings" | "bloating" | "mood";
+
+export type Scorecard = Record<ScorecardKey, number>;
+
 export type BellyResetCheckins = {
   days: Daily3Day[];
-  scoreDay1: number | null;
-  scoreDay5: number | null;
+  scoreDay0: Scorecard | null;
+  scoreDay1: Scorecard | null;
+  scoreDay5: Scorecard | null;
 };
 
 export const BELLY_RESET_DAYS = [
@@ -84,17 +97,35 @@ export const BELLY_RESET_DAYS = [
     practice: "Phone down 30 min before bed + rescore",
     fuel: "Eat dinner with a little runway before bed.",
     move: "A gentle evening walk or stretch. Then dim the lights.",
-    reset: "Phone down 30 minutes before bed. Rescore your Day 1 card.",
+    reset: "Phone down 30 minutes before bed. Rescore your Day 0/1 card.",
   },
 ] as const;
 
-export const SCORECARD_PROMPTS = [
-  "How easy is it to zip or button your jeans?",
-  "How steady is your afternoon energy?",
-  "How quiet is the food noise in your head?",
-  "How rested do you feel when you wake up?",
-  "How calm does your belly feel after meals?",
-] as const;
+export const SCORECARD_KEYS: ScorecardKey[] = ["energy", "sleep", "cravings", "bloating", "mood"];
+
+export const SCORECARD_PROMPTS: { key: ScorecardKey; label: string }[] = [
+  { key: "energy", label: "Energy" },
+  { key: "sleep", label: "Sleep" },
+  { key: "cravings", label: "Cravings" },
+  { key: "bloating", label: "Bloating" },
+  { key: "mood", label: "Mood" },
+];
+
+export const DEFAULT_RAMP_GOALS: { dayIndex: number; subject: string; body: string; weekChallenge: string }[] =
+  Array.from({ length: RAMP_DAY_COUNT }, (_, i) => {
+    const dayIndex = i + 1;
+    const week1 = dayIndex <= 7;
+    return {
+      dayIndex,
+      subject: `[PLACEHOLDER] Ramp-up Day ${dayIndex}: ${week1 ? "Water week" : "Easy movement week"}`,
+      body: `[PLACEHOLDER — Lee Anne and Sara are still finalizing this.] Today's small goal: ${
+        week1 ? "drink your water." : "take a 10-minute walk."
+      }`,
+      weekChallenge: week1
+        ? "[PLACEHOLDER] Week 1 micro-challenge: Water week — drink a glass of water with each meal."
+        : "[PLACEHOLDER] Week 2 micro-challenge: Easy movement week — a 10-minute walk most days.",
+    };
+  });
 
 export function isBellyType(value: string | null | undefined): value is BellyType {
   return !!value && (BELLY_TYPES as readonly string[]).includes(value);
@@ -117,6 +148,36 @@ export function parseBellyType(raw: string | null | undefined): BellyType | null
   return aliases[normalized] ?? null;
 }
 
+export function emptyScorecard(): Scorecard {
+  return { energy: 5, sleep: 5, cravings: 5, bloating: 5, mood: 5 };
+}
+
+export function parseScorecard(raw: unknown): Scorecard | null {
+  if (!raw) return null;
+  let value: unknown = raw;
+  if (typeof raw === "string") {
+    try {
+      value = JSON.parse(raw);
+    } catch {
+      return null;
+    }
+  }
+  if (!value || typeof value !== "object") return null;
+  const obj = value as Partial<Scorecard>;
+  const next = emptyScorecard();
+  for (const key of SCORECARD_KEYS) {
+    const n = Number(obj[key]);
+    if (!Number.isFinite(n)) return null;
+    next[key] = Math.min(10, Math.max(1, Math.round(n)));
+  }
+  return next;
+}
+
+export function scorecardTotal(card: Scorecard | null | undefined): number | null {
+  if (!card) return null;
+  return SCORECARD_KEYS.reduce((sum, key) => sum + card[key], 0);
+}
+
 export function emptyCheckins(): BellyResetCheckins {
   return {
     days: Array.from({ length: BELLY_RESET_DAY_COUNT }, () => ({
@@ -124,6 +185,7 @@ export function emptyCheckins(): BellyResetCheckins {
       move: false,
       reset: false,
     })),
+    scoreDay0: null,
     scoreDay1: null,
     scoreDay5: null,
   };
@@ -141,7 +203,7 @@ export function parseCheckins(raw: unknown): BellyResetCheckins {
     }
   }
   if (!value || typeof value !== "object") return empty;
-  const obj = value as Partial<BellyResetCheckins>;
+  const obj = value as Partial<BellyResetCheckins> & { scoreDay1?: unknown; scoreDay5?: unknown };
   const days = Array.isArray(obj.days) ? obj.days : [];
   return {
     days: empty.days.map((fallback, i) => {
@@ -153,16 +215,10 @@ export function parseCheckins(raw: unknown): BellyResetCheckins {
         reset: !!(row as Daily3Day).reset,
       };
     }),
-    scoreDay1: clampScore(obj.scoreDay1),
-    scoreDay5: clampScore(obj.scoreDay5),
+    scoreDay0: parseScorecard(obj.scoreDay0),
+    scoreDay1: parseScorecard(obj.scoreDay1),
+    scoreDay5: parseScorecard(obj.scoreDay5),
   };
-}
-
-function clampScore(value: unknown): number | null {
-  if (typeof value !== "number" || !Number.isFinite(value)) return null;
-  const n = Math.round(value);
-  if (n < 5 || n > 25) return null;
-  return n;
 }
 
 export function dayIsComplete(day: Daily3Day | undefined): boolean {
@@ -203,13 +259,14 @@ export function uniqueTags(tags: string[]): string[] {
   return out;
 }
 
-/** Tags stored on the signup and mirrored onto subscriber segments. */
 export function tagsForSignup(opts: {
   bellyType?: BellyType | null;
   existing?: string[];
   fiveForFive?: boolean;
+  paid?: boolean;
 }): string[] {
   const tags = [...(opts.existing ?? []), BELLY_RESET_SEGMENT];
+  if (opts.paid) tags.push(BELLY_RESET_PAID_SEGMENT);
   if (opts.bellyType) tags.push(opts.bellyType);
   if (opts.fiveForFive) tags.push(BELLY_RESET_FIVE_FOR_FIVE_TAG);
   return uniqueTags(tags);
@@ -233,14 +290,7 @@ export function isYmd(value: string): boolean {
   return /^\d{4}-\d{2}-\d{2}$/.test(value);
 }
 
-export function formatBellyResetRange(startYmd: string): string {
-  const end = bellyResetEndDate(startYmd);
-  const start = formatLongDate(startYmd);
-  const endLabel = formatLongDate(end);
-  return `${start}–${endLabel}`;
-}
-
-function formatLongDate(ymd: string): string {
+export function formatLongDate(ymd: string): string {
   const [year, month, day] = ymd.split("-").map(Number);
   return new Date(Date.UTC(year, month - 1, day)).toLocaleDateString("en-US", {
     month: "long",
@@ -250,10 +300,18 @@ function formatLongDate(ymd: string): string {
   });
 }
 
+export function formatBellyResetRange(startYmd: string): string {
+  return `${formatLongDate(startYmd)}–${formatLongDate(bellyResetEndDate(startYmd))}`;
+}
+
+export function formatRampRange(startYmd: string, endYmd: string): string {
+  return `${formatLongDate(startYmd)}–${formatLongDate(endYmd)}`;
+}
+
 /**
- * Which sequence steps are due.
- * Step 0 is the welcome (sent on signup, not by the calendar).
- * Steps 1–5 send on startDate + (step-1), and only if the person had already signed up that day.
+ * Step 0 is the welcome (sent after paid enrollment).
+ * Steps 1–5 send on startDate + (step-1).
+ * Step 6 is the post-challenge Kickstart offer the day after Day 5.
  */
 export function dueBellyResetSteps(opts: {
   today: string;
@@ -270,18 +328,50 @@ export function dueBellyResetSteps(opts: {
       due.push(step);
     }
   }
+  const postDate = addDaysYmd(bellyResetEndDate(opts.startDate), 1);
+  if (!sent.has(6) && opts.today >= postDate && opts.signupDate <= postDate) {
+    due.push(6);
+  }
   return due;
 }
 
-export function bellyResetPageUrl(bellyType?: BellyType | null): string {
-  const base = `${SITE_URL}${BELLY_RESET_PATH}`;
-  return bellyType ? `${base}?belly_type=${bellyType}` : base;
+export function rampDayIndex(today: string, rampStart: string): number | null {
+  if (today < rampStart) return null;
+  const start = Date.UTC(
+    Number(rampStart.slice(0, 4)),
+    Number(rampStart.slice(5, 7)) - 1,
+    Number(rampStart.slice(8, 10))
+  );
+  const now = Date.UTC(Number(today.slice(0, 4)), Number(today.slice(5, 7)) - 1, Number(today.slice(8, 10)));
+  const idx = Math.round((now - start) / 86400000) + 1;
+  if (idx < 1 || idx > RAMP_DAY_COUNT) return null;
+  return idx;
+}
+
+export function referralRewardEarned(paidReferralCount: number): boolean {
+  return paidReferralCount >= REFERRAL_REWARD_AT;
+}
+
+export function checkoutPaymentConfirmed(session: {
+  payment_status?: string | null;
+  status?: string | null;
+  metadata?: { product?: string | null } | null;
+}): boolean {
+  return session.metadata?.product === BELLY_RESET_PRODUCT && session.payment_status === "paid";
+}
+
+export function bellyResetPageUrl(opts?: { bellyType?: BellyType | null; ref?: string | null }): string {
+  const params = new URLSearchParams();
+  if (opts?.bellyType) params.set("belly_type", opts.bellyType);
+  if (opts?.ref) params.set("ref", opts.ref);
+  const q = params.toString();
+  return `${SITE_URL}${BELLY_RESET_PATH}${q ? `?${q}` : ""}`;
 }
 
 export const BELLY_RESET_COPY = {
   headline: `The 5-Day Belly Reset. (It's not what you think.)`,
-  subhead: `A free 5-day reset for women 45-65 who are doing "everything right" and still can't zip their jeans. No starving, no 5am bootcamps, no starting over Monday.`,
-  cta: "Start My Belly Reset, Free",
+  subhead: `A 5-day reset for women 45-65 who are doing "everything right" and still can't zip their jeans. No starving, no 5am bootcamps, no starting over Monday.`,
+  cta: `Join the 5-Day Challenge — $${BELLY_RESET_PRICE_USD}`,
   hosts:
     "Hosted by LeeAnne Chapman and Sara Graham, Mind and Body Reset. No shame, no restriction, no starting over on Monday.",
   fullness:
@@ -290,4 +380,6 @@ export const BELLY_RESET_COPY = {
     "Raise fiber slowly and drink water as you go. A sudden jump can leave you bloated and discouraged.",
   medical:
     "This challenge is for education, not medical advice. Talk with your doctor before making big changes.",
+  giveaway: "Participate and post to get entered in the live-event and daily prize drawings.",
+  kickstart: `${KICKSTART_NAME}: paid challenge participants get 6-week RECLAIM for $${RECLAIM_KICKSTART_PRICE} (list $${RECLAIM_LIST_PRICE.toLocaleString("en-US")}).`,
 } as const;
