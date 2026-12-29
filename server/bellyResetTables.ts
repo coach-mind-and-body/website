@@ -37,6 +37,8 @@ export const bellyResetSignups = mysqlTable("belly_reset_signups", {
   scoreDay5Json: text("scoreDay5Json"),
   rewardEarnedAt: timestamp("rewardEarnedAt"),
   rewardChoice: varchar("rewardChoice", { length: 40 }),
+  kickstartToken: varchar("kickstartToken", { length: 64 }),
+  kickstartUsedAt: timestamp("kickstartUsedAt"),
   createdAt: timestamp("createdAt").defaultNow().notNull(),
   updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
 });
@@ -63,6 +65,8 @@ export const bellyResetRampSignups = mysqlTable("belly_reset_ramp_signups", {
   email: varchar("email", { length: 320 }).notNull().unique(),
   firstName: varchar("firstName", { length: 120 }),
   bellyType: varchar("bellyType", { length: 40 }),
+  source: varchar("source", { length: 24 }).notNull().default("free"),
+  rampStartedAt: timestamp("rampStartedAt"),
   createdAt: timestamp("createdAt").defaultNow().notNull(),
 });
 

@@ -275,7 +275,7 @@ export default function BellyResetClient({
               Free 2-week ramp-up · {rampRange}
             </h2>
             <p className="text-sm mb-4" style={{ color: "#4a5546" }}>
-              One small daily goal by email, plus an easy water week and a second easy week. Placeholder daily actions stay editable in Admin until Lee Anne and Sara finalize them.
+              Free ramp-up signup stays open. Paid challenge members start right away: week 1 water, week 2 movement. Placeholder daily actions stay editable in Admin until Lee Anne and Sara finalize them.
             </p>
             <form onSubmit={onRampSubmit} className="max-w-md space-y-3 relative no-print">
               <FormHoneypot value={honeypot} onChange={setHoneypot} />

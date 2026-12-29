@@ -18,13 +18,16 @@ type Step = "choose" | "pay" | "schedule";
 export default function Enroll() {
   const searchParams = useSearchParams();
   const planParam = searchParams?.get("plan");
+  const kickstartToken = searchParams?.get("kickstart") ?? "";
 
   const [step, setStep] = useState<Step>(planParam === "full" || planParam === "deposit" ? "pay" : "choose");
   const [plan, setPlan] = useState<"full" | "deposit">(planParam === "deposit" ? "deposit" : "full");
   const [paymentDone, setPaymentDone] = useState(false);
   const [checkoutEmail, setCheckoutEmail] = useState("");
   const quote = trpc.payment.quote.useQuery(
-    checkoutEmail.includes("@") ? { email: checkoutEmail } : undefined
+    checkoutEmail.includes("@") || kickstartToken
+      ? { email: checkoutEmail.includes("@") ? checkoutEmail : undefined, kickstart: kickstartToken || undefined }
+      : undefined
   );
   const fullPrice = quote.data?.fullPrice ?? PROGRAM.fullPrice;
   const balancePrice = quote.data?.balancePrice ?? PROGRAM.balancePrice;
@@ -146,6 +149,7 @@ export default function Enroll() {
       plan: p,
       cancelPath: "/enroll",
       email: checkoutEmail.includes("@") ? checkoutEmail : undefined,
+      kickstart: kickstartToken || undefined,
       ...meta,
       eventId,
     });

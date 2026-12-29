@@ -5,8 +5,12 @@ import {
   BELLY_RESET_DEFAULT_START,
   RAMP_DEFAULT_END,
   RAMP_DEFAULT_START,
+  BELLY_RESET_DAYS,
   checkoutPaymentConfirmed,
   dueBellyResetSteps,
+  evaluateKickstartLink,
+  kickstartEnrollUrl,
+  personalRampDayIndex,
   emptyCheckins,
   isFiveForFive,
   isYmd,
@@ -50,6 +54,10 @@ function newClaimToken() {
 
 function newReferralCode() {
   return crypto.randomBytes(5).toString("hex");
+}
+
+function newKickstartToken() {
+  return crypto.randomBytes(24).toString("hex");
 }
 
 function normEmail(email: string) {
@@ -176,6 +184,7 @@ export async function sendBellyResetStep(opts: {
   step: number;
   startDate: string;
   referralCode?: string | null;
+  kickstartToken?: string | null;
 }): Promise<boolean> {
   const db = await readyDb();
   if (!db) return false;
@@ -198,6 +207,7 @@ export async function sendBellyResetStep(opts: {
     bellyType: opts.bellyType,
     startDate: opts.startDate,
     referralCode: opts.referralCode,
+    kickstartToken: opts.kickstartToken,
   });
   const result = await sendMarketingEmail({
     to: opts.email,
@@ -278,6 +288,7 @@ export async function enrollPaidBellyReset(opts: {
   const [existing] = await db.select().from(bellyResetSignups).where(eq(bellyResetSignups.email, email)).limit(1);
   const claimToken = existing?.claimToken ?? newClaimToken();
   const referralCode = existing?.referralCode ?? newReferralCode();
+  const kickstartToken = existing?.kickstartToken ?? newKickstartToken();
   const storedType = parseBellyType(existing?.bellyType) ?? bellyType;
   const tags = tagsForSignup({
     bellyType: storedType,
@@ -299,6 +310,7 @@ export async function enrollPaidBellyReset(opts: {
         stripeSessionId: opts.sessionId,
         referralCode,
         referredByCode: existing.referredByCode || referredByCode,
+        kickstartToken,
       })
       .where(eq(bellyResetSignups.id, existing.id));
   } else {
@@ -315,6 +327,7 @@ export async function enrollPaidBellyReset(opts: {
         stripeSessionId: opts.sessionId,
         referralCode,
         referredByCode,
+        kickstartToken,
       })
       .$returningId();
     signupId = inserted[0]?.id;
@@ -323,6 +336,13 @@ export async function enrollPaidBellyReset(opts: {
 
   await mergeSubscriberTags(db, email, firstName, tags);
   await refreshReferralReward(db, referredByCode);
+  await enrollRampUp({
+    email,
+    firstName,
+    bellyType: storedType,
+    source: "challenge",
+    startImmediately: true,
+  });
 
   if (!existing?.paidAt) {
     await sendBellyResetStep({
@@ -333,6 +353,7 @@ export async function enrollPaidBellyReset(opts: {
       step: 0,
       startDate,
       referralCode,
+      kickstartToken,
     });
   }
 
@@ -371,6 +392,63 @@ export async function isPaidBellyResetParticipant(email: string | null | undefin
     .where(eq(bellyResetSignups.email, normEmail(email)))
     .limit(1);
   return !!row?.paidAt;
+}
+
+export async function getBellyResetEnrollmentStatus(email: string | null | undefined) {
+  if (!email) return { enrolled: false, paid: false, kickstartAvailable: false };
+  const db = await readyDb();
+  if (!db) return { enrolled: false, paid: false, kickstartAvailable: false };
+  const [row] = await db.select().from(bellyResetSignups).where(eq(bellyResetSignups.email, normEmail(email))).limit(1);
+  if (!row) return { enrolled: false, paid: false, kickstartAvailable: false };
+  return {
+    enrolled: true,
+    paid: !!row.paidAt,
+    kickstartAvailable: !!row.paidAt && !!row.kickstartToken && !row.kickstartUsedAt,
+    kickstartUsed: !!row.kickstartUsedAt,
+    referralCode: row.referralCode,
+    bellyType: parseBellyType(row.bellyType),
+  };
+}
+
+export async function resolveKickstartOffer(opts: { token?: string | null; email?: string | null }) {
+  if (!opts.token?.trim()) return { ok: false as const, reason: "missing" as const };
+  const db = await readyDb();
+  if (!db) return { ok: false as const, reason: "missing" as const };
+  const [row] = await db
+    .select()
+    .from(bellyResetSignups)
+    .where(eq(bellyResetSignups.kickstartToken, opts.token.trim()))
+    .limit(1);
+  const result = evaluateKickstartLink({
+    token: opts.token,
+    email: opts.email,
+    record: row
+      ? {
+          email: row.email,
+          paidAt: row.paidAt,
+          kickstartToken: row.kickstartToken,
+          kickstartUsedAt: row.kickstartUsedAt,
+        }
+      : null,
+  });
+  if (!result.ok) return result;
+  return { ok: true as const, email: row!.email, token: row!.kickstartToken! };
+}
+
+export async function consumeKickstartLink(opts: { token?: string | null; email?: string | null }) {
+  const resolved = await resolveKickstartOffer(opts);
+  if (!resolved.ok) return resolved;
+  const db = await readyDb();
+  if (!db) return { ok: false as const, reason: "missing" as const };
+  await db
+    .update(bellyResetSignups)
+    .set({ kickstartUsedAt: new Date() })
+    .where(and(eq(bellyResetSignups.kickstartToken, resolved.token), eq(bellyResetSignups.email, resolved.email)));
+  return resolved;
+}
+
+export function getChallengeDayContent(dayNumber: number) {
+  return BELLY_RESET_DAYS.find((day) => day.n === dayNumber) ?? null;
 }
 
 async function refreshReferralReward(db: Db, referredByCode: string | null) {
@@ -494,20 +572,42 @@ export async function listBellyResetSignups() {
   }));
 }
 
-export async function signupRampUp(opts: { email: string; firstName?: string | null; bellyType?: string | null }) {
+export async function enrollRampUp(opts: {
+  email: string;
+  firstName?: string | null;
+  bellyType?: string | null;
+  source?: "free" | "challenge";
+  startImmediately?: boolean;
+}) {
   const db = await readyDb();
   if (!db) throw new Error("We couldn't save your ramp-up signup. Please try again.");
   const email = normEmail(opts.email);
   const [existing] = await db.select().from(bellyResetRampSignups).where(eq(bellyResetRampSignups.email, email)).limit(1);
+  const startedAt = opts.startImmediately ? new Date() : existing?.rampStartedAt ?? null;
   if (!existing) {
     await db.insert(bellyResetRampSignups).values({
       email,
       firstName: opts.firstName?.trim() || null,
       bellyType: parseBellyType(opts.bellyType),
+      source: opts.source ?? "free",
+      rampStartedAt: startedAt,
     });
+  } else if (opts.startImmediately && !existing.rampStartedAt) {
+    await db
+      .update(bellyResetRampSignups)
+      .set({
+        source: opts.source ?? existing.source,
+        rampStartedAt: new Date(),
+        firstName: opts.firstName?.trim() || existing.firstName,
+      })
+      .where(eq(bellyResetRampSignups.id, existing.id));
   }
   await mergeSubscriberTags(db, email, opts.firstName ?? null, ["leadgen_belly_ramp"]);
   return { success: true as const };
+}
+
+export async function signupRampUp(opts: { email: string; firstName?: string | null; bellyType?: string | null }) {
+  return enrollRampUp({ ...opts, source: "free", startImmediately: false });
 }
 
 export async function listRampGoals() {
@@ -615,6 +715,7 @@ export async function processBellyResetEmails(): Promise<{ sent: number }> {
         step,
         startDate,
         referralCode: row.referralCode,
+        kickstartToken: row.kickstartToken,
       });
       if (ok) sent += 1;
     }
@@ -627,13 +728,19 @@ export async function processRampUpEmails(): Promise<{ sent: number }> {
   if (!db) return { sent: 0 };
   const settings = await getBellyResetSettings(db);
   const today = todayMountainDateStr();
-  const dayIndex = rampDayIndex(today, settings.rampStartDate);
-  if (!dayIndex || today > settings.rampEndDate) return { sent: 0 };
-  const [goal] = await db.select().from(bellyResetRampGoals).where(eq(bellyResetRampGoals.dayIndex, dayIndex)).limit(1);
-  if (!goal) return { sent: 0 };
   const signups = await db.select().from(bellyResetRampSignups);
   let sent = 0;
   for (const row of signups) {
+    const personalStart = row.rampStartedAt ? dateToMountainDateStr(new Date(row.rampStartedAt)) : null;
+    const dayIndex =
+      row.source === "challenge" && personalStart
+        ? personalRampDayIndex(today, personalStart)
+        : today <= settings.rampEndDate
+          ? rampDayIndex(today, settings.rampStartDate)
+          : null;
+    if (!dayIndex) continue;
+    const [goal] = await db.select().from(bellyResetRampGoals).where(eq(bellyResetRampGoals.dayIndex, dayIndex)).limit(1);
+    if (!goal) continue;
     const [already] = await db
       .select()
       .from(bellyResetRampSends)

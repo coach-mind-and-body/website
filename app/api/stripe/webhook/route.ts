@@ -523,6 +523,13 @@ async function processStripeEvent(event: Stripe.Event) {
             `,
             textBody: `New RECLAIM Client!\n\nName: ${clientName}\nEmail: ${clientEmail}\nPhone: ${clientPhone ?? "n/a"}\nPayment: ${plan === "full" ? `Full $${((session.amount_total ?? 120000) / 100).toLocaleString("en-US")}` : "$200 deposit"}\n${userId ? `Enrollment created (user ${userId}).` : "WARNING: enrollment not created."}`,
           });
+          if (session.metadata?.kickstart === "1" && session.metadata?.kickstart_token) {
+            const { consumeKickstartLink } = await import("@/server/bellyReset");
+            await consumeKickstartLink({
+              token: session.metadata.kickstart_token,
+              email: clientEmail,
+            });
+          }
         }
       } catch (dbErr) {
         console.error("[Stripe Webhook] DB update failed:", dbErr);

@@ -41,9 +41,11 @@ describe("Belly Reset emails", () => {
         firstName: "Mia",
         bellyType: "belly-cortisol",
         startDate: "2027-01-18",
+        kickstartToken: "tok_mia_unique",
       });
       expect(email.html).toContain("/book");
       expect(email.html).toContain("$597");
+      expect(email.html).toContain("kickstart=tok_mia_unique");
       expect(email.html).toContain("Sara");
     }
   });

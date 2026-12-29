@@ -56,6 +56,8 @@ CREATE TABLE IF NOT EXISTS \`belly_reset_signups\` (
   \`stripeSessionId\` varchar(255) NULL,
   \`referralCode\` varchar(24) NULL,
   \`referredByCode\` varchar(24) NULL,
+  \`kickstartToken\` varchar(64) NULL,
+  \`kickstartUsedAt\` timestamp NULL,
   \`scoreDay0Json\` text NULL,
   \`scoreDay1Json\` text NULL,
   \`scoreDay5Json\` text NULL,
@@ -99,6 +101,8 @@ CREATE TABLE IF NOT EXISTS \`belly_reset_ramp_signups\` (
   \`email\` varchar(320) NOT NULL,
   \`firstName\` varchar(120) NULL,
   \`bellyType\` varchar(40) NULL,
+  \`source\` varchar(24) NOT NULL DEFAULT 'free',
+  \`rampStartedAt\` timestamp NULL,
   \`createdAt\` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP,
   PRIMARY KEY (\`id\`),
   UNIQUE KEY \`belly_reset_ramp_email\` (\`email\`)
@@ -195,9 +199,13 @@ export async function ensureBellyResetSchema(db: Db): Promise<void> {
         "ADD COLUMN `scoreDay5Json` text NULL",
         "ADD COLUMN `rewardEarnedAt` timestamp NULL",
         "ADD COLUMN `rewardChoice` varchar(40) NULL",
+        "ADD COLUMN `kickstartToken` varchar(64) NULL",
+        "ADD COLUMN `kickstartUsedAt` timestamp NULL",
       ]) {
         await runIgnoring(db, `ALTER TABLE \`belly_reset_signups\` ${col}`);
       }
+      await runIgnoring(db, "ALTER TABLE `belly_reset_ramp_signups` ADD COLUMN `source` varchar(24) NOT NULL DEFAULT 'free'");
+      await runIgnoring(db, "ALTER TABLE `belly_reset_ramp_signups` ADD COLUMN `rampStartedAt` timestamp NULL");
 
       await db.execute(sql`
         INSERT IGNORE INTO belly_reset_settings (id, startDate, rampStartDate, rampEndDate, remarketingEnabled)

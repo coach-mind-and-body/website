@@ -12,6 +12,8 @@ import {
   getBellyResetSettings,
   listBellyResetSignups,
   listGiveawayDraws,
+  getBellyResetEnrollmentStatus,
+  getChallengeDayContent,
   listGiveawayEntries,
   listRampGoals,
   previewRemarketingEmail,
@@ -54,6 +56,14 @@ const checkinsSchema = z.object({
 });
 
 export const bellyResetRouter = router({
+  enrollmentStatus: publicProcedure
+    .input(z.object({ email: z.string().email() }))
+    .query(async ({ input }) => getBellyResetEnrollmentStatus(input.email)),
+
+  dayContent: publicProcedure
+    .input(z.object({ day: z.number().int().min(1).max(5) }))
+    .query(({ input }) => getChallengeDayContent(input.day)),
+
   publicState: publicProcedure.query(async () => {
     const settings = await getBellyResetSettings();
     return {
@@ -296,6 +306,7 @@ export const bellyResetRouter = router({
         bellyType: parseBellyType(input.bellyType),
         startDate: settings.startDate,
         referralCode: "sample",
+        kickstartToken: "sample-kickstart-token",
       });
     }),
 

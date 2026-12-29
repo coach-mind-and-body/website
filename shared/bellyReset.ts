@@ -348,6 +348,37 @@ export function rampDayIndex(today: string, rampStart: string): number | null {
   return idx;
 }
 
+/** Paid challenge participants start a personal 14-day ramp on the day they pay. */
+export function personalRampDayIndex(today: string, startedOn: string): number | null {
+  return rampDayIndex(today, startedOn);
+}
+
+export type KickstartLinkRecord = {
+  email: string;
+  paidAt: Date | string | null;
+  kickstartToken: string | null;
+  kickstartUsedAt: Date | string | null;
+};
+
+export function evaluateKickstartLink(opts: {
+  token: string | null | undefined;
+  email: string | null | undefined;
+  record: KickstartLinkRecord | null;
+}): { ok: true } | { ok: false; reason: "missing" | "wrong-person" | "used" | "unpaid" } {
+  const token = opts.token?.trim() ?? "";
+  const email = opts.email?.trim().toLowerCase() ?? "";
+  if (!token || !email || !opts.record) return { ok: false, reason: "missing" };
+  if (!opts.record.paidAt) return { ok: false, reason: "unpaid" };
+  if ((opts.record.kickstartToken ?? "") !== token) return { ok: false, reason: "missing" };
+  if (opts.record.email.trim().toLowerCase() !== email) return { ok: false, reason: "wrong-person" };
+  if (opts.record.kickstartUsedAt) return { ok: false, reason: "used" };
+  return { ok: true };
+}
+
+export function kickstartEnrollUrl(token: string): string {
+  return `${SITE_URL}/enroll?kickstart=${encodeURIComponent(token)}`;
+}
+
 export function referralRewardEarned(paidReferralCount: number): boolean {
   return paidReferralCount >= REFERRAL_REWARD_AT;
 }

@@ -7,6 +7,7 @@ import {
   SCORECARD_PROMPTS,
   bellyResetPageUrl,
   formatBellyResetRange,
+  kickstartEnrollUrl,
   type BellyType,
 } from "@shared/bellyReset";
 import { KICKSTART_NAME, RECLAIM_KICKSTART_PRICE, RECLAIM_LIST_PRICE } from "@shared/programPricing";
@@ -131,14 +132,16 @@ export function buildBellyResetEmail(opts: {
   bellyType?: BellyType | null;
   startDate: string;
   referralCode?: string | null;
+  kickstartToken?: string | null;
 }): BellyResetEmail {
   const name = opts.firstName.trim() || "friend";
   const range = formatBellyResetRange(opts.startDate);
   const typeLabel = opts.bellyType ? BELLY_TYPE_LABELS[opts.bellyType] : null;
   const typeNote = typeLabel ? ` Your Belly Type: ${typeLabel}.` : "";
   const referralUrl = opts.referralCode ? bellyResetPageUrl({ ref: opts.referralCode }) : PAGE;
+  const kickstartUrl = opts.kickstartToken ? kickstartEnrollUrl(opts.kickstartToken) : `${SITE_URL}/enroll`;
   const kickstartHtml = joinHtml([
-    p(`<strong>${KICKSTART_NAME}:</strong> because you joined the paid challenge, 6-week RECLAIM is <strong>$${RECLAIM_KICKSTART_PRICE}</strong> for you (list $${RECLAIM_LIST_PRICE.toLocaleString("en-US")}). This is applied from your challenge enrollment — not a public code.`),
+    p(`<strong>${KICKSTART_NAME}:</strong> because you joined the paid challenge, 6-week RECLAIM is <strong>$${RECLAIM_KICKSTART_PRICE}</strong> for you (list $${RECLAIM_LIST_PRICE.toLocaleString("en-US")}). This personal link works once, for you only: <a href="${kickstartUrl}">${kickstartUrl}</a>.`),
     p(`Book a free 30-minute Reset Call: <a href="${BOOK}">mindandbodyresetcoach.com/book</a>.`),
     p(`See 6-Week RECLAIM: <a href="${RECLAIM}">mindandbodyresetcoach.com/reclaim</a>.`),
   ]);
@@ -147,6 +150,7 @@ export function buildBellyResetEmail(opts: {
     const bodyHtml = joinHtml([
       p(`You're in. Welcome to the <strong>5-Day Belly Reset</strong>. We start <strong>${range}</strong>.${typeNote}`),
       p("This is not another starve-and-restart plan. For five days we bust one myth a day and practice one small Daily 3: Fuel, Move, Reset."),
+      p("Your 2-week ramp-up starts now: week 1 is water, week 2 is easy movement. You do not have to wait for the public ramp-up dates."),
       p("<strong>Your body-awareness scorecard</strong> — rate energy, sleep, cravings, bloating, and mood from 1 to 10. Keep the numbers. We'll look again on Day 5."),
       `<ol>${SCORECARD_PROMPTS.map((item) => `<li>${item.label}</li>`).join("")}</ol>`,
       p(`Your personal referral link: <a href="${referralUrl}">${referralUrl}</a>. Five paid referrals earns a free challenge or a free 7-day menu plan.`),

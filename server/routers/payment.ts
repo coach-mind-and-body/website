@@ -10,7 +10,12 @@ import { enrollUserInSequence } from "../sequences";
 import { metaTrackingInputSchema } from "@shared/metaTracking";
 import { extractMetaParamsFromRequest, metaParamsToStripeMetadata } from "../metaParamBuilder";
 import { reclaimQuote } from "@shared/programPricing";
-import { isPaidBellyResetParticipant } from "../bellyReset";
+import { consumeKickstartLink, getBellyResetEnrollmentStatus, resolveKickstartOffer } from "../bellyReset";
+
+async function getKickstartUsed(email: string | null | undefined) {
+  const status = await getBellyResetEnrollmentStatus(email);
+  return status.kickstartUsed === true;
+}
 
 function getStripe() {
   return new Stripe(ENV.stripeSecretKey, { apiVersion: "2026-02-25.clover" });
@@ -54,11 +59,11 @@ export const paymentRouter = router({
    * Works for both logged-in users (captures user_id) and anonymous visitors.
    */
   quote: publicProcedure
-    .input(z.object({ email: z.string().email().optional() }).optional())
+    .input(z.object({ email: z.string().email().optional(), kickstart: z.string().max(80).optional() }).optional())
     .query(async ({ input, ctx }) => {
       const email = (ctx.user?.email || input?.email || "").toLowerCase().trim();
-      const kickstart = await isPaidBellyResetParticipant(email);
-      return reclaimQuote(kickstart);
+      const offer = await resolveKickstartOffer({ token: input?.kickstart, email });
+      return reclaimQuote(offer.ok);
     }),
 
   createDepositCheckout: publicProcedure
@@ -73,6 +78,7 @@ export const paymentRouter = router({
             .max(120)
             .optional(),
           email: z.string().email().optional(),
+          kickstart: z.string().max(80).optional(),
         })
         .merge(metaTrackingInputSchema)
     )
@@ -81,7 +87,17 @@ export const paymentRouter = router({
       const origin = (ctx.req.headers.get("origin") as string) || "https://localhost:3000";
       const loggedInUser = ctx.user ?? null;
       const eligibilityEmail = (loggedInUser?.email || input.email || "").toLowerCase().trim();
-      const kickstart = await isPaidBellyResetParticipant(eligibilityEmail);
+      const offer = await resolveKickstartOffer({ token: input.kickstart, email: eligibilityEmail });
+      if (input.kickstart && !offer.ok) {
+        throw new TRPCError({
+          code: "FORBIDDEN",
+          message:
+            offer.reason === "used"
+              ? "This Kickstart link has already been used."
+              : "This Kickstart link is only for the challenge participant it was sent to.",
+        });
+      }
+      const kickstart = offer.ok;
       const planCfg = planConfig(kickstart, input.plan);
       const cancelPath = input.cancelPath || "/enroll";
 
@@ -89,6 +105,7 @@ export const paymentRouter = router({
       const metadata: Record<string, string> = {
         plan: input.plan,
         kickstart: kickstart ? "1" : "0",
+        kickstart_token: kickstart ? input.kickstart ?? "" : "",
         ...metaParamsToStripeMetadata(tracking, input.eventId),
       };
       if (loggedInUser) {
@@ -229,7 +246,7 @@ export const paymentRouter = router({
       line_items: [{
         price_data: {
           currency: "usd",
-          unit_amount: (await isPaidBellyResetParticipant(ctx.user!.email))
+          unit_amount: (await getKickstartUsed(ctx.user!.email))
             ? reclaimQuote(true).balanceCents
             : reclaimQuote(false).balanceCents,
           product_data: {
@@ -283,7 +300,7 @@ export const paymentRouter = router({
     }
 
     // Calculate payment summary
-    const kickstart = await isPaidBellyResetParticipant(ctx.user!.email);
+    const kickstart = await getKickstartUsed(ctx.user!.email);
     const quote = reclaimQuote(kickstart);
     const programCost = quote.fullPrice;
     const depositAmount = enrollment.paymentType === "deposit" ? quote.depositPrice : quote.fullPrice;

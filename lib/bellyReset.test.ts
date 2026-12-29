@@ -9,6 +9,8 @@ import {
   bellyResetEndDate,
   checkoutPaymentConfirmed,
   dueBellyResetSteps,
+  evaluateKickstartLink,
+  personalRampDayIndex,
   emptyCheckins,
   formatBellyResetRange,
   isFiveForFive,
@@ -131,6 +133,43 @@ describe("Kickstart price math", () => {
     expect(reclaimQuote(true).balancePrice).toBe(397);
     expect(reclaimQuote(true).fullCents).toBe(59700);
     expect(reclaimQuote(false).fullCents).toBe(120000);
+  });
+});
+
+describe("Kickstart single-use links", () => {
+  const record = {
+    email: "mia@example.com",
+    paidAt: new Date(),
+    kickstartToken: "tok_mia_unique",
+    kickstartUsedAt: null,
+  };
+
+  it("accepts the participant's unused token", () => {
+    expect(evaluateKickstartLink({ token: "tok_mia_unique", email: "mia@example.com", record })).toEqual({ ok: true });
+  });
+
+  it("rejects a different person using someone else's link", () => {
+    expect(
+      evaluateKickstartLink({ token: "tok_mia_unique", email: "other@example.com", record })
+    ).toEqual({ ok: false, reason: "wrong-person" });
+  });
+
+  it("rejects a link after it has been used to buy", () => {
+    expect(
+      evaluateKickstartLink({
+        token: "tok_mia_unique",
+        email: "mia@example.com",
+        record: { ...record, kickstartUsedAt: new Date() },
+      })
+    ).toEqual({ ok: false, reason: "used" });
+  });
+});
+
+describe("paid challenge ramp-up starts immediately", () => {
+  it("starts day 1 on the paid signup day, without waiting for Jan 17", () => {
+    expect(personalRampDayIndex("2026-12-29", "2026-12-29")).toBe(1);
+    expect(personalRampDayIndex("2027-01-04", "2026-12-29")).toBe(7);
+    expect(personalRampDayIndex("2027-01-11", "2026-12-29")).toBe(14);
   });
 });
 
