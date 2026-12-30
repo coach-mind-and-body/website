@@ -269,7 +269,9 @@ struct StreamWorkoutPlayer: UIViewControllerRepresentable {
             self.controller = controller
             loadedURL = url
             let item = AVPlayerItem(url: url)
+            #if os(tvOS)
             item.navigationMarkerGroups = markerGroups()
+            #endif
             let player = AVPlayer(playerItem: item)
             player.allowsExternalPlayback = true
             player.usesExternalPlaybackWhileExternalScreenIsActive = true
@@ -418,6 +420,7 @@ struct StreamWorkoutPlayer: UIViewControllerRepresentable {
             }
         }
 
+        #if os(tvOS)
         private func markerGroups() -> [AVNavigationMarkersGroup] {
             let markers: [AVTimedMetadataGroup] = intervals.map { interval in
                 let start = CMTime(seconds: interval.startTime, preferredTimescale: 600)
@@ -431,6 +434,7 @@ struct StreamWorkoutPlayer: UIViewControllerRepresentable {
             guard !markers.isEmpty else { return [] }
             return [AVNavigationMarkersGroup(title: "Moves", timedNavigationMarkers: markers)]
         }
+        #endif
 
         private func publishNowPlaying(player: AVPlayer, seconds: Double) {
             var info: [String: Any] = [
