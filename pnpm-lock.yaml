@@ -7,6 +7,11 @@ settings:
 overrides:
   tailwindcss>nanoid: 3.3.7
 
+patchedDependencies:
+  next@15.0.7:
+    hash: c99cf396990cccad2340455d691fd7d01923afac1cfaf1c8d20986d10a5dd397
+    path: patches/next@15.0.7.patch
+
 importers:
 
   .:
@@ -250,7 +255,7 @@ importers:
         version: 5.1.6
       next:
         specifier: 15.0.7
-        version: 15.0.7(@opentelemetry/api@1.9.0)(react-dom@19.2.1(react@19.2.1))(react@19.2.1)
+        version: 15.0.7(patch_hash=c99cf396990cccad2340455d691fd7d01923afac1cfaf1c8d20986d10a5dd397)(@opentelemetry/api@1.9.0)(react-dom@19.2.1(react@19.2.1))(react@19.2.1)
       next-themes:
         specifier: ^0.4.6
         version: 0.4.6(react-dom@19.2.1(react@19.2.1))(react@19.2.1)
@@ -9996,7 +10001,7 @@ snapshots:
       react: 19.2.1
       react-dom: 19.2.1(react@19.2.1)
 
-  next@15.0.7(@opentelemetry/api@1.9.0)(react-dom@19.2.1(react@19.2.1))(react@19.2.1):
+  next@15.0.7(patch_hash=c99cf396990cccad2340455d691fd7d01923afac1cfaf1c8d20986d10a5dd397)(@opentelemetry/api@1.9.0)(react-dom@19.2.1(react@19.2.1))(react@19.2.1):
     dependencies:
       '@next/env': 15.0.7
       '@swc/counter': 0.1.3

@@ -38,6 +38,7 @@ FROM base AS deps
 
 # Copy only package files for better caching
 COPY package.json pnpm-lock.yaml ./
+COPY patches ./patches
 
 # Install all dependencies (dev + prod) — needed for build
 RUN pnpm install --frozen-lockfile
