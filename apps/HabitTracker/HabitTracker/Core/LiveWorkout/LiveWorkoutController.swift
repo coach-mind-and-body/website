@@ -18,7 +18,11 @@ final class LiveWorkoutController: NSObject, ObservableObject, WorkoutStatsProvi
     private var session: HKWorkoutSession?
     private var birth: DateComponents?
     private var startedAt: Date?
+    private var pausedAccumulated: TimeInterval = 0
+    private var pauseBegan: Date?
     private var localTick: Timer?
+    private var lastAppliedSequence: Int?
+    private var lastAppliedSentAt: TimeInterval?
 
     var heartRate: Double? { stats.heartRate }
     var activeCalories: Double { stats.activeCalories }
@@ -106,6 +110,18 @@ final class LiveWorkoutController: NSObject, ObservableObject, WorkoutStatsProvi
         }
     }
 
+    /// Workout mirroring and `startWatchApp` need HealthKit share/read for workouts.
+    private func requestMirroringAuthorization() async {
+        guard HKHealthStore.isHealthDataAvailable() else { return }
+        var read: Set<HKObjectType> = [HKObjectType.workoutType()]
+        if let hr = HKObjectType.quantityType(forIdentifier: .heartRate) { read.insert(hr) }
+        if let energy = HKObjectType.quantityType(forIdentifier: .activeEnergyBurned) { read.insert(energy) }
+        if let dob = HKObjectType.characteristicType(forIdentifier: .dateOfBirth) { read.insert(dob) }
+        let share: Set<HKSampleType> = [HKObjectType.workoutType()]
+        try? await store.requestAuthorization(toShare: share, read: read)
+        refreshBirthDate()
+    }
+
     func refreshBirthDate() {
         birth = try? store.dateOfBirthComponents()
         stats.effort = LiveWorkoutLogic.effortZone(heartRate: stats.heartRate, birth: birth)
@@ -130,10 +146,16 @@ final class LiveWorkoutController: NSObject, ObservableObject, WorkoutStatsProvi
         stats = LiveWorkoutStats.empty
         stats.phase = LiveWorkoutLogic.reduce(.idle, event: .start)
         startedAt = Date()
+        pausedAccumulated = 0
+        pauseBegan = nil
+        lastAppliedSequence = nil
+        lastAppliedSentAt = nil
         refreshBirthDate()
         startLocalTick()
         WatchStatsRelay.shared.start()
         WatchStatsRelay.shared.publish(stats)
+
+        await requestMirroringAuthorization()
 
         let configuration = HKWorkoutConfiguration()
         configuration.activityType = activityType(for: activityName)
@@ -152,18 +174,32 @@ final class LiveWorkoutController: NSObject, ObservableObject, WorkoutStatsProvi
         stats = .empty
         stopLocalTick()
         session = nil
+        startedAt = nil
+        pausedAccumulated = 0
+        pauseBegan = nil
+        lastAppliedSequence = nil
+        lastAppliedSentAt = nil
         WatchStatsRelay.shared.stop()
         useAppleWatch = LiveWorkoutLogic.liveWatchStatsEnabled()
     }
 
     func pauseFromPhone() {
         sendCommand("pause")
+        if pauseBegan == nil {
+            pauseBegan = Date()
+        }
         stats.phase = LiveWorkoutLogic.reduce(stats.phase, event: .pause)
+        refreshLocalElapsed()
     }
 
     func resumeFromPhone() {
         sendCommand("resume")
+        if let pauseBegan {
+            pausedAccumulated += Date().timeIntervalSince(pauseBegan)
+        }
+        pauseBegan = nil
         stats.phase = LiveWorkoutLogic.reduce(stats.phase, event: .resume)
+        refreshLocalElapsed()
     }
 
     func endFromPhone() {
@@ -179,6 +215,11 @@ final class LiveWorkoutController: NSObject, ObservableObject, WorkoutStatsProvi
         }
         stopLocalTick()
         session = nil
+        startedAt = nil
+        pausedAccumulated = 0
+        pauseBegan = nil
+        lastAppliedSequence = nil
+        lastAppliedSentAt = nil
         watchNote = nil
         lastError = nil
         WatchStatsRelay.shared.stop()
@@ -203,32 +244,51 @@ final class LiveWorkoutController: NSObject, ObservableObject, WorkoutStatsProvi
         refreshBirthDate()
         startLocalTick()
         relayIfEnabled()
+        Task { await requestMirroringAuthorization() }
     }
 
-    /// WatchConnectivity fallback when HealthKit mirroring is unavailable.
+    /// WatchConnectivity packets are accepted even when a mirrored session is attached.
     func receiveCompanionPacket(_ data: Data) {
-        guard session == nil else { return }
+        ingest(data)
+    }
+
+    private func ingest(_ data: Data) {
         guard let packet = LiveWorkoutPacket.decode(data) else { return }
+        if packet.command != nil { return }
         if packet.phase == .idle { return }
+        guard LiveWorkoutLogic.shouldApplyPacket(
+            incomingSequence: packet.sequence,
+            incomingSentAt: packet.sentAt,
+            lastSequence: lastAppliedSequence,
+            lastSentAt: lastAppliedSentAt
+        ) else { return }
         useAppleWatch = LiveWorkoutLogic.liveWatchStatsEnabled()
         if stats.phase == .idle || stats.phase == .ended {
             refreshBirthDate()
             startLocalTick()
         }
-        if startedAt == nil {
-            startedAt = Date()
-        }
+        watchNote = nil
         apply(packet)
         relayIfEnabled()
     }
 
     private func apply(_ packet: LiveWorkoutPacket) {
-        stats.elapsedSeconds = packet.elapsedSeconds
+        lastAppliedSequence = packet.sequence ?? lastAppliedSequence
+        lastAppliedSentAt = packet.sentAt ?? lastAppliedSentAt
+        syncPauseState(to: packet.phase)
         stats.heartRate = packet.heartRate
         stats.activeCalories = packet.activeCalories
         stats.phase = packet.phase
         stats.savedToHealth = packet.savedToHealth
         stats.effort = LiveWorkoutLogic.effortZone(heartRate: packet.heartRate, birth: birth)
+        stats.elapsedSeconds = packet.elapsedSeconds
+        let now = Date()
+        startedAt = LiveWorkoutLogic.startedAtAligning(
+            elapsedSeconds: packet.elapsedSeconds,
+            now: now,
+            pausedAccumulated: pausedAccumulated,
+            pauseBegan: pauseBegan
+        )
         if packet.savedToHealth {
             UserDefaults.standard.set(true, forKey: LiveWorkoutLogic.savedByWatchKey)
             stopLocalTick()
@@ -239,6 +299,32 @@ final class LiveWorkoutController: NSObject, ObservableObject, WorkoutStatsProvi
         if let data = try? JSONEncoder().encode(packet) {
             UserDefaults.standard.set(data, forKey: LiveWorkoutLogic.lastPacketKey)
         }
+    }
+
+    private func syncPauseState(to phase: LiveWorkoutPhase) {
+        switch phase {
+        case .paused:
+            if pauseBegan == nil {
+                pauseBegan = Date()
+            }
+        case .running, .starting, .recovering, .disconnected:
+            if let pauseBegan {
+                pausedAccumulated += Date().timeIntervalSince(pauseBegan)
+                self.pauseBegan = nil
+            }
+        default:
+            break
+        }
+    }
+
+    private func refreshLocalElapsed() {
+        guard let startedAt else { return }
+        guard LiveWorkoutLogic.shouldAdvanceLocalElapsed(phase: stats.phase) else { return }
+        stats.elapsedSeconds = LiveWorkoutLogic.elapsedSeconds(
+            startedAt: startedAt,
+            pausedAccumulated: pausedAccumulated,
+            pauseBegan: pauseBegan
+        )
     }
 
     private func relayIfEnabled() {
@@ -263,6 +349,7 @@ final class LiveWorkoutController: NSObject, ObservableObject, WorkoutStatsProvi
         apply(packet)
         stats.phase = LiveWorkoutLogic.reduce(packet.phase, event: .recover)
         useAppleWatch = LiveWorkoutLogic.liveWatchStatsEnabled()
+        startLocalTick()
         relayIfEnabled()
     }
 
@@ -273,20 +360,38 @@ final class LiveWorkoutController: NSObject, ObservableObject, WorkoutStatsProvi
             activeCalories: stats.activeCalories,
             phase: stats.phase,
             savedToHealth: stats.savedToHealth,
-            command: command
+            command: command,
+            sequence: nil,
+            sentAt: Date().timeIntervalSince1970
         )
-        guard let data = packet.encode(), let session else { return }
-        session.sendToRemoteWorkoutSession(data: data) { _, _ in }
+        guard let data = packet.encode() else { return }
+        if let session {
+            session.sendToRemoteWorkoutSession(data: data) { _, _ in }
+        }
+        sendCommandViaConnectivity(data)
+    }
+
+    private func sendCommandViaConnectivity(_ data: Data) {
+        activateWatchSession()
+        guard WCSession.isSupported() else { return }
+        let connectivity = WCSession.default
+        guard connectivity.activationState == .activated else { return }
+        let payload = [LiveWorkoutLogic.companionPacketKey: data]
+        if connectivity.isReachable {
+            connectivity.sendMessage(payload, replyHandler: nil) { _ in
+                try? connectivity.updateApplicationContext(payload)
+            }
+        } else {
+            try? connectivity.updateApplicationContext(payload)
+        }
     }
 
     private func startLocalTick() {
         localTick?.invalidate()
         localTick = Timer.scheduledTimer(withTimeInterval: 1, repeats: true) { [weak self] _ in
             Task { @MainActor in
-                guard let self, self.stats.phase == .running || self.stats.phase == .starting else { return }
-                if self.session == nil, let startedAt = self.startedAt {
-                    self.stats.elapsedSeconds = max(self.stats.elapsedSeconds, Int(Date().timeIntervalSince(startedAt)))
-                }
+                guard let self else { return }
+                self.refreshLocalElapsed()
                 WatchStatsRelay.shared.publish(self.stats)
             }
         }
@@ -350,8 +455,10 @@ extension LiveWorkoutController: HKWorkoutSessionDelegate {
         Task { @MainActor in
             switch toState {
             case .running:
+                self.syncPauseState(to: .running)
                 self.stats.phase = .running
             case .paused:
+                self.syncPauseState(to: .paused)
                 self.stats.phase = .paused
             case .stopped, .ended:
                 if self.stats.savedToHealth {
@@ -377,10 +484,7 @@ extension LiveWorkoutController: HKWorkoutSessionDelegate {
     ) {
         Task { @MainActor in
             for item in data {
-                if let packet = LiveWorkoutPacket.decode(item) {
-                    self.apply(packet)
-                    self.relayIfEnabled()
-                }
+                self.ingest(item)
             }
         }
     }

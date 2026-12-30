@@ -22,8 +22,12 @@ final class WatchWorkoutManager: NSObject, ObservableObject {
     private var pauseBegan: Date?
     private var tick: Timer?
     private var birth: DateComponents?
-    /// True when mirrored-session delivery is unavailable and stats go over WatchConnectivity.
-    private var companionFallback = false
+    /// False until a mirrored send succeeds. Later ticks keep retrying the mirror.
+    private var mirrorHealthy = false
+    private var remirrorInFlight = false
+    private var lastMirrorAttemptAt: Date?
+    private var lastConnectivitySendAt: Date?
+    private var packetSequence = 0
 
     var elapsedLabel: String { LiveWorkoutLogic.formatElapsed(elapsedSeconds) }
 
@@ -83,11 +87,14 @@ final class WatchWorkoutManager: NSObject, ObservableObject {
             startedAt = start
             pausedAccumulated = 0
             pauseBegan = nil
-            companionFallback = false
+            packetSequence = 0
+            mirrorHealthy = false
+            lastConnectivitySendAt = nil
+            lastMirrorAttemptAt = Date()
             do {
                 try await session.startMirroringToCompanionDevice()
             } catch {
-                companionFallback = true
+                mirrorHealthy = false
             }
             session.startActivity(with: start)
             try await builder.beginCollection(at: start)
@@ -101,37 +108,45 @@ final class WatchWorkoutManager: NSObject, ObservableObject {
     }
 
     func pause() {
+        guard phase != .paused else {
+            sendStats()
+            return
+        }
         session?.pause()
         pauseBegan = Date()
         phase = LiveWorkoutLogic.reduce(phase, event: .pause)
-        sendStats()
+        sendStats(forceCompanion: true)
     }
 
     func resume() {
+        guard phase == .paused else {
+            sendStats()
+            return
+        }
         if let pauseBegan {
             pausedAccumulated += Date().timeIntervalSince(pauseBegan)
         }
         pauseBegan = nil
         session?.resume()
         phase = LiveWorkoutLogic.reduce(phase, event: .resume)
-        sendStats()
+        sendStats(forceCompanion: true)
     }
 
     func end() {
         phase = LiveWorkoutLogic.reduce(phase, event: .end)
         session?.stopActivity(with: Date())
-        sendStats()
+        sendStats(forceCompanion: true)
     }
 
     private func remirror() async {
         guard let session else { return }
+        lastMirrorAttemptAt = Date()
         do {
             try await session.startMirroringToCompanionDevice()
-            companionFallback = false
         } catch {
-            companionFallback = true
+            mirrorHealthy = false
         }
-        sendStats()
+        sendStats(forceCompanion: true)
     }
 
     private func recoverIfNeeded() {
@@ -145,11 +160,12 @@ final class WatchWorkoutManager: NSObject, ObservableObject {
                 self.session = recovered
                 self.builder = builder
                 self.startedAt = recovered.startDate ?? Date()
+                self.mirrorHealthy = false
+                self.lastMirrorAttemptAt = Date()
                 do {
                     try await recovered.startMirroringToCompanionDevice()
-                    self.companionFallback = false
                 } catch {
-                    self.companionFallback = true
+                    self.mirrorHealthy = false
                 }
                 if recovered.state == .paused {
                     self.phase = .paused
@@ -171,11 +187,11 @@ final class WatchWorkoutManager: NSObject, ObservableObject {
             try await builder?.endCollection(at: end)
             _ = try await builder?.finishWorkout()
             phase = LiveWorkoutLogic.reduce(phase, event: .saved)
-            sendStats(saved: true)
+            sendStats(saved: true, forceCompanion: true)
         } catch {
             statusMessage = "Watch could not save this workout to Health."
             phase = .ended
-            sendStats(saved: false)
+            sendStats(saved: false, forceCompanion: true)
         }
         session = nil
         builder = nil
@@ -193,36 +209,67 @@ final class WatchWorkoutManager: NSObject, ObservableObject {
 
     private func refreshElapsed() {
         guard let startedAt else { return }
-        var paused = pausedAccumulated
-        if let pauseBegan {
-            paused += Date().timeIntervalSince(pauseBegan)
-        }
-        elapsedSeconds = max(0, Int(Date().timeIntervalSince(startedAt) - paused))
+        elapsedSeconds = LiveWorkoutLogic.elapsedSeconds(
+            startedAt: startedAt,
+            pausedAccumulated: pausedAccumulated,
+            pauseBegan: pauseBegan
+        )
         effort = LiveWorkoutLogic.effortZone(heartRate: heartRate, birth: birth)
     }
 
-    private func sendStats(saved: Bool = false) {
+    private func sendStats(saved: Bool = false, forceCompanion: Bool = false) {
         refreshElapsed()
+        packetSequence += 1
         let packet = LiveWorkoutPacket(
             elapsedSeconds: elapsedSeconds,
             heartRate: heartRate,
             activeCalories: activeCalories,
             phase: phase,
             savedToHealth: saved || phase == .ended,
-            command: nil
+            command: nil,
+            sequence: packetSequence,
+            sentAt: Date().timeIntervalSince1970
         )
         guard let data = packet.encode() else { return }
-        if let session, !companionFallback {
+        if let session {
             session.sendToRemoteWorkoutSession(data: data) { [weak self] success, _ in
-                guard !success else { return }
                 Task { @MainActor in
-                    self?.companionFallback = true
-                    self?.sendViaConnectivity(data)
+                    guard let self else { return }
+                    if success {
+                        self.mirrorHealthy = true
+                        if self.statusMessage == "iPhone is out of range. Stats stay on Watch." {
+                            self.statusMessage = nil
+                        }
+                    } else {
+                        self.mirrorHealthy = false
+                        self.sendViaConnectivity(data, force: true)
+                        self.retryMirroringIfNeeded()
+                    }
                 }
             }
+        } else {
+            mirrorHealthy = false
         }
-        if companionFallback || session == nil {
-            sendViaConnectivity(data)
+        // Keep WatchConnectivity as a second path so a late attach still gets stats.
+        sendViaConnectivity(data, force: forceCompanion || saved)
+        if !mirrorHealthy || session == nil {
+            retryMirroringIfNeeded()
+        }
+    }
+
+    private func retryMirroringIfNeeded() {
+        guard let session, !mirrorHealthy, !remirrorInFlight else { return }
+        let now = Date()
+        guard LiveWorkoutLogic.shouldRetryMirroring(now: now, lastAttemptAt: lastMirrorAttemptAt) else { return }
+        remirrorInFlight = true
+        lastMirrorAttemptAt = now
+        Task { @MainActor in
+            do {
+                try await session.startMirroringToCompanionDevice()
+            } catch {
+                self.mirrorHealthy = false
+            }
+            self.remirrorInFlight = false
         }
     }
 
@@ -237,11 +284,18 @@ final class WatchWorkoutManager: NSObject, ObservableObject {
         }
     }
 
-    private func sendViaConnectivity(_ data: Data) {
+    private func sendViaConnectivity(_ data: Data, force: Bool) {
         activateConnectivity()
         guard WCSession.isSupported() else { return }
+        let now = Date()
+        guard LiveWorkoutLogic.shouldSendCompanionPacket(
+            now: now,
+            lastSentAt: lastConnectivitySendAt,
+            force: force
+        ) else { return }
         let connectivity = WCSession.default
         guard connectivity.activationState == .activated else { return }
+        lastConnectivitySendAt = now
         let payload = [LiveWorkoutLogic.companionPacketKey: data]
         if connectivity.isReachable {
             connectivity.sendMessage(payload, replyHandler: nil) { _ in
@@ -259,6 +313,14 @@ final class WatchWorkoutManager: NSObject, ObservableObject {
         case "end": end()
         default: break
         }
+    }
+
+    private func handleCompanionPayload(_ payload: [String: Any]) {
+        guard let data = payload[LiveWorkoutLogic.companionPacketKey] as? Data,
+              let packet = LiveWorkoutPacket.decode(data),
+              let command = packet.command
+        else { return }
+        applyRemoteCommand(command)
     }
 }
 
@@ -313,9 +375,10 @@ extension WatchWorkoutManager: HKWorkoutSessionDelegate {
     ) {
         Task { @MainActor in
             // Keep collecting on Watch while the phone is out of range.
-            self.companionFallback = true
+            self.mirrorHealthy = false
             self.statusMessage = "iPhone is out of range. Stats stay on Watch."
-            self.sendStats()
+            self.sendStats(forceCompanion: true)
+            self.retryMirroringIfNeeded()
         }
     }
 }
@@ -326,6 +389,18 @@ extension WatchWorkoutManager: WCSessionDelegate {
         activationDidCompleteWith activationState: WCSessionActivationState,
         error: Error?
     ) {}
+
+    nonisolated func session(_ session: WCSession, didReceiveMessage message: [String: Any]) {
+        Task { @MainActor in
+            self.handleCompanionPayload(message)
+        }
+    }
+
+    nonisolated func session(_ session: WCSession, didReceiveApplicationContext applicationContext: [String: Any]) {
+        Task { @MainActor in
+            self.handleCompanionPayload(applicationContext)
+        }
+    }
 }
 
 extension WatchWorkoutManager: HKLiveWorkoutBuilderDelegate {

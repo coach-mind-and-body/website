@@ -52,6 +52,10 @@ enum LiveWorkoutLogic {
     static let watchNotConnectedNote = "Apple Watch not connected"
     /// WatchConnectivity payload key used when HealthKit mirroring is unavailable.
     static let companionPacketKey = "liveWorkoutPacket"
+    /// WatchConnectivity stays near one packet per second while the mirror is unhealthy.
+    static let companionSendInterval: TimeInterval = 1
+    /// Retry `startMirroringToCompanionDevice` while the mirrored session is down.
+    static let mirrorRetryInterval: TimeInterval = 3
 
     /// Default is on. A stored false is the only way this returns false.
     static func liveWatchStatsEnabled(defaults: UserDefaults = .standard) -> Bool {
@@ -151,9 +155,88 @@ enum LiveWorkoutLogic {
             return phase
         }
     }
+
+    /// Apply a packet when it is newer than the last one the phone already used.
+    /// Missing sequence and timestamp still apply, so older Watch builds keep working.
+    static func shouldApplyPacket(
+        incomingSequence: Int?,
+        incomingSentAt: TimeInterval?,
+        lastSequence: Int?,
+        lastSentAt: TimeInterval?
+    ) -> Bool {
+        if let incomingSequence, let lastSequence {
+            return incomingSequence > lastSequence
+        }
+        if lastSequence != nil, incomingSequence == nil {
+            return false
+        }
+        if let incomingSentAt, let lastSentAt {
+            return incomingSentAt > lastSentAt
+        }
+        return true
+    }
+
+    /// Elapsed workout time from the start date, minus paused time.
+    static func elapsedSeconds(
+        startedAt: Date,
+        now: Date = Date(),
+        pausedAccumulated: TimeInterval,
+        pauseBegan: Date?
+    ) -> Int {
+        var paused = pausedAccumulated
+        if let pauseBegan {
+            paused += now.timeIntervalSince(pauseBegan)
+        }
+        return max(0, Int(now.timeIntervalSince(startedAt) - paused))
+    }
+
+    /// Rebuild a start date so the local clock matches a Watch elapsed value.
+    static func startedAtAligning(
+        elapsedSeconds: Int,
+        now: Date = Date(),
+        pausedAccumulated: TimeInterval,
+        pauseBegan: Date?
+    ) -> Date {
+        var paused = pausedAccumulated
+        if let pauseBegan {
+            paused += now.timeIntervalSince(pauseBegan)
+        }
+        return now.addingTimeInterval(-(Double(max(0, elapsedSeconds)) + paused))
+    }
+
+    /// Phone keeps counting while the workout is active, even if packets stop.
+    static func shouldAdvanceLocalElapsed(phase: LiveWorkoutPhase) -> Bool {
+        switch phase {
+        case .starting, .running, .disconnected, .recovering:
+            return true
+        default:
+            return false
+        }
+    }
+
+    static func shouldSendCompanionPacket(
+        now: Date,
+        lastSentAt: Date?,
+        force: Bool,
+        interval: TimeInterval = companionSendInterval
+    ) -> Bool {
+        if force { return true }
+        guard let lastSentAt else { return true }
+        return now.timeIntervalSince(lastSentAt) >= interval
+    }
+
+    static func shouldRetryMirroring(
+        now: Date,
+        lastAttemptAt: Date?,
+        interval: TimeInterval = mirrorRetryInterval
+    ) -> Bool {
+        guard let lastAttemptAt else { return true }
+        return now.timeIntervalSince(lastAttemptAt) >= interval
+    }
 }
 
-/// Compact payload Watch sends to iPhone over the mirrored session. Never posted to the server.
+/// Compact payload Watch sends to iPhone over the mirrored session or WatchConnectivity.
+/// Never posted to the server. `sequence` and `sentAt` are optional so older packets still decode.
 struct LiveWorkoutPacket: Codable, Equatable {
     var elapsedSeconds: Int
     var heartRate: Double?
@@ -161,6 +244,8 @@ struct LiveWorkoutPacket: Codable, Equatable {
     var phase: LiveWorkoutPhase
     var savedToHealth: Bool
     var command: String?
+    var sequence: Int? = nil
+    var sentAt: TimeInterval? = nil
 
     static func decode(_ data: Data) -> LiveWorkoutPacket? {
         try? JSONDecoder().decode(LiveWorkoutPacket.self, from: data)
@@ -168,5 +253,42 @@ struct LiveWorkoutPacket: Codable, Equatable {
 
     func encode() -> Data? {
         try? JSONEncoder().encode(self)
+    }
+}
+
+extension LiveWorkoutPacket {
+    enum CodingKeys: String, CodingKey {
+        case elapsedSeconds
+        case heartRate
+        case activeCalories
+        case phase
+        case savedToHealth
+        case command
+        case sequence
+        case sentAt
+    }
+
+    init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        elapsedSeconds = try container.decode(Int.self, forKey: .elapsedSeconds)
+        heartRate = try container.decodeIfPresent(Double.self, forKey: .heartRate)
+        activeCalories = try container.decode(Double.self, forKey: .activeCalories)
+        phase = try container.decode(LiveWorkoutPhase.self, forKey: .phase)
+        savedToHealth = try container.decode(Bool.self, forKey: .savedToHealth)
+        command = try container.decodeIfPresent(String.self, forKey: .command)
+        sequence = try container.decodeIfPresent(Int.self, forKey: .sequence)
+        sentAt = try container.decodeIfPresent(TimeInterval.self, forKey: .sentAt)
+    }
+
+    func encode(to encoder: Encoder) throws {
+        var container = encoder.container(keyedBy: CodingKeys.self)
+        try container.encode(elapsedSeconds, forKey: .elapsedSeconds)
+        try container.encodeIfPresent(heartRate, forKey: .heartRate)
+        try container.encode(activeCalories, forKey: .activeCalories)
+        try container.encode(phase, forKey: .phase)
+        try container.encode(savedToHealth, forKey: .savedToHealth)
+        try container.encodeIfPresent(command, forKey: .command)
+        try container.encodeIfPresent(sequence, forKey: .sequence)
+        try container.encodeIfPresent(sentAt, forKey: .sentAt)
     }
 }
