@@ -36,7 +36,7 @@ struct LoginView: View {
                             let tokenData = cred.identityToken,
                             let token = String(data: tokenData, encoding: .utf8)
                         else {
-                            auth.errorMessage = "Apple did not return a token."
+                            auth.errorMessage = "Apple sign-in didn't finish. Please try again."
                             return
                         }
                         let full = [cred.fullName?.givenName, cred.fullName?.familyName]
@@ -154,7 +154,7 @@ struct LoginView: View {
                     .foregroundStyle(HTTheme.muted)
                 }
 
-                Text("This is a coaching and wellness tool, not medical advice. Sign in with Apple is required by Apple if you also offer Google.")
+                Text("This is a coaching and wellness tool, not medical advice.")
                     .font(.caption2)
                     .foregroundStyle(HTTheme.muted)
                     .multilineTextAlignment(.center)
@@ -172,7 +172,7 @@ struct LoginView: View {
                 Text("Habit Tracker")
                     .font(HTTheme.serif)
                     .foregroundStyle(HTTheme.forest)
-                Text("Sign in to sync this phone with Lee Anne. Folding the device keeps you on this screen.")
+                Text("Sign in to sync this phone with Lee Anne.")
                     .foregroundStyle(HTTheme.muted)
             }
         }
@@ -217,7 +217,7 @@ final class GoogleAuthHelper: NSObject, ASWebAuthenticationPresentationContextPr
                 if let token, !token.isEmpty {
                     finish(.success(token))
                 } else {
-                    finish(.failure(APIError.server("Google sign-in did not return a session.")))
+                    finish(.failure(APIError.server("Google sign-in didn't finish. Please try again.")))
                 }
             }
             session.presentationContextProvider = self

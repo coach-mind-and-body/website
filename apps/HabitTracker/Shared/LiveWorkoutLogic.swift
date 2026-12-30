@@ -39,7 +39,7 @@ enum LiveWorkoutEvent: String, Equatable {
     case reset
 }
 
-/// Pure helpers shared by iPhone, Watch, and unit tests. Heart rate and calories stay on device.
+/// Pure helpers shared by iPhone, Watch, and unit tests. Heart rate and calories stay off the server.
 enum LiveWorkoutLogic {
     static let easyUpperRatio = 0.60
     static let steadyUpperRatio = 0.75

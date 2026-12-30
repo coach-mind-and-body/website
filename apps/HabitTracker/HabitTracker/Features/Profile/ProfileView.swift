@@ -45,7 +45,7 @@ struct ProfileView: View {
                             .onChange(of: liveWatchStatsEnabled) { _, on in
                                 LiveWorkoutController.shared.applyLiveWatchSetting(on)
                             }
-                        Text("Shows heart rate and calories from your Watch during workouts.")
+                        Text("Shows heart rate and calories from your Watch during workouts. They can also appear on Apple TV.")
                             .font(.caption)
                             .foregroundStyle(HTTheme.muted)
                         LabeledContent("Steps today", value: "\(Int(health.stepsToday))")
@@ -53,7 +53,7 @@ struct ProfileView: View {
                         if let lb = health.weightPounds {
                             LabeledContent("Weight", value: String(format: "%.0f lb", lb))
                         }
-                        Text("We read exercise, mindfulness, sleep, steps, weight, heart rate, date of birth, and cycle data if you allow it — and write workouts, heart rate, active calories, mindful sessions, and cycle days you log here back to Apple Health. Live Watch heart rate and calories stay on this iPhone and are never sent to the server. Cycle stays on this iPhone; Lee Anne cannot see it. We do not sell Health data. This is not a medical device.")
+                        Text("We read exercise, mindfulness, sleep, steps, weight, heart rate, date of birth, and cycle data if you allow it — and write workouts, heart rate, active calories, mindful sessions, and cycle days you log here back to Apple Health. Live Watch heart rate and calories stay off our servers. During a workout they can appear on your Apple TV in the same room. Cycle stays on this iPhone; Lee Anne cannot see it. We do not sell Health data. This is not a medical device.")
                             .font(.caption)
                             .foregroundStyle(HTTheme.muted)
                         Text("Add the widget: long-press the Home Screen → tap Edit → Add Widget → Habit Tracker.")
@@ -85,10 +85,10 @@ struct ProfileView: View {
 
                 if auth.isAdmin {
                     Section("Coach mode") {
-                        Toggle("Preview client app", isOn: $auth.preferClientPreview)
+                        Toggle("See what clients see", isOn: $auth.preferClientPreview)
                         Text(auth.preferClientPreview
                              ? "You’re seeing the same five tabs a client sees. Turn this off to get back to Inbox."
-                             : "Inbox, daily habits, and You. Turn on to check the client app without signing out.")
+                             : "Inbox, daily habits, and You. Turn this on to look around the client app without signing out.")
                             .font(.caption)
                             .foregroundStyle(HTTheme.muted)
                     }

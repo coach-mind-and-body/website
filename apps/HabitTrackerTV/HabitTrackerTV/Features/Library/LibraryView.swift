@@ -69,19 +69,15 @@ struct LibraryView: View {
                     .foregroundStyle(MBRTheme.muted)
             }
             Spacer()
-            VStack(alignment: .trailing, spacing: 6) {
-                Text(auth.isSignedIn ? (auth.user?.name ?? auth.user?.email ?? "Signed in") : "Guest")
-                    .font(.headline)
-                    .foregroundStyle(MBRTheme.forest)
-                Text(statsListener.statusText)
-                    .font(.caption)
-                    .foregroundStyle(MBRTheme.muted)
-            }
+            Text(auth.isSignedIn ? (auth.user?.name ?? auth.user?.email ?? "Signed in") : "Guest")
+                .font(.headline)
+                .foregroundStyle(MBRTheme.forest)
         }
     }
 
     private var controls: some View {
         HStack(spacing: 20) {
+            #if DEBUG
             Toggle(isOn: $demoMode) {
                 Text("Demo / Preview")
                     .font(.headline)
@@ -89,6 +85,7 @@ struct LibraryView: View {
             }
             .toggleStyle(.switch)
             .frame(width: 420)
+            #endif
 
             if auth.isSignedIn {
                 Button("Sign out") { auth.signOut() }
@@ -115,14 +112,16 @@ struct LibraryView: View {
     private var videoGrid: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 24) {
+                #if DEBUG
                 if demoMode {
                     previewCard
                 }
+                #endif
 
                 if !auth.isSignedIn {
                     MembershipPromptView(auth: auth, signedInWithoutMembership: false, onSignIn: onSignIn)
                 } else if library.filteredVideos.contains(where: \.isLocked) {
-                    Text("Locked cards need an active or completed program. Admins can play every Stream workout.")
+                    Text("Join 6 Habits in 6 Weeks or a membership to unlock the full follow-along workouts.")
                         .font(.headline)
                         .foregroundStyle(MBRTheme.muted)
                 }
@@ -145,7 +144,7 @@ struct LibraryView: View {
                 }
 
                 if library.filteredVideos.isEmpty && !demoMode {
-                    Text("No workouts yet. Turn on Demo / Preview to try the TV player before videos are uploaded.")
+                    Text("New workouts will appear here as soon as they are ready.")
                         .font(.title3)
                         .foregroundStyle(MBRTheme.muted)
                 }
@@ -154,6 +153,7 @@ struct LibraryView: View {
         }
     }
 
+    #if DEBUG
     private var previewCard: some View {
         Button {
             onPlay(DemoWorkout.video, true)
@@ -186,6 +186,7 @@ struct LibraryView: View {
         }
         .buttonStyle(.card)
     }
+    #endif
 
     private func videoCard(_ video: WorkoutVideo) -> some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -227,7 +228,7 @@ struct LibraryView: View {
                         .foregroundStyle(MBRTheme.muted)
                         .lineLimit(2)
                 }
-                Text(video.isStream ? "Follow-along" : "iPhone / web warmup")
+                Text(video.isStream ? "Follow-along" : "Watch this one on your iPhone")
                     .font(.caption.weight(.semibold))
                     .foregroundStyle(MBRTheme.gold)
             }

@@ -3,7 +3,7 @@ import Foundation
 import HealthKit
 import WatchConnectivity
 
-/// Receives mirrored Watch stats. Heart rate and calories never leave the device.
+/// Receives mirrored Watch stats. Heart rate and calories stay off the server.
 @MainActor
 final class LiveWorkoutController: NSObject, ObservableObject, WorkoutStatsProviding {
     static let shared = LiveWorkoutController()
@@ -62,6 +62,10 @@ final class LiveWorkoutController: NSObject, ObservableObject, WorkoutStatsProvi
         useAppleWatch = enabled
         if !enabled {
             watchNote = nil
+            WatchStatsRelay.shared.stop()
+        } else if statsAreActive {
+            WatchStatsRelay.shared.start()
+            WatchStatsRelay.shared.publish(stats)
         }
     }
 
@@ -124,6 +128,8 @@ final class LiveWorkoutController: NSObject, ObservableObject, WorkoutStatsProvi
         startedAt = Date()
         refreshBirthDate()
         startLocalTick()
+        WatchStatsRelay.shared.start()
+        WatchStatsRelay.shared.publish(stats)
 
         let configuration = HKWorkoutConfiguration()
         configuration.activityType = activityType(for: activityName)
@@ -142,6 +148,7 @@ final class LiveWorkoutController: NSObject, ObservableObject, WorkoutStatsProvi
         stats = .empty
         stopLocalTick()
         session = nil
+        WatchStatsRelay.shared.stop()
         useAppleWatch = LiveWorkoutLogic.liveWatchStatsEnabled()
     }
 
@@ -158,6 +165,7 @@ final class LiveWorkoutController: NSObject, ObservableObject, WorkoutStatsProvi
     func endFromPhone() {
         sendCommand("end")
         stats.phase = LiveWorkoutLogic.reduce(stats.phase, event: .end)
+        WatchStatsRelay.shared.stop()
     }
 
     func resetAfterLog() {
@@ -169,6 +177,7 @@ final class LiveWorkoutController: NSObject, ObservableObject, WorkoutStatsProvi
         session = nil
         watchNote = nil
         lastError = nil
+        WatchStatsRelay.shared.stop()
     }
 
     private func attach(_ mirrored: HKWorkoutSession) {
@@ -185,6 +194,8 @@ final class LiveWorkoutController: NSObject, ObservableObject, WorkoutStatsProvi
         }
         refreshBirthDate()
         startLocalTick()
+        WatchStatsRelay.shared.start()
+        WatchStatsRelay.shared.publish(stats)
     }
 
     private func apply(_ packet: LiveWorkoutPacket) {
@@ -197,6 +208,9 @@ final class LiveWorkoutController: NSObject, ObservableObject, WorkoutStatsProvi
         if packet.savedToHealth {
             UserDefaults.standard.set(true, forKey: LiveWorkoutLogic.savedByWatchKey)
             stopLocalTick()
+            WatchStatsRelay.shared.stop()
+        } else {
+            WatchStatsRelay.shared.publish(stats)
         }
         if let data = try? JSONEncoder().encode(packet) {
             UserDefaults.standard.set(data, forKey: LiveWorkoutLogic.lastPacketKey)
@@ -211,6 +225,8 @@ final class LiveWorkoutController: NSObject, ObservableObject, WorkoutStatsProvi
         apply(packet)
         stats.phase = LiveWorkoutLogic.reduce(packet.phase, event: .recover)
         useAppleWatch = true
+        WatchStatsRelay.shared.start()
+        WatchStatsRelay.shared.publish(stats)
     }
 
     private func sendCommand(_ command: String) {
@@ -234,6 +250,7 @@ final class LiveWorkoutController: NSObject, ObservableObject, WorkoutStatsProvi
                 if self.session == nil, let startedAt = self.startedAt {
                     self.stats.elapsedSeconds = max(self.stats.elapsedSeconds, Int(Date().timeIntervalSince(startedAt)))
                 }
+                WatchStatsRelay.shared.publish(self.stats)
             }
         }
     }

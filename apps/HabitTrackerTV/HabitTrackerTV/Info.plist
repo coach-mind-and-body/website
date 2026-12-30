@@ -5,7 +5,7 @@
 	<key>ITSAppUsesNonExemptEncryption</key>
 	<false/>
 	<key>NSLocalNetworkUsageDescription</key>
-	<string>Mind and Body Reset uses the local network to receive live Apple Watch workout stats relayed from the iPhone app.</string>
+	<string>Mind and Body Reset uses the local network to show live Apple Watch workout stats from your iPhone while you follow along.</string>
 	<key>NSBonjourServices</key>
 	<array>
 		<string>_mbr-workout._tcp</string>

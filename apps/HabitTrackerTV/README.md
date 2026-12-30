@@ -41,7 +41,9 @@ If Xcode says the bundle ID is unavailable, register `com.mindandbodyreset.habit
 
 Scheme: **HabitTrackerTV**.
 
-### Demo / Preview (no videos, no Watch)
+### Debug preview (Debug builds only)
+
+Release builds hide the preview tools. In a Debug build:
 
 1. Launch the app.
 2. Turn on **Demo / Preview**.
@@ -54,6 +56,7 @@ You should see sample HLS playback, native chapter markers, the bottom countdown
 1. Sign in with the same email/password as the website or iPhone app (Apple Review: `apple.review@mindandbodyresetcoach.com`).
 2. Enrolled (`active` or `completed`) members and admins can play Stream workouts.
 3. Signed-out people and members without a program see a calm membership prompt. Locked cards stay visible.
+4. Warmups that cannot play on Apple TV stay on the library with **Watch this one on your iPhone**.
 
 Siri Remote: focus moves across the library; during playback the system AVPlayer controls and chapter markers work as usual. Menu goes back to the library.
 
@@ -61,17 +64,15 @@ Signed Stream tokens last about 4 hours. The player refreshes about 5 minutes be
 
 ## Watch stats relay
 
-The TV listens on Bonjour `_mbr-workout._tcp`. The iPhone app is expected to connect and send newline-delimited JSON:
+The TV listens on Bonjour `_mbr-workout._tcp`. During a workout with **Live stats from Apple Watch** on, the iPhone app connects and sends newline-delimited JSON:
 
 ```json
 {"v":1,"heartRate":124,"effort":"steady","calories":86,"elapsedSeconds":240}
 ```
 
-`effort` is `easy`, `steady`, or `strong`. This PR only adds the TV listener. The iPhone sender is a later change and is **not** in `HabitTracker.xcodeproj`.
+`effort` is `easy`, `steady`, or `strong`. If no Watch stats arrive, the TV simply hides the stats panel.
 
-Until that sender exists, use **Demo / Preview** to see the right-side stats stack.
-
-Local Network permission must be allowed on the Apple TV the first time the listener starts.
+Local Network permission must be allowed on the Apple TV the first time the listener starts, and on the iPhone the first time it looks for the TV.
 
 ## App Store Connect (later)
 
@@ -88,6 +89,6 @@ Xcode, the tvOS SDK, Simulator, and Apple TV hardware are not available here. Af
 - Library load + sign-in against production
 - Locked vs enrolled vs admin playback
 - HLS play, chapters, countdown, token refresh
-- Demo overlay and simulated stats
-- Bonjour listener (Local Network prompt)
+- Debug preview overlay and simulated stats
+- Bonjour listener and iPhone sender (Local Network prompt)
 - Siri Remote focus

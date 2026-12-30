@@ -31,7 +31,7 @@ struct LoginView: View {
                             let tokenData = credential.identityToken,
                             let token = String(data: tokenData, encoding: .utf8)
                         else {
-                            auth.errorMessage = "Apple did not return a token."
+                            auth.errorMessage = "Apple sign-in didn't finish. Please try again."
                             return
                         }
                         let full = [credential.fullName?.givenName, credential.fullName?.familyName]

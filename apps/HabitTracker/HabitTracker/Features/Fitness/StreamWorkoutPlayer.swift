@@ -552,8 +552,8 @@ struct WorkoutPlaybackStage: View {
                 .font(.headline)
                 .foregroundStyle(HTTheme.forest)
             Text(auth.isSignedIn
-                 ? "Full follow-along videos are included with an active or completed program."
-                 : "Sign in with a program membership to watch this workout.")
+                 ? "Join 6 Habits in 6 Weeks or a membership to watch this workout. Visit mindandbodyresetcoach.com to get started."
+                 : "Sign in, then join 6 Habits in 6 Weeks or a membership to watch this workout.")
                 .font(.caption)
                 .foregroundStyle(HTTheme.muted)
                 .multilineTextAlignment(.center)
