@@ -112,6 +112,8 @@ enum DeepLink: String {
     static var pendingConversationId: Int?
     /// Set when a worksheet push names a form. The programs screen opens it.
     static var pendingFormId: Int?
+    /// Set when a Belly Reset push or link should open the challenge hub on Home.
+    static var pendingBellyHub = false
 
     static func conversationId(from userInfo: [AnyHashable: Any]) -> Int? {
         if let n = userInfo["conversationId"] as? Int { return n }
@@ -169,6 +171,10 @@ enum DeepLink: String {
             return link
         }
         let url = (userInfo["url"] as? String ?? "").lowercased()
+        if url.contains("belly-reset") {
+            pendingBellyHub = true
+            return .habits
+        }
         if url.contains("program") { return .programs }
         if url.contains("challenge") { return .challenge }
         if url.contains("coach") { return .coach }
@@ -234,6 +240,10 @@ enum DeepLink: String {
             .first(where: { $0.name == "focus" })?
             .value?
             .lowercased()
+        if focus == "belly-reset" {
+            pendingBellyHub = true
+            return .habits
+        }
         if focus == "challenge" || parts.dropFirst().contains("challenge") {
             return .challenge
         }

@@ -38,6 +38,8 @@ export async function getDb() {
       .then((mod) => mod.ensureAlumniContinuitySchema(db))
       .then(() => import("./ensureBellyResetSchema"))
       .then((mod) => mod.ensureBellyResetSchema(db))
+      .then(() => import("./ensureChallengeHubSchema"))
+      .then((mod) => mod.ensureChallengeHubSchema(db))
       .then(() => import("./renameProgramCopy"))
       .then((mod) => mod.renameProgramCopy(db))
       .catch((error) => {

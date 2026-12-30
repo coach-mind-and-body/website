@@ -193,6 +193,9 @@ struct MainTabView: View {
             tab = .coach
         case .habits:
             tab = .habits
+            if DeepLink.pendingBellyHub {
+                habits.mainTab = 0
+            }
         case .programs:
             tab = .programs
         case .food, .scan:

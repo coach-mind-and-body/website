@@ -4,6 +4,7 @@ import { useState } from "react";
 import { toast } from "sonner";
 import { trpc } from "@/lib/trpc";
 import { BELLY_TYPE_LABELS, formatBellyResetRange, formatRampRange, scorecardTotal, type BellyType } from "@shared/bellyReset";
+import { AdminChallengeHubPanel } from "./AdminChallengeHubPanel";
 
 const INK = "oklch(0.20 0.015 50)";
 const MUTED = "oklch(0.52 0.015 50)";
@@ -221,6 +222,7 @@ export function AdminBellyResetTab() {
           />
         )}
       </section>
+      <AdminChallengeHubPanel />
     </div>
   );
 }

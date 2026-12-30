@@ -16,6 +16,7 @@ import { calendarDateStr, parseCalendarDate, calculateCurrentStreak } from "@/li
 import { HabitProgressTab } from "./HabitProgressTab";
 import { VictoryListCard } from "@/components/habit/VictoryListCard";
 import ChallengeTodayCard from "@/components/habit/ChallengeTodayCard";
+import BellyResetHub, { ChallengeHomePrompts } from "@/components/habit/BellyResetHub";
 import { OnboardingPackModal } from "@/components/habit/OnboardingPackModal";
 import { PatternInsightCard } from "@/components/habit/PatternInsightCard";
 import HabitTrackerInstallPrompt from "@/components/HabitTrackerInstallPrompt";
@@ -37,10 +38,11 @@ type LocalNote = {
 };
 
 export default function HabitTrackerClient() {
-  const { isAuthenticated } = useAuth();
+  const { isAuthenticated, user } = useAuth();
   const searchParams = useSearchParams();
   const focusVictories = searchParams?.get("focus") === "victories";
   const focusChallenge = searchParams?.get("focus") === "challenge";
+  const focusBellyReset = searchParams?.get("focus") === "belly-reset";
   const { isSupported, isSubscribed, isSubscribing, subscribeToPush } = useWebPush();
   
   // Data State
@@ -57,6 +59,7 @@ export default function HabitTrackerClient() {
   const [showChallenges, setShowChallenges] = useState(false);
   const [showUpdates, setShowUpdates] = useState(false);
   const [showDay1Modal, setShowDay1Modal] = useState(false);
+  const [showBellyHub, setShowBellyHub] = useState(false);
   const [optimisticLogs, setOptimisticLogs] = useState<LocalLog[]>([]);
   const numericDebounceRef = useRef<Record<string, ReturnType<typeof setTimeout>>>({});
   const [showImportPrompt, setShowImportPrompt] = useState(false);
@@ -136,6 +139,12 @@ export default function HabitTrackerClient() {
     setMainTab("daily");
     setShowChallenges(true);
   }, [focusChallenge]);
+
+  useEffect(() => {
+    if (!focusBellyReset) return;
+    setMainTab("daily");
+    setShowBellyHub(true);
+  }, [focusBellyReset]);
 
   // Initialize Local Storage and Mount
   useEffect(() => {
@@ -752,7 +761,11 @@ export default function HabitTrackerClient() {
           </div>
         )}
 
+        {mainTab === "daily" && isAuthenticated && user?.id ? (
+          <ChallengeHomePrompts userId={user.id} audience="member" onOpen={() => setShowBellyHub(true)} />
+        ) : null}
         {mainTab === "daily" && <ChallengeTodayCard />}
+        {showBellyHub && <BellyResetHub onClose={() => setShowBellyHub(false)} />}
 
         {/* Featured chips on Progress only — Challenge card already is the 5-day home. */}
         {mainTab !== "daily" && activeChallengesData && activeChallengesData.length > 0 && (() => {
@@ -1087,6 +1100,9 @@ export default function HabitTrackerClient() {
             isAuthenticated={isAuthenticated}
             autoFocus={focusVictories}
           />
+          {isAuthenticated && user?.id ? (
+            <ChallengeHomePrompts userId={user.id} audience="join" onOpen={() => setShowBellyHub(true)} />
+          ) : null}
         </div>
       )}
 

@@ -104,6 +104,7 @@ export const bellyResetGiveawayDraws = mysqlTable("belly_reset_giveaway_draws", 
   winnerName: varchar("winnerName", { length: 120 }).notNull(),
   winnerEmail: varchar("winnerEmail", { length: 320 }).notNull(),
   drawnAt: timestamp("drawnAt").defaultNow().notNull(),
+  announcedAt: timestamp("announcedAt"),
 });
 
 export const bellyResetRemarketingSends = mysqlTable("belly_reset_remarketing_sends", {

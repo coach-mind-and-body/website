@@ -16,6 +16,11 @@ struct HabitsView: View {
     @State private var cycle = CycleStore()
     @State private var showCycle = false
     @State private var cycleDate = MountainDate.today()
+    @State private var showBellyHub = false
+    @State private var bellyResetPaid = false
+    @State private var bellyResetStartDate = ""
+    @State private var hideBellyJoinCard = false
+    @State private var hideProgramJoinCard = false
     @Environment(\.openURL) private var openURL
     @Environment(CampaignStore.self) private var campaign: CampaignStore?
 
@@ -73,12 +78,18 @@ struct HabitsView: View {
                 }
             }
             .task(id: model.sessionEpoch) {
+                if DeepLink.pendingBellyHub {
+                    DeepLink.pendingBellyHub = false
+                    showBellyHub = true
+                }
+                await refreshJoinCards()
                 await model.load()
                 await health.refreshToday()
                 await model.syncFromHealth()
                 await loadRecentCycleHealth()
             }
             .refreshable {
+                await refreshJoinCards()
                 await model.load()
                 await health.refreshToday()
                 await model.syncFromHealth()
@@ -106,6 +117,18 @@ struct HabitsView: View {
             .sheet(isPresented: $showCycle) {
                 CycleLogSheet(store: cycle, health: health, dateStr: cycleDate)
             }
+            .sheet(isPresented: $showBellyHub) {
+                BellyResetHubView(auth: auth, onClose: {
+                    showBellyHub = false
+                    Task { await refreshJoinCards() }
+                })
+            }
+            .onReceive(NotificationCenter.default.publisher(for: .mbrOpenDeepLink)) { _ in
+                if DeepLink.pendingBellyHub {
+                    DeepLink.pendingBellyHub = false
+                    showBellyHub = true
+                }
+            }
             } controls: {
                 habitControls
             }
@@ -114,6 +137,114 @@ struct HabitsView: View {
 
     private var habitControls: some View {
         HomeOpenPane(model: model, food: food, auth: auth)
+    }
+
+    private var joinCardUserKey: String {
+        String(auth.user?.id ?? 0)
+    }
+
+    private func joinCardKey(_ card: String) -> String {
+        "mbr.join-card.\(joinCardUserKey).\(card)"
+    }
+
+    private func refreshJoinCards() async {
+        guard auth.isSignedIn else {
+            bellyResetPaid = false
+            return
+        }
+        struct HubPeek: Decodable {
+            var paid: Bool
+            var startDate: String
+        }
+        guard let peek: HubPeek = try? await auth.client.query("challengeHub.state") else { return }
+        bellyResetPaid = peek.paid
+        bellyResetStartDate = peek.startDate
+        let stored = UserDefaults.standard.string(forKey: joinCardKey("belly-reset"))
+        hideBellyJoinCard = stored == peek.startDate
+        hideProgramJoinCard = UserDefaults.standard.bool(forKey: joinCardKey("six-habits"))
+    }
+
+    private var joinHomeCards: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            if !hideBellyJoinCard {
+                compactJoinCard(
+                    title: "The 5-Day Belly Reset",
+                    detail: "A gentle five days with Lee Anne and Sara."
+                ) {
+                    UserDefaults.standard.set(bellyResetStartDate, forKey: joinCardKey("belly-reset"))
+                    hideBellyJoinCard = true
+                }
+            }
+            if !hideProgramJoinCard {
+                compactJoinCard(
+                    title: "6 Habits in 6 Weeks",
+                    detail: "Six weeks of one-on-one coaching to build the habits you want to keep."
+                ) {
+                    UserDefaults.standard.set(true, forKey: joinCardKey("six-habits"))
+                    hideProgramJoinCard = true
+                }
+            }
+        }
+    }
+
+    private func compactJoinCard(title: String, detail: String, onDismiss: @escaping () -> Void) -> some View {
+        HStack(alignment: .top, spacing: 8) {
+            Button {
+                showBellyHub = true
+            } label: {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(title).font(.subheadline.weight(.bold)).foregroundStyle(HTTheme.forest)
+                    Text(detail).font(.caption).foregroundStyle(HTTheme.muted)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+            }
+            .buttonStyle(.plain)
+            Button(action: onDismiss) {
+                Image(systemName: "xmark")
+                    .font(.caption.weight(.bold))
+                    .foregroundStyle(HTTheme.muted)
+                    .frame(width: 28, height: 28)
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("Hide \(title)")
+        }
+        .padding(12)
+        .background(Color.white)
+        .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).stroke(HTTheme.roseBorder, lineWidth: 1))
+        .gesture(
+            DragGesture(minimumDistance: 40).onEnded { value in
+                if value.translation.width < -60 { onDismiss() }
+            }
+        )
+    }
+
+    private var bellyResetHomeCard: some View {
+        Button {
+            showBellyHub = true
+        } label: {
+            HTCard {
+                AsyncImage(url: AppConfig.apiRoot.appending(path: "photos/lee-anne-sara.jpg")) { image in
+                    image.resizable().scaledToFill()
+                } placeholder: {
+                    HTTheme.cream
+                }
+                .frame(height: 120)
+                .clipped()
+                .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+                Text("With Lee Anne and Sara")
+                    .font(.caption.weight(.bold))
+                    .foregroundStyle(HTTheme.gold)
+                    .textCase(.uppercase)
+                Text("Come walk into January with us")
+                    .font(.headline)
+                    .foregroundStyle(HTTheme.forest)
+                Text("A warm place for today’s myth, your Daily 3, and the women walking this with you.")
+                    .font(.caption)
+                    .foregroundStyle(HTTheme.muted)
+            }
+        }
+        .buttonStyle(.plain)
     }
 
     private var guestBanner: some View {
@@ -208,8 +339,14 @@ struct HabitsView: View {
                     if let campaign, campaign.calendar != nil {
                         CampaignHomeCard(store: campaign)
                     }
+                    if bellyResetPaid {
+                        bellyResetHomeCard
+                    }
                     healthStrip
                     habitsCard
+                    if auth.isSignedIn && !bellyResetPaid {
+                        joinHomeCards
+                    }
                 }
                 .padding(16)
             }

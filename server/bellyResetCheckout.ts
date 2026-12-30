@@ -30,6 +30,8 @@ export type BellyResetCheckoutSessionInput = {
   referralCode?: string | null;
   utm?: BellyResetUtmParams | null;
   origin: string;
+  successUrl?: string;
+  cancelUrl?: string;
 };
 
 export function buildBellyResetCheckoutMetadata(opts: BellyResetCheckoutSessionInput): Record<string, string> {
@@ -45,7 +47,10 @@ export function buildBellyResetCheckoutMetadata(opts: BellyResetCheckoutSessionI
   }
   const email = opts.customerEmail?.trim().toLowerCase();
   if (email) metadata.customer_email = email;
-  if (opts.userId) metadata.user_id = String(opts.userId);
+  if (opts.userId) {
+    metadata.user_id = String(opts.userId);
+    metadata.app_account = "1";
+  }
   return metadata;
 }
 
@@ -82,8 +87,8 @@ export function buildBellyResetCheckoutSessionParams(
       },
     ],
     metadata: buildBellyResetCheckoutMetadata(opts),
-    success_url: `${opts.origin}/belly-reset?paid=1&session_id={CHECKOUT_SESSION_ID}`,
-    cancel_url: `${opts.origin}/belly-reset`,
+    success_url: opts.successUrl ?? `${opts.origin}/belly-reset?paid=1&session_id={CHECKOUT_SESSION_ID}`,
+    cancel_url: opts.cancelUrl ?? `${opts.origin}/belly-reset`,
     consent_collection: { promotions: "auto" },
     after_expiration: {
       recovery: {
