@@ -687,16 +687,6 @@ export function ProgramJoinView({
         </a>
       )}
 
-      <h4 className="mt-5 text-sm font-bold" style={{ color: FOREST }}>{copy.habitsHeading}</h4>
-      <div className="mt-2 space-y-2">
-        {copy.habits.map((item) => (
-          <div key={item.word} className="rounded-2xl p-3" style={{ background: CREAM }}>
-            <p className="text-sm font-bold" style={{ color: FOREST }}>{item.word}</p>
-            <p className="text-sm mt-1" style={{ color: MUTED }}>{item.desc}</p>
-          </div>
-        ))}
-      </div>
-
       <h4 className="mt-5 text-sm font-bold" style={{ color: FOREST }}>{copy.weeksHeading}</h4>
       <div className="mt-2 space-y-2">
         {copy.weeks.map((item) => (

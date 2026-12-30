@@ -330,16 +330,6 @@ struct BellyResetHubView: View {
                 .foregroundStyle(HTTheme.muted)
             programPrice(state)
             joinProgramButtons
-            Text("The 6 habits (and the work underneath)")
-                .font(.subheadline.weight(.bold))
-                .foregroundStyle(HTTheme.forest)
-            habitRow("Restore", "Take back ownership of your body and your story.")
-            habitRow("Empower", "Build the mindset tools that make lasting change possible.")
-            habitRow("Connect", "Reconnect with your body's signals and your own wisdom.")
-            habitRow("Live", "Stop surviving and start truly living in your body.")
-            habitRow("Align", "Align your habits with your values, not diet culture.")
-            habitRow("Integrate", "Integrate sustainable practices that fit your real life.")
-            habitRow("Maintain", "Build the foundation to maintain your results forever.")
             Text("What the six weeks cover")
                 .font(.subheadline.weight(.bold))
                 .foregroundStyle(HTTheme.forest)
@@ -425,14 +415,6 @@ struct BellyResetHubView: View {
                     .foregroundStyle(HTTheme.forest)
             }
         }
-    }
-
-    private func habitRow(_ word: String, _ desc: String) -> some View {
-        VStack(alignment: .leading, spacing: 4) {
-            Text(word).font(.subheadline.weight(.bold)).foregroundStyle(HTTheme.forest)
-            Text(desc).font(.subheadline).foregroundStyle(HTTheme.muted)
-        }
-        .padding(.vertical, 2)
     }
 
     private func weekRow(_ week: Int, _ title: String) -> some View {

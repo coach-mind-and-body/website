@@ -8,16 +8,6 @@ export const SIX_HABITS_JOIN_COPY = {
   intro: "Six weeks of one-on-one coaching to build the habits you want to keep.",
   coaches:
     "Private coaching with Lee Anne Chapman and Sara Graham. Lee Anne specializes in women 40+ navigating hormonal shifts.",
-  habitsHeading: "The 6 habits (and the work underneath)",
-  habits: [
-    { word: "Restore", desc: "Take back ownership of your body and your story." },
-    { word: "Empower", desc: "Build the mindset tools that make lasting change possible." },
-    { word: "Connect", desc: "Reconnect with your body's signals and your own wisdom." },
-    { word: "Live", desc: "Stop surviving and start truly living in your body." },
-    { word: "Align", desc: "Align your habits with your values, not diet culture." },
-    { word: "Integrate", desc: "Integrate sustainable practices that fit your real life." },
-    { word: "Maintain", desc: "Build the foundation to maintain your results forever." },
-  ],
   weeksHeading: "What the six weeks cover",
   weeks: [
     { week: 1, title: "Discovery & Reset Foundation" },
@@ -70,8 +60,6 @@ export function sixHabitsJoinVisibleText(): string {
     copy.title,
     copy.intro,
     copy.coaches,
-    copy.habitsHeading,
-    ...copy.habits.map((item) => `${item.word} ${item.desc}`),
     copy.weeksHeading,
     ...copy.weeks.map((item) => `Week ${item.week}: ${item.title}`),
     copy.includedHeading,

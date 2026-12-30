@@ -99,6 +99,7 @@ describe("compact join cards and exclusive offer views", () => {
     expect(text).toContain("Six weeks of one-on-one coaching to build the habits you want to keep.");
     expect(text).toContain("$1,200");
     expect(text).toContain("Week 1: Discovery & Reset Foundation");
+    expect(text).not.toContain("The 6 habits (and the work underneath)");
     expect(text).toContain("Lee Anne Chapman and Sara Graham");
     expect(text).toContain("Join 6 Habits in 6 Weeks");
     expect(text).toContain("Book a free call");
