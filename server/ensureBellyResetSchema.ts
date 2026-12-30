@@ -228,6 +228,19 @@ export async function ensureBellyResetSchema(db: Db): Promise<void> {
           INSERT IGNORE INTO belly_reset_ramp_goals (dayIndex, subject, body, weekChallenge)
           VALUES (${goal.dayIndex}, ${goal.subject}, ${goal.body}, ${goal.weekChallenge})
         `);
+        await db.execute(sql`
+          UPDATE belly_reset_ramp_goals
+          SET subject = ${goal.subject}, body = ${goal.body}, weekChallenge = ${goal.weekChallenge}
+          WHERE dayIndex = ${goal.dayIndex}
+            AND (
+              subject LIKE ${"%[PLACEHOLDER%"}
+              OR body LIKE ${"%[PLACEHOLDER%"}
+              OR weekChallenge LIKE ${"%[PLACEHOLDER%"}
+              OR subject LIKE ${"%PLACEHOLDER%"}
+              OR body LIKE ${"%PLACEHOLDER%"}
+              OR weekChallenge LIKE ${"%PLACEHOLDER%"}
+            )
+        `);
       }
     })().catch((err) => {
       ready = null;

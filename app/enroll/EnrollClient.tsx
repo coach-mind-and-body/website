@@ -177,7 +177,7 @@ export default function Enroll() {
       {/* Hero */}
       <section className="py-14 text-center" style={{ background: "oklch(0.22 0.02 160)" }}>
         <div className="container max-w-2xl mx-auto">
-          <span className="badge-gold mb-4 inline-block">Enrollment</span>
+          <span className="badge-gold mb-4 inline-block">Join</span>
           <h1 className="font-bold mb-3" style={{ fontFamily: "'Cormorant Garamond', serif", fontSize: "clamp(2rem, 4vw, 3rem)", color: "oklch(0.97 0.008 10)" }}>
             Join the {PROGRAM.fullName}
           </h1>
@@ -231,7 +231,7 @@ export default function Enroll() {
                   ) : (
                     <div className="text-sm mb-4" style={{ color: "oklch(0.55 0.02 160)" }}>6-week program</div>
                   )}
-                  <p className="text-sm mb-6" style={{ color: "oklch(0.65 0.02 160)" }}>One payment. Full access. Immediate enrollment.</p>
+                  <p className="text-sm mb-6" style={{ color: "oklch(0.65 0.02 160)" }}>One payment. Full access. Start right away.</p>
                   <span className="inline-flex items-center justify-center w-full py-3 rounded-full font-bold text-sm transition-all hover:shadow-lg" style={{ background: "oklch(0.72 0.12 75)", color: "oklch(0.22 0.02 160)" }}>
                     Select — Pay in Full <ArrowRight size={14} className="inline ml-1" />
                   </span>
@@ -299,7 +299,7 @@ export default function Enroll() {
                       type="email"
                       value={checkoutEmail}
                       onChange={(e) => setCheckoutEmail(e.target.value)}
-                      placeholder="Email used for the Belly Reset (for Kickstart pricing)"
+                      placeholder={kickstartToken ? "Email from your Belly Reset welcome" : "Email address"}
                       className="w-full h-11 px-3 rounded-xl border mb-4"
                     />
                     <button

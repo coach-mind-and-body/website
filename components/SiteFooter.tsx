@@ -5,7 +5,7 @@ import { PodcastShowLinks } from "@/components/PodcastPlatformLinks";
 
 const LOGO = BRAND.logoWideUrl;
 
-export default function SiteFooter() {
+export default function SiteFooter({ hideStaffLink = false }: { hideStaffLink?: boolean }) {
   return (
     <footer style={{ background: "#faf5f5", color: "#3e3e3e", borderTop: "1px solid #e8ddd8" }}>
       <div className="container py-12">
@@ -154,7 +154,7 @@ export default function SiteFooter() {
                 { href: "/terms", label: "Terms and Conditions" },
                 { href: "/privacy", label: "Privacy Policy" },
                 { href: "/disclaimer", label: "Health Disclaimer" },
-                { href: "/admin", label: "Admin Login" },
+                ...(hideStaffLink ? [] : [{ href: "/admin", label: "Admin Login" }]),
               ].map((link) => (
                 <Link
                   key={link.href}
