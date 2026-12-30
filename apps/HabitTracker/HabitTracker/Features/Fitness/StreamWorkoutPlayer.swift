@@ -192,6 +192,7 @@ struct StreamWorkoutPlayer: UIViewControllerRepresentable {
     let intervals: [WorkoutInterval]
     var startSeconds: Double = 0
     var onTime: ((Double) -> Void)? = nil
+    var liveStats: LiveWorkoutStats? = nil
 
     func makeCoordinator() -> Coordinator {
         Coordinator(title: title, videoId: videoId, userId: userId, intervals: intervals, onTime: onTime)
@@ -205,7 +206,9 @@ struct StreamWorkoutPlayer: UIViewControllerRepresentable {
         controller.updatesNowPlayingInfoCenter = true
         controller.videoGravity = .resizeAspect
         controller.delegate = context.coordinator
+        context.coordinator.liveStats = liveStats
         context.coordinator.attach(to: controller, url: playbackURL, startSeconds: startSeconds)
+        context.coordinator.installStatsOverlay(on: controller, stats: liveStats)
         return controller
     }
 
@@ -216,6 +219,8 @@ struct StreamWorkoutPlayer: UIViewControllerRepresentable {
         } else if startSeconds > 0, abs((context.coordinator.player?.currentTime().seconds ?? 0) - startSeconds) > 1.25 {
             context.coordinator.seek(to: startSeconds)
         }
+        context.coordinator.liveStats = liveStats
+        context.coordinator.installStatsOverlay(on: controller, stats: liveStats)
         context.coordinator.refreshOverlay()
         if WorkoutCastManager.shared.isConnected {
             context.coordinator.player?.pause()
@@ -245,6 +250,8 @@ struct StreamWorkoutPlayer: UIViewControllerRepresentable {
         var loadedURL: URL?
         private var timeObserver: Any?
         private var endObserver: NSObjectProtocol?
+        private var statsHost: UIHostingController<LandscapeLiveStatsStack>?
+        var liveStats: LiveWorkoutStats?
         private weak var controller: AVPlayerViewController?
         private var fullscreen = false
         private let overlay = WorkoutChapterOverlayView()
@@ -305,6 +312,33 @@ struct StreamWorkoutPlayer: UIViewControllerRepresentable {
             player?.seek(to: CMTime(seconds: seconds, preferredTimescale: 600))
         }
 
+        /// Pins a slim stats stack to the trailing pillarbox so native playback controls stay free.
+        func installStatsOverlay(on controller: AVPlayerViewController, stats: LiveWorkoutStats?) {
+            guard let overlay = controller.contentOverlayView else { return }
+            let landscape = overlay.window?.windowScene?.interfaceOrientation.isLandscape
+                ?? (overlay.bounds.width > overlay.bounds.height && overlay.bounds.height > 220)
+            guard let stats, landscape else {
+                statsHost?.view.removeFromSuperview()
+                statsHost = nil
+                return
+            }
+            if let statsHost {
+                statsHost.rootView = LandscapeLiveStatsStack(stats: stats)
+                overlay.bringSubviewToFront(statsHost.view)
+                return
+            }
+            let host = UIHostingController(rootView: LandscapeLiveStatsStack(stats: stats))
+            host.view.backgroundColor = .clear
+            host.view.translatesAutoresizingMaskIntoConstraints = false
+            overlay.addSubview(host.view)
+            NSLayoutConstraint.activate([
+                host.view.trailingAnchor.constraint(equalTo: overlay.safeAreaLayoutGuide.trailingAnchor, constant: -10),
+                host.view.centerYAnchor.constraint(equalTo: overlay.centerYAnchor),
+                host.view.widthAnchor.constraint(lessThanOrEqualToConstant: 92),
+            ])
+            statsHost = host
+        }
+
         func tearDown() {
             if let timeObserver, let player {
                 player.removeTimeObserver(timeObserver)
@@ -324,6 +358,8 @@ struct StreamWorkoutPlayer: UIViewControllerRepresentable {
             overlay.removeFromSuperview()
             player = nil
             loadedURL = nil
+            statsHost?.view.removeFromSuperview()
+            statsHost = nil
         }
 
         func refreshOverlay(seconds: Double? = nil) {
@@ -346,6 +382,9 @@ struct StreamWorkoutPlayer: UIViewControllerRepresentable {
             fullscreen = true
             coordinator.animate(alongsideTransition: { _ in
                 self.refreshOverlay()
+                if let controller = self.controller {
+                    self.installStatsOverlay(on: controller, stats: self.liveStats)
+                }
             })
         }
 
@@ -356,6 +395,9 @@ struct StreamWorkoutPlayer: UIViewControllerRepresentable {
             coordinator.animate(alongsideTransition: { _ in
                 self.fullscreen = false
                 self.overlay.isHidden = true
+                if let controller = self.controller {
+                    self.installStatsOverlay(on: controller, stats: self.liveStats)
+                }
             })
         }
 
@@ -470,6 +512,7 @@ struct WorkoutPlaybackStage: View {
     var startSeconds: Int = 0
     var hold: YouTubeHold? = nil
     var onTime: ((Double) -> Void)? = nil
+    var liveStats: LiveWorkoutStats? = nil
 
     @State private var playback: WorkoutPlayback?
     @State private var errorMessage: String?
@@ -550,7 +593,8 @@ struct WorkoutPlaybackStage: View {
                     userId: auth.user?.id ?? 0,
                     intervals: video.intervals,
                     startSeconds: Double(startSeconds),
-                    onTime: onTime
+                    onTime: onTime,
+                    liveStats: liveStats
                 )
             }
         } else {
