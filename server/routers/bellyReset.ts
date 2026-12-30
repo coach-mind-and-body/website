@@ -4,9 +4,8 @@ import { adminProcedure, publicProcedure, router } from "../_core/trpc";
 import { fireMetaPixelLead } from "../metaCapi";
 import { metaTrackingInputSchema } from "@shared/metaTracking";
 import { enforcePublicFormGuard } from "../../lib/formSpam";
-import { BELLY_TYPES, parseBellyType, parseCheckins, parseScorecard } from "@shared/bellyReset";
+import { BELLY_RESET_UTM_KEYS, BELLY_TYPES, parseBellyType, parseCheckins, parseScorecard } from "@shared/bellyReset";
 import {
-  confirmBellyResetCheckout,
   drawGiveawayWinner,
   enterGiveaway,
   getBellyResetSettings,
@@ -17,11 +16,11 @@ import {
   listGiveawayEntries,
   listRampGoals,
   listRemarketingEmails,
+  lookupPaidBellyResetClaim,
   previewRemarketingEmail,
   processRemarketingEmails,
   saveBellyResetCheckins,
   saveBellyResetScorecard,
-  savePendingCheckout,
   saveRampGoal,
   saveRemarketingAdminSettings,
   saveRemarketingEmail,
@@ -80,25 +79,22 @@ export const bellyResetRouter = router({
     .input(
       z
         .object({
-          email: z.string().email(),
-          firstName: z.string().min(1).max(120),
           bellyType: z.string().max(40).optional(),
           ref: z.string().max(24).optional(),
+          utm_source: z.string().max(200).optional(),
+          utm_medium: z.string().max(200).optional(),
+          utm_campaign: z.string().max(200).optional(),
+          utm_content: z.string().max(200).optional(),
+          utm_term: z.string().max(200).optional(),
         })
         .merge(metaTrackingInputSchema)
-        .merge(spamInputSchema)
     )
     .mutation(async ({ input, ctx }) => {
       if (
         enforcePublicFormGuard({
           req: ctx.req,
           bucket: "belly-reset",
-          spam: {
-            honeypot: input.companyWebsite,
-            formStartedAt: input.formStartedAt,
-            name: input.firstName,
-            email: input.email,
-          },
+          spam: {},
         }) === "drop"
       ) {
         return { success: true as const, url: null as string | null };
@@ -111,30 +107,30 @@ export const bellyResetRouter = router({
       }
       try {
         const origin = (ctx.req.headers.get("origin") as string) || "https://mindandbodyresetcoach.com";
+        const loggedInEmail = ctx.user?.email?.trim().toLowerCase() || undefined;
+        const utm = Object.fromEntries(
+          BELLY_RESET_UTM_KEYS.map((key) => [key, input[key]]).filter(([, value]) => Boolean(value))
+        );
         const session = await createBellyResetCheckoutSession({
-          email: input.email.trim().toLowerCase(),
-          firstName: input.firstName.trim(),
+          customerEmail: loggedInEmail,
+          userId: ctx.user?.id ?? null,
           bellyType: input.bellyType,
           referralCode: input.ref,
+          utm,
           origin,
         });
-        await savePendingCheckout({
-          email: input.email,
-          firstName: input.firstName,
-          bellyType: input.bellyType,
-          referredByCode: input.ref,
-          stripeSessionId: session.id,
-        });
-        await fireMetaPixelLead({
-          customerEmail: input.email,
-          customerName: input.firstName,
-          contentName: "5-Day Belly Reset",
-          eventSourceUrl: "https://mindandbodyresetcoach.com/belly-reset",
-          eventId: input.eventId,
-          req: ctx.req,
-          fbc: input.fbc,
-          fbp: input.fbp,
-        });
+        if (loggedInEmail) {
+          await fireMetaPixelLead({
+            customerEmail: loggedInEmail,
+            customerName: ctx.user?.name,
+            contentName: "5-Day Belly Reset",
+            eventSourceUrl: "https://mindandbodyresetcoach.com/belly-reset",
+            eventId: input.eventId,
+            req: ctx.req,
+            fbc: input.fbc,
+            fbp: input.fbp,
+          });
+        }
         return { success: true as const, url: session.url };
       } catch (err) {
         console.error("[Belly Reset] checkout failed:", err);
@@ -153,7 +149,7 @@ export const bellyResetRouter = router({
       }
       const stripe = getBellyResetStripe();
       const session = await stripe.checkout.sessions.retrieve(input.sessionId);
-      return confirmBellyResetCheckout(session);
+      return lookupPaidBellyResetClaim(session);
     }),
 
   signupRamp: publicProcedure

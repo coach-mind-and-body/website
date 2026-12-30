@@ -25,7 +25,17 @@ export const metadata: Metadata = {
 export default async function Page({
   searchParams,
 }: {
-  searchParams: Promise<{ belly_type?: string; ref?: string; session_id?: string; paid?: string }>;
+  searchParams: Promise<{
+    belly_type?: string;
+    ref?: string;
+    session_id?: string;
+    paid?: string;
+    utm_source?: string;
+    utm_medium?: string;
+    utm_campaign?: string;
+    utm_content?: string;
+    utm_term?: string;
+  }>;
 }) {
   const params = await searchParams;
   return (
@@ -33,6 +43,13 @@ export default async function Page({
       bellyTypeParam={params.belly_type ?? null}
       referralParam={params.ref ?? null}
       sessionIdParam={params.session_id ?? null}
+      utmParams={{
+        utm_source: params.utm_source,
+        utm_medium: params.utm_medium,
+        utm_campaign: params.utm_campaign,
+        utm_content: params.utm_content,
+        utm_term: params.utm_term,
+      }}
     />
   );
 }

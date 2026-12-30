@@ -8,6 +8,8 @@ import {
   BELLY_RESET_DAYS,
   bellyResetPageUrl,
   checkoutPaymentConfirmed,
+  emailFromStripeCheckout,
+  firstNameFromStripeCheckout,
   dueBellyResetSteps,
   evaluateKickstartLink,
   kickstartEnrollUrl,
@@ -312,24 +314,6 @@ export async function sendBellyResetStep(opts: {
   return true;
 }
 
-export async function savePendingCheckout(opts: {
-  email: string;
-  firstName: string;
-  bellyType?: string | null;
-  referredByCode?: string | null;
-  stripeSessionId: string;
-}) {
-  const db = await readyDb();
-  if (!db) throw new Error("Database unavailable");
-  await db.insert(bellyResetPendingCheckouts).values({
-    email: normEmail(opts.email),
-    firstName: opts.firstName.trim(),
-    bellyType: parseBellyType(opts.bellyType),
-    referredByCode: opts.referredByCode?.trim() || null,
-    stripeSessionId: opts.stripeSessionId,
-  });
-}
-
 /** Enroll only after Stripe confirms payment. Safe to call twice for the same session. */
 export async function enrollPaidBellyReset(opts: {
   sessionId: string;
@@ -353,7 +337,7 @@ export async function enrollPaidBellyReset(opts: {
     .where(eq(bellyResetPendingCheckouts.stripeSessionId, opts.sessionId))
     .limit(1);
 
-  const firstName = opts.firstName?.trim() || pending?.firstName || null;
+  const firstName = opts.firstName?.trim() || pending?.firstName || "friend";
   const bellyType = parseBellyType(opts.bellyType) ?? parseBellyType(pending?.bellyType);
   const referredByCode = opts.referredByCode?.trim() || pending?.referredByCode || null;
 
@@ -450,22 +434,65 @@ export async function confirmBellyResetCheckout(session: {
   id: string;
   payment_status?: string | null;
   status?: string | null;
-  customer_details?: { email?: string | null; name?: string | null } | null;
+  customer_email?: string | null;
+  customer_details?: { email?: string | null; name?: string | null; individual_name?: string | null } | null;
+  collected_information?: { individual_name?: string | null } | null;
+  custom_fields?: Array<{ key?: string | null; text?: { value?: string | null } | null }> | null;
   metadata?: Record<string, string> | null;
 }) {
   if (!checkoutPaymentConfirmed(session)) {
     throw new Error("Payment is not confirmed");
   }
-  const email = session.customer_details?.email || session.metadata?.customer_email;
+  const email = emailFromStripeCheckout(session);
   if (!email) throw new Error("Checkout is missing an email");
   return enrollPaidBellyReset({
     sessionId: session.id,
     email,
-    firstName: session.customer_details?.name || session.metadata?.customer_name,
+    firstName: firstNameFromStripeCheckout(session),
     bellyType: session.metadata?.belly_type,
-    referredByCode: session.metadata?.referral_code,
+    referredByCode: session.metadata?.referral_code || session.metadata?.ref,
     paymentConfirmed: true,
   });
+}
+
+/** Read-only claim lookup after payment. Enrollment itself happens only in the webhook. */
+export async function lookupPaidBellyResetClaim(session: {
+  id: string;
+  payment_status?: string | null;
+  status?: string | null;
+  metadata?: Record<string, string> | null;
+}): Promise<
+  | { ready: false }
+  | {
+      ready: true;
+      claimToken: string;
+      email: string;
+      firstName: string;
+      referralCode: string | null;
+      startDate: string;
+      bellyType: BellyType | null;
+    }
+> {
+  if (!checkoutPaymentConfirmed(session)) {
+    throw new Error("Payment is not confirmed");
+  }
+  const db = await readyDb();
+  if (!db) throw new Error("We couldn't save your signup. Please try again.");
+  const [row] = await db
+    .select()
+    .from(bellyResetSignups)
+    .where(eq(bellyResetSignups.stripeSessionId, session.id))
+    .limit(1);
+  if (!row?.paidAt) return { ready: false };
+  return {
+    ready: true,
+    claimToken: row.claimToken,
+    email: row.email,
+    firstName: row.firstName?.trim() || "friend",
+    referralCode: row.referralCode,
+    startDate: await getBellyResetStartDate(db),
+    bellyType: parseBellyType(row.bellyType),
+  };
 }
 
 export async function isPaidBellyResetParticipant(email: string | null | undefined): Promise<boolean> {
