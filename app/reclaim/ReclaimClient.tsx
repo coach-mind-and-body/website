@@ -9,6 +9,7 @@ import SiteFooter from "@/components/SiteFooter";
 import { BRAND, PROGRAM, GOOGLE_CALENDAR } from "@shared/brand";
 import { useMetaPixel } from "@/hooks/useMetaPixel";
 import { useGoogleAnalytics } from "@/hooks/useGoogleAnalytics";
+import { trpc } from "@/lib/trpc";
 
 
 const RECLAIM_LETTERS = [
@@ -62,6 +63,9 @@ export default function Reclaim() {
   
   const { trackViewContent } = useMetaPixel();
   const ga = useGoogleAnalytics();
+  const quote = trpc.payment.quote.useQuery();
+  const displayPrice = quote.data?.fullPrice ?? PROGRAM.fullPrice;
+  const kickstart = quote.data?.kickstart === true;
 
   useEffect(() => {
     // Fire ViewContent when visitor views the R.E.C.L.A.I.M. program page
@@ -87,8 +91,11 @@ export default function Reclaim() {
           </p>
           <div className="flex flex-wrap items-center justify-center gap-4 mb-8">
             <div className="text-center">
-              <div className="text-4xl font-bold" style={{ fontFamily: "'Cormorant Garamond', serif", color: "oklch(0.72 0.12 75)" }}>${PROGRAM.fullPrice}</div>
-              <div className="text-sm line-through" style={{ color: "oklch(0.60 0.02 160)" }}>${PROGRAM.originalPrice}</div>
+              <div className="text-4xl font-bold" style={{ fontFamily: "'Cormorant Garamond', serif", color: "oklch(0.72 0.12 75)" }}>${displayPrice}</div>
+              <div className="text-sm line-through" style={{ color: "oklch(0.60 0.02 160)" }}>${kickstart ? PROGRAM.fullPrice : PROGRAM.originalPrice}</div>
+              {kickstart ? (
+                <div className="text-sm mt-1" style={{ color: "oklch(0.72 0.12 75)" }}>Challenge price, ends Jan 29</div>
+              ) : null}
             </div>
             <div className="px-4 py-2 rounded-full font-bold text-sm" style={{ background: "oklch(0.38 0.10 148)", color: "white" }}>
               SAVE {PROGRAM.savingsPercent}%
@@ -96,7 +103,7 @@ export default function Reclaim() {
           </div>
           <div className="flex flex-wrap gap-4 justify-center">
             <Link href="/enroll" className="inline-flex items-center gap-2 px-8 py-4 rounded-full font-bold text-base transition-all hover:shadow-xl hover:-translate-y-1" style={{ background: "oklch(0.72 0.12 75)", color: "oklch(0.22 0.02 160)" }}>
-              Enroll Now — ${PROGRAM.fullPrice} <ArrowRight size={18} />
+              Enroll Now — ${displayPrice} <ArrowRight size={18} />
             </Link>
             <Link href="/book" className="inline-flex items-center gap-2 px-8 py-4 rounded-full font-bold text-base border-2 transition-all hover:shadow-md" style={{ borderColor: "oklch(0.72 0.12 75)", color: "oklch(0.72 0.12 75)", background: "transparent" }}>
               Book Free Discovery Call First
@@ -164,8 +171,11 @@ export default function Reclaim() {
             <div className="rounded-2xl p-8 text-center relative overflow-hidden" style={{ background: "oklch(0.22 0.02 160)", border: "2px solid oklch(0.72 0.12 75)" }}>
               <div className="absolute top-3 right-3 px-2 py-1 rounded-full text-xs font-bold" style={{ background: "oklch(0.72 0.12 75)", color: "oklch(0.22 0.02 160)" }}>BEST VALUE</div>
               <h3 className="font-bold text-xl mb-2" style={{ fontFamily: "'Cormorant Garamond', serif", color: "oklch(0.97 0.008 10)" }}>Pay in Full</h3>
-              <div className="text-5xl font-bold mb-1" style={{ fontFamily: "'Cormorant Garamond', serif", color: "oklch(0.72 0.12 75)" }}>${PROGRAM.fullPrice}</div>
-              <div className="text-sm line-through mb-4" style={{ color: "oklch(0.60 0.02 160)" }}>${PROGRAM.originalPrice}</div>
+              <div className="text-5xl font-bold mb-1" style={{ fontFamily: "'Cormorant Garamond', serif", color: "oklch(0.72 0.12 75)" }}>${displayPrice}</div>
+              <div className="text-sm line-through mb-4" style={{ color: "oklch(0.60 0.02 160)" }}>${kickstart ? PROGRAM.fullPrice : PROGRAM.originalPrice}</div>
+              {kickstart ? (
+                <p className="text-sm mb-4" style={{ color: "oklch(0.72 0.12 75)" }}>Challenge price, ends Jan 29. This challenge price stays open through Friday, January 29 at 11:59 PM Mountain.</p>
+              ) : null}
               <p className="text-sm mb-6" style={{ color: "oklch(0.65 0.02 160)" }}>One payment. Full access. Immediate enrollment.</p>
               <Link href="/enroll?plan=full" className="inline-flex items-center gap-2 px-6 py-3 rounded-full font-bold text-sm transition-all hover:shadow-lg w-full justify-center" style={{ background: "oklch(0.72 0.12 75)", color: "oklch(0.22 0.02 160)" }}>
                 Enroll — Pay in Full <ArrowRight size={16} />

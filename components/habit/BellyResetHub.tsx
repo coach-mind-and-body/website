@@ -27,10 +27,17 @@ import {
   type JoinOffer,
 } from "@shared/challengeHub";
 import { toast } from "sonner";
+import { SIX_HABITS_JOIN_COPY } from "@shared/sixHabitsJoin";
+import {
+  KICKSTART_CHALLENGE_PRICE_COPY,
+  KICKSTART_GENTLE_DEADLINE,
+} from "@shared/kickstartEligibility";
 
-const FOREST = "#305927";
-const GOLD = "#ca9c4e";
-const CREAM = "#faf6f1";
+const FOREST = "#2D3B2D";
+const GOLD = "#C9A96E";
+const CREAM = "#FAF5F5";
+const BLUSH = "#F0E8E4";
+const MUTED = "#6B7A6B";
 
 export function ChallengeHomePrompts({
   userId,
@@ -450,11 +457,26 @@ export default function BellyResetHub({
         {showMemberHub && data?.programOffer && (
           <section className="rounded-3xl bg-white p-4 mb-4" style={{ border: "1px solid #f0e8e4" }}>
             <h3 className="font-bold" style={{ color: FOREST }}>{data.programName}</h3>
-            <p className="text-sm mt-1">
-              {data.programOffer.kind === "kickstart"
-                ? `Your private invitation is ${data.programOffer.priceLabel}. It stays open through ${data.programOffer.deadlineLabel}.`
-                : `${PROGRAM_CARD_COPY} ${data.programOffer.priceLabel}.`}
-            </p>
+            {data.programOffer.kind === "kickstart" ? (
+              <div className="mt-1">
+                <p className="text-lg font-bold" style={{ color: FOREST }}>
+                  {data.programOffer.priceLabel}{" "}
+                  <span className="text-sm font-normal line-through" style={{ color: MUTED }}>
+                    {data.programOffer.listPriceLabel ?? "$1,200"}
+                  </span>
+                </p>
+                <p className="text-sm mt-1" style={{ color: FOREST }}>
+                  {data.programOffer.challengePriceCopy ?? KICKSTART_CHALLENGE_PRICE_COPY}
+                </p>
+                <p className="text-xs mt-1" style={{ color: MUTED }}>
+                  {data.programOffer.gentleDeadline ?? KICKSTART_GENTLE_DEADLINE}
+                </p>
+              </div>
+            ) : (
+              <p className="text-sm mt-1">
+                {PROGRAM_CARD_COPY} {data.programOffer.priceLabel}.
+              </p>
+            )}
             <button
               type="button"
               className="mt-3 rounded-full px-4 py-2 text-white text-sm font-bold"
@@ -605,23 +627,51 @@ export function ProgramJoinView({
 }: {
   data: {
     programName?: string;
-    programOffer?: { kind: "list" | "kickstart"; priceLabel: string; deadlineLabel: string | null };
+    programOffer?: {
+      kind: "list" | "kickstart";
+      priceLabel: string;
+      listPriceLabel?: string;
+      deadlineLabel: string | null;
+      challengePriceCopy?: string | null;
+      gentleDeadline?: string | null;
+    };
   } | undefined;
   joining: boolean;
   onJoinProgram: () => void;
 }) {
   const bookHref = bookingCallHref();
+  const copy = SIX_HABITS_JOIN_COPY;
+  const kickstart = data?.programOffer?.kind === "kickstart";
   return (
-    <section className="rounded-3xl bg-white p-4 mb-4" style={{ border: "1px solid #f0e8e4" }} data-join-view="six-habits">
-      <h3 className="text-2xl" style={{ fontFamily: "'Cormorant Garamond', serif", color: FOREST }}>{PROGRAM_DISPLAY_NAME}</h3>
-      <p className="text-sm mt-2" style={{ color: "#5c6758" }}>
-        {PROGRAM_CARD_COPY}
-      </p>
-      <p className="text-sm mt-2" style={{ color: FOREST }}>
-        {data?.programOffer?.kind === "kickstart"
-          ? `Your private invitation is ${data.programOffer.priceLabel}. Open through ${data.programOffer.deadlineLabel}.`
-          : data?.programOffer?.priceLabel ?? "$1,200"}
-      </p>
+    <section className="rounded-3xl bg-white p-4 mb-4" style={{ border: `1px solid ${BLUSH}` }} data-join-view="six-habits">
+      <p className="text-xs font-bold uppercase tracking-wide" style={{ color: GOLD }}>With Lee Anne Chapman and Sara Graham</p>
+      <h3 className="text-2xl mt-1" style={{ fontFamily: "'Cormorant Garamond', serif", color: FOREST }}>{copy.title}</h3>
+      <p className="text-sm mt-2" style={{ color: MUTED }}>{copy.intro}</p>
+      <p className="text-sm mt-2" style={{ color: MUTED }}>{copy.coaches}</p>
+
+      <div className="mt-3">
+        {kickstart ? (
+          <>
+            <p className="text-2xl font-bold" style={{ fontFamily: "'Cormorant Garamond', serif", color: FOREST }}>
+              {data?.programOffer?.priceLabel ?? "$597"}{" "}
+              <span className="text-base font-normal line-through" style={{ color: MUTED }}>
+                {data?.programOffer?.listPriceLabel ?? "$1,200"}
+              </span>
+            </p>
+            <p className="text-sm mt-1 font-semibold" style={{ color: FOREST }}>
+              {data?.programOffer?.challengePriceCopy ?? KICKSTART_CHALLENGE_PRICE_COPY}
+            </p>
+            <p className="text-xs mt-1" style={{ color: MUTED }}>
+              {data?.programOffer?.gentleDeadline ?? KICKSTART_GENTLE_DEADLINE}
+            </p>
+          </>
+        ) : (
+          <p className="text-sm font-semibold" style={{ color: FOREST }}>
+            {data?.programOffer?.priceLabel ?? "$1,200"}
+          </p>
+        )}
+      </div>
+
       <button
         type="button"
         disabled={joining}
@@ -633,6 +683,50 @@ export function ProgramJoinView({
       </button>
       {bookHref && (
         <a href={bookHref} className="mt-3 block text-center text-sm font-bold" style={{ color: FOREST }}>
+          {BOOK_CALL_LABEL}
+        </a>
+      )}
+
+      <h4 className="mt-5 text-sm font-bold" style={{ color: FOREST }}>{copy.weeksHeading}</h4>
+      <div className="mt-2 space-y-2">
+        {copy.weeks.map((item) => (
+          <p key={item.week} className="text-sm" style={{ color: FOREST }}>
+            Week {item.week}: {item.title}
+          </p>
+        ))}
+      </div>
+
+      <h4 className="mt-5 text-sm font-bold" style={{ color: FOREST }}>{copy.includedHeading}</h4>
+      <ul className="mt-2 space-y-1">
+        {copy.included.map((item) => (
+          <li key={item} className="text-sm" style={{ color: MUTED }}>{item}</li>
+        ))}
+      </ul>
+
+      <h4 className="mt-5 text-sm font-bold" style={{ color: FOREST }}>{copy.forYouHeading}</h4>
+      {copy.forYou.map((item) => (
+        <p key={item} className="text-sm mt-2" style={{ color: MUTED }}>{item}</p>
+      ))}
+
+      <h4 className="mt-5 text-sm font-bold" style={{ color: FOREST }}>{copy.faqHeading}</h4>
+      {copy.faq.map((item) => (
+        <div key={item.q} className="mt-3">
+          <p className="text-sm font-bold" style={{ color: FOREST }}>{item.q}</p>
+          <p className="text-sm mt-1" style={{ color: MUTED }}>{item.a}</p>
+        </div>
+      ))}
+
+      <button
+        type="button"
+        disabled={joining}
+        className="mt-5 w-full rounded-full px-4 py-3 text-white font-bold hover:opacity-90 active:opacity-80"
+        style={{ background: GOLD }}
+        onClick={onJoinProgram}
+      >
+        {PROGRAM_JOIN_BUTTON}
+      </button>
+      {bookHref && (
+        <a href={bookHref} className="mt-3 mb-1 block text-center text-sm font-bold" style={{ color: FOREST }}>
           {BOOK_CALL_LABEL}
         </a>
       )}

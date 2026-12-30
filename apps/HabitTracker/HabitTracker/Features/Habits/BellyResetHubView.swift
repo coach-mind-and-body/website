@@ -45,7 +45,10 @@ struct BellyJoinMyth: Codable, Identifiable {
 struct BellyProgramOffer: Codable {
     var kind: String
     var priceLabel: String
+    var listPriceLabel: String?
     var deadlineLabel: String?
+    var challengePriceCopy: String?
+    var gentleDeadline: String?
 }
 
 struct BellyDaily3Unlock: Codable {
@@ -312,20 +315,65 @@ struct BellyResetHubView: View {
 
     private func programJoinCard(_ state: BellyResetHubState) -> some View {
         HTCard {
+            Text("With Lee Anne Chapman and Sara Graham")
+                .font(.caption.weight(.bold))
+                .foregroundStyle(HTTheme.gold)
+                .textCase(.uppercase)
             Text("6 Habits in 6 Weeks")
                 .font(HTTheme.title)
                 .foregroundStyle(HTTheme.forest)
             Text("Six weeks of one-on-one coaching to build the habits you want to keep.")
                 .font(.subheadline)
                 .foregroundStyle(HTTheme.muted)
-            if state.programOffer?.kind == "kickstart" {
-                Text("Your private invitation is \(state.programOffer?.priceLabel ?? ""). Open through \(state.programOffer?.deadlineLabel ?? "").")
-                    .font(.subheadline)
-            } else {
-                Text(state.programOffer?.priceLabel ?? "$1,200")
-                    .font(.subheadline.weight(.semibold))
-                    .foregroundStyle(HTTheme.forest)
-            }
+            Text("Private coaching with Lee Anne Chapman and Sara Graham. Lee Anne specializes in women 40+ navigating hormonal shifts.")
+                .font(.subheadline)
+                .foregroundStyle(HTTheme.muted)
+            programPrice(state)
+            joinProgramButtons
+            Text("What the six weeks cover")
+                .font(.subheadline.weight(.bold))
+                .foregroundStyle(HTTheme.forest)
+            weekRow(1, "Discovery & Reset Foundation")
+            weekRow(2, "Food Noise & Mindset Mapping")
+            weekRow(3, "Hormones, Hunger & Habits")
+            weekRow(4, "Movement & Energy Reset")
+            weekRow(5, "Emotional Eating & Identity")
+            weekRow(6, "Integration & Your Life Forward")
+            Text("What 1:1 coaching includes")
+                .font(.subheadline.weight(.bold))
+                .foregroundStyle(HTTheme.forest)
+            includedRow("6 private 50-minute coaching sessions with Lee Anne")
+            includedRow("Personalized action plan after each session")
+            includedRow("Thought work and mindset tools you keep forever")
+            includedRow("Hormonal health education tailored to your stage")
+            includedRow("Mindful eating strategies — no meal plans, no counting")
+            includedRow("Email support between sessions")
+            includedRow("Post-program follow-up and resources")
+            Text("Who it's for")
+                .font(.subheadline.weight(.bold))
+                .foregroundStyle(HTTheme.forest)
+            Text("Women 40+ who are tired of starting over with diets, navigating hormonal shifts like perimenopause, and ready for sustainable change with a certified health and life coach.")
+                .font(.subheadline)
+                .foregroundStyle(HTTheme.muted)
+            Text("That's exactly who this program is designed for. If you've done the diets, the challenges, and the programs and still feel stuck, it's not because you lack willpower. It's because those approaches don't address the root cause. We do.")
+                .font(.subheadline)
+                .foregroundStyle(HTTheme.muted)
+            Text("Understanding how your hormones affect your hunger, cravings, and mood is a core part of the program.")
+                .font(.subheadline)
+                .foregroundStyle(HTTheme.muted)
+            Text("A few straight answers")
+                .font(.subheadline.weight(.bold))
+                .foregroundStyle(HTTheme.forest)
+            faqRow("Is this a diet program?", "No. 6 Habits in 6 Weeks is a coaching program focused on the mind-body connection. We don't give you a meal plan or tell you what to eat. Instead, we work on the thoughts, beliefs, and patterns that are keeping you stuck — which is what actually creates lasting change.")
+            faqRow("How are the sessions conducted?", "All sessions are conducted via Google Meet — a video call you can join from your computer, tablet, or phone. Sessions are 50 minutes and scheduled at a time that works for you.")
+            faqRow("How quickly will I see results?", "Most clients notice a shift in their relationship with food and their body within the first 2–3 sessions. Lasting physical changes depend on consistency, but the mental shifts — which drive everything else — happen quickly.")
+            faqRow("Is this right for me if I'm in perimenopause or menopause?", "Absolutely. Lee Anne specializes in women 40+ navigating hormonal shifts. Understanding how your hormones affect your hunger, cravings, and mood is a core part of the program.")
+            joinProgramButtons
+        }
+    }
+
+    private var joinProgramButtons: some View {
+        VStack(alignment: .leading, spacing: 10) {
             Button("Join 6 Habits in 6 Weeks") { Task { await startCheckout("challengeHub.createProgramCheckout") } }
                 .font(.subheadline.weight(.bold))
                 .foregroundStyle(.white)
@@ -341,6 +389,52 @@ struct BellyResetHubView: View {
         }
     }
 
+    private func programPrice(_ state: BellyResetHubState) -> some View {
+        Group {
+            if state.programOffer?.kind == "kickstart" {
+                VStack(alignment: .leading, spacing: 4) {
+                    HStack(alignment: .firstTextBaseline, spacing: 8) {
+                        Text(state.programOffer?.priceLabel ?? "$597")
+                            .font(.title2.weight(.bold))
+                            .foregroundStyle(HTTheme.forest)
+                        Text(state.programOffer?.listPriceLabel ?? "$1,200")
+                            .font(.subheadline)
+                            .strikethrough()
+                            .foregroundStyle(HTTheme.muted)
+                    }
+                    Text(state.programOffer?.challengePriceCopy ?? "Challenge price, ends Jan 29")
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(HTTheme.forest)
+                    Text(state.programOffer?.gentleDeadline ?? "This challenge price stays open through Friday, January 29 at 11:59 PM Mountain.")
+                        .font(.caption)
+                        .foregroundStyle(HTTheme.muted)
+                }
+            } else {
+                Text(state.programOffer?.priceLabel ?? "$1,200")
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(HTTheme.forest)
+            }
+        }
+    }
+
+    private func weekRow(_ week: Int, _ title: String) -> some View {
+        Text("Week \(week): \(title)")
+            .font(.subheadline)
+            .foregroundStyle(HTTheme.forest)
+    }
+
+    private func includedRow(_ text: String) -> some View {
+        Text(text).font(.subheadline).foregroundStyle(HTTheme.muted)
+    }
+
+    private func faqRow(_ question: String, _ answer: String) -> some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text(question).font(.subheadline.weight(.bold)).foregroundStyle(HTTheme.forest)
+            Text(answer).font(.subheadline).foregroundStyle(HTTheme.muted)
+        }
+        .padding(.vertical, 2)
+    }
+
     private func programCard(_ state: BellyResetHubState) -> some View {
         HTCard {
             Text(state.programName ?? "6 Habits in 6 Weeks")
@@ -349,14 +443,7 @@ struct BellyResetHubView: View {
             Text("Six weeks of one-on-one coaching to build the habits you want to keep.")
                 .font(.subheadline)
                 .foregroundStyle(HTTheme.muted)
-            if state.programOffer?.kind == "kickstart" {
-                Text("Your private invitation is \(state.programOffer?.priceLabel ?? ""). Open through \(state.programOffer?.deadlineLabel ?? "").")
-                    .font(.subheadline)
-            } else {
-                Text(state.programOffer?.priceLabel ?? "$1,200")
-                    .font(.subheadline.weight(.semibold))
-                    .foregroundStyle(HTTheme.forest)
-            }
+            programPrice(state)
             Button("Join 6 Habits in 6 Weeks") { Task { await startCheckout("challengeHub.createProgramCheckout") } }
                 .font(.subheadline.weight(.bold))
                 .foregroundStyle(.white)

@@ -10,7 +10,8 @@ import { enrollUserInSequence } from "../sequences";
 import { metaTrackingInputSchema } from "@shared/metaTracking";
 import { extractMetaParamsFromRequest, metaParamsToStripeMetadata } from "../metaParamBuilder";
 import { reclaimQuote } from "@shared/programPricing";
-import { consumeKickstartLink, getBellyResetEnrollmentStatus, isKickstartOfferEnded, resolveKickstartOffer } from "../bellyReset";
+import { getBellyResetEnrollmentStatus, isKickstartOfferEnded } from "../bellyReset";
+import { isKickstartEligible } from "../kickstartEligibility";
 
 async function getKickstartUsed(email: string | null | undefined) {
   const status = await getBellyResetEnrollmentStatus(email);
@@ -62,10 +63,13 @@ export const paymentRouter = router({
     .input(z.object({ email: z.string().email().optional(), kickstart: z.string().max(80).optional() }).optional())
     .query(async ({ input, ctx }) => {
       const email = (ctx.user?.email || input?.email || "").toLowerCase().trim();
-      const offer = await resolveKickstartOffer({ token: input?.kickstart, email });
+      const offer = await isKickstartEligible(
+        { id: ctx.user?.id, email },
+        { token: input?.kickstart }
+      );
       return {
-        ...reclaimQuote(offer.ok),
-        kickstartExpired: offer.ok === false && offer.reason === "expired",
+        ...reclaimQuote(offer.eligible),
+        kickstartExpired: !!input?.kickstart && offer.offerEnded,
       };
     }),
 
@@ -90,14 +94,17 @@ export const paymentRouter = router({
       const origin = (ctx.req.headers.get("origin") as string) || "https://localhost:3000";
       const loggedInUser = ctx.user ?? null;
       const eligibilityEmail = (loggedInUser?.email || input.email || "").toLowerCase().trim();
-      const offer = await resolveKickstartOffer({ token: input.kickstart, email: eligibilityEmail });
-      if (input.kickstart && !offer.ok) {
+      const offer = await isKickstartEligible(
+        { id: loggedInUser?.id, email: eligibilityEmail },
+        { token: input.kickstart }
+      );
+      if (input.kickstart && !offer.eligible) {
         throw new TRPCError({
           code: "FORBIDDEN",
           message:
-            offer.reason === "expired"
+            offer.tokenReason === "expired" || offer.offerEnded
               ? "This $597 Kickstart offer has ended."
-              : offer.reason === "used"
+              : offer.tokenReason === "used"
                 ? "This Kickstart link has already been used."
                 : "This Kickstart link is only for the person it was sent to.",
         });
@@ -108,7 +115,7 @@ export const paymentRouter = router({
           message: "This $597 Kickstart offer has ended.",
         });
       }
-      const kickstart = offer.ok;
+      const kickstart = offer.eligible;
       const planCfg = planConfig(kickstart, input.plan);
       const cancelPath = input.cancelPath || "/enroll";
 
@@ -116,7 +123,7 @@ export const paymentRouter = router({
       const metadata: Record<string, string> = {
         plan: input.plan,
         kickstart: kickstart ? "1" : "0",
-        kickstart_token: kickstart ? input.kickstart ?? "" : "",
+        kickstart_token: kickstart ? offer.token ?? input.kickstart ?? "" : "",
         ...metaParamsToStripeMetadata(tracking, input.eventId),
       };
       if (loggedInUser) {
