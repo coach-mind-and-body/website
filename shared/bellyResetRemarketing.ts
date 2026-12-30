@@ -54,8 +54,8 @@ Because you joined us for the 12 Days, you have two ways to take your next step 
 **Option 1: Join the 5-Day Belly Reset ($9.99, Jan 18 to 22)**
 It is a live, 5-day challenge called "It's not what you think." Every day for 10 minutes, we bust one myth women 45 to 65 get told about midlife belly fat, 3pm crashes, bloating, cravings, and poor sleep. No starving, no 5am bootcamps, and no waist-measuring guilt. Plus, our free 2-week warm-up starts Monday, Jan 4 (Week 1 is simple water habits, Week 2 is easy movement), so you can ease right in.
 
-**Option 2: Go straight into our 6-week RECLAIM coaching program at 50% off**
-Our 6-week RECLAIM program is normally $1,200. As a thank-you for doing the 12 Days with us, you have your own private New Year's Kickstart link for **$597**. You do not need to do the 5-day challenge first if you already know you want real coaching and accountability this winter. This $597 rate is not offered anywhere else, and your private link closes **Friday, Jan 29 at 11:59 PM MT**.
+**Option 2: Go straight into our 6 Habits in 6 Weeks coaching program at 50% off**
+Our 6 Habits in 6 Weeks program is normally $1,200. As a thank-you for doing the 12 Days with us, you have your own private New Year's Kickstart link for **$597**. You do not need to do the 5-day challenge first if you already know you want real coaching and accountability this winter. This $597 rate is not offered anywhere else, and your private link closes **Friday, Jan 29 at 11:59 PM MT**.
 
 Pick whichever step fits your January best. Either way, we would love to keep going with you.
 
@@ -64,7 +64,7 @@ Lee Anne Chapman & Sara Graham
 Mind and Body Reset`,
     ctaLabel: "Join the 5-Day Belly Reset ($9.99)",
     ctaKind: "belly-reset",
-    secondaryCtaLabel: "Or claim your private $597 6-week RECLAIM spot",
+    secondaryCtaLabel: "Or claim your private $597 6 Habits in 6 Weeks spot",
     secondaryCtaKind: "kickstart",
     imageFile: "lee-anne-sara.jpg",
     imageAlt: "Lee Anne Chapman and Sara Graham of Mind and Body Reset",
@@ -94,14 +94,14 @@ Here is what we are covering in 10 minutes a day, Jan 18 to 22:
 
 We also host daily live check-ins with prize drawings for everyone who participates and posts in the Mind and Body Reset app.
 
-And a quick reminder: because you were part of the 12 Days of Christmas, your private **$597 New Year's Kickstart link** for our 6-week RECLAIM coaching program (normally $1,200) is open right now. You do not have to wait for the 5-day challenge if you are ready for 6 weeks of real support. That link stays open through **Friday, Jan 29 at 11:59 PM MT**, and it is not offered anywhere else.
+And a quick reminder: because you were part of the 12 Days of Christmas, your private **$597 New Year's Kickstart link** for our 6 Habits in 6 Weeks coaching program (normally $1,200) is open right now. You do not have to wait for the 5-day challenge if you are ready for 6 weeks of real support. That link stays open through **Friday, Jan 29 at 11:59 PM MT**, and it is not offered anywhere else.
 
 We hope to see you inside.
 
 Lee Anne & Sara`,
     ctaLabel: "Save My Spot in the 5-Day Reset ($9.99)",
     ctaKind: "belly-reset",
-    secondaryCtaLabel: "Or skip ahead to 6-week RECLAIM for $597",
+    secondaryCtaLabel: "Or skip ahead to 6 Habits in 6 Weeks for $597",
     secondaryCtaKind: "kickstart",
     imageFile: "water-week.jpg",
     imageAlt: "A glass of water with lemon in a sunlit kitchen",
@@ -124,7 +124,7 @@ When you join today, you get immediate access to the Mind and Body Reset app, ou
 
 No calorie counting. No sad salads. No shame.
 
-Or, if you already know you want more than 5 days, your private 12 Days thank-you link for our **6-week RECLAIM coaching program** is still open at **$597** (half off the $1,200 list price). That private rate expires **Friday, Jan 29 at 11:59 PM MT** and does not come back.
+Or, if you already know you want more than 5 days, your private 12 Days thank-you link for our **6 Habits in 6 Weeks coaching program** is still open at **$597** (half off the $1,200 list price). That private rate expires **Friday, Jan 29 at 11:59 PM MT** and does not come back.
 
 If you are on the fence about the 6-week program and want to talk it through first, you can also book a free 30-minute Reset Call with us at mindandbodyresetcoach.com/book. No pressure, just honest answers.
 
@@ -132,7 +132,7 @@ See you Monday,
 Lee Anne & Sara`,
     ctaLabel: "Join the 5-Day Belly Reset ($9.99)",
     ctaKind: "belly-reset",
-    secondaryCtaLabel: "Use my private $597 RECLAIM link",
+    secondaryCtaLabel: "Use my private $597 Kickstart link",
     secondaryCtaKind: "kickstart",
     imageFile: "lee-anne-sara.jpg",
     imageAlt: "Lee Anne Chapman and Sara Graham of Mind and Body Reset",
@@ -146,21 +146,21 @@ Lee Anne & Sara`,
     sendWindow: "evening",
     sendLabel: "Wed, Jan 27, 2027 · evening",
     subject: "48 hours left on your private $597 link",
-    preview: "Your 50% off New Year's Kickstart rate for 6-week RECLAIM closes Friday night.",
+    preview: "Your 50% off New Year's Kickstart rate for 6 Habits in 6 Weeks closes Friday night.",
     body: `Hi {first_name},
 
-Quick heads-up: your private 12 Days thank-you link for our **6-week RECLAIM coaching program** closes in 48 hours, on **Friday, Jan 29 at 11:59 PM MT**.
+Quick heads-up: your private 12 Days thank-you link for our **6 Habits in 6 Weeks coaching program** closes in 48 hours, on **Friday, Jan 29 at 11:59 PM MT**.
 
 After Friday night, the program returns to its regular $1,200 price, and this $597 New Year's Kickstart rate does not come back.
 
 If you have been thinking about getting real help with food noise, midlife belly fat, afternoon crashes, and habits that actually last, pause for a second and imagine 6 weeks from now. Imagine sitting down to dinner without negotiating with yourself in your head. Imagine waking up with steadier energy and knowing exactly how to feed and move your body in this season of life.
 
-That is what we build together in RECLAIM. No meal plans to obsess over, no all-or-nothing rules, and no doing it alone.
+That is what we build together in 6 Habits in 6 Weeks. No meal plans to obsess over, no all-or-nothing rules, and no doing it alone.
 
 Have questions before you decide? Grab a free 30-minute Reset Call before Friday at mindandbodyresetcoach.com/book. We will help you figure out if this is the right fit, with zero pressure.
 
 Lee Anne & Sara`,
-    ctaLabel: "Claim My $597 RECLAIM Spot",
+    ctaLabel: "Claim My $597 Kickstart Spot",
     ctaKind: "kickstart",
     secondaryCtaLabel: "Book a free 30-minute Reset Call",
     secondaryCtaKind: "book",
@@ -176,12 +176,12 @@ Lee Anne & Sara`,
     sendWindow: "morning",
     sendLabel: "Fri, Jan 29, 2027 · morning",
     subject: "Ends tonight at 11:59 PM MT",
-    preview: "Final hours for your private 50% off link to 6-week RECLAIM ($597 instead of $1,200).",
+    preview: "Final hours for your private 50% off link to 6 Habits in 6 Weeks ($597 instead of $1,200).",
     body: `Hi {first_name},
 
 This is our final email about your private 12 Days offer.
 
-Tonight at **11:59 PM MT**, your private **$597 New Year's Kickstart link** for the 6-week RECLAIM coaching program closes for good. Tomorrow morning, the price is back to $1,200.
+Tonight at **11:59 PM MT**, your private **$597 New Year's Kickstart link** for the 6 Habits in 6 Weeks coaching program closes for good. Tomorrow morning, the price is back to $1,200.
 
 We are not here to twist your arm. If now is not the right season for you, we respect that completely, and we are still cheering you on.
 
@@ -205,6 +205,37 @@ Lee Anne & Sara`,
 export function remarketingDefaultByStep(step: number): RemarketingEmailDefault {
   return REMARKETING_EMAIL_DEFAULTS[step] ?? REMARKETING_EMAIL_DEFAULTS[0];
 }
+
+/** Previous seeded copy, used only to upgrade rows that still match the old default. */
+const REMARKETING_PREVIOUS_REPLACEMENTS: Array<[string, string]> = [
+  ["6 Habits in 6 Weeks coaching program", "6-week RECLAIM coaching program"],
+  ["6 Habits in 6 Weeks program", "6-week RECLAIM program"],
+  ["6 Habits in 6 Weeks spot", "6-week RECLAIM spot"],
+  ["6 Habits in 6 Weeks for $597", "6-week RECLAIM for $597"],
+  ["$597 Kickstart link", "$597 RECLAIM link"],
+  ["6 Habits in 6 Weeks closes", "6-week RECLAIM closes"],
+  ["build together in 6 Habits in 6 Weeks", "build together in RECLAIM"],
+  ["Claim My $597 Kickstart Spot", "Claim My $597 RECLAIM Spot"],
+  ["6 Habits in 6 Weeks ($597", "6-week RECLAIM ($597"],
+];
+
+function restorePreviousRemarketingCopy(value: string | null): string | null {
+  if (value == null) return null;
+  let next = value;
+  for (const [current, previous] of REMARKETING_PREVIOUS_REPLACEMENTS) {
+    next = next.split(current).join(previous);
+  }
+  return next;
+}
+
+export const REMARKETING_EMAIL_PREVIOUS_DEFAULTS = REMARKETING_EMAIL_DEFAULTS.map((email) => ({
+  emailKey: email.emailKey,
+  subject: restorePreviousRemarketingCopy(email.subject) ?? email.subject,
+  preview: restorePreviousRemarketingCopy(email.preview) ?? email.preview,
+  body: restorePreviousRemarketingCopy(email.body) ?? email.body,
+  ctaLabel: restorePreviousRemarketingCopy(email.ctaLabel) ?? email.ctaLabel,
+  secondaryCtaLabel: restorePreviousRemarketingCopy(email.secondaryCtaLabel),
+}));
 
 export function emailImageUrl(file: string): string {
   return `${SITE_URL}/email/belly-reset/${file}`;

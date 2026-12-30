@@ -19,7 +19,7 @@ export const DEFAULT_SPRINT: SprintBoard = {
     { id: "apple99", title: "Apple Developer $99 (required for TestFlight)", done: false, notes: "" },
     { id: "fatsecret", title: "FatSecret food search in the app (free US tier)", done: false, notes: "" },
     { id: "food-noise", title: "Food Noise score in the app (Day 1 vs later)", done: false, notes: "" },
-    { id: "reclaim-videos", title: "Remaining RECLAIM retargeting videos uploaded", done: false, notes: "" },
+    { id: "reclaim-videos", title: "Remaining 6 Habits retargeting videos uploaded", done: false, notes: "" },
     { id: "fpu-wrap", title: "FPU ads wrap — pull numbers, don’t let spend roll", done: false, notes: "" },
     { id: "review", title: "New review on the site (Marianne)", done: true, notes: "Name added — live after deploy" },
     { id: "logo", title: "Logo updated to Coaching", done: true, notes: "In the repo — live after deploy" },

@@ -191,7 +191,7 @@ export default function EpisodeClient({
                   className="inline-flex items-center gap-2 px-6 py-3 rounded-full font-bold text-sm"
                   style={{ background: "white", color: "oklch(0.38 0.10 148)", border: "1px solid oklch(0.38 0.10 148)" }}
                 >
-                  R.E.C.L.A.I.M. program
+                  6 Habits in 6 Weeks
                 </Link>
               </div>
             </div>

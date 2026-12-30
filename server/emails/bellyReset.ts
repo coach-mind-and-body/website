@@ -141,9 +141,9 @@ export function buildBellyResetEmail(opts: {
   const referralUrl = opts.referralCode ? bellyResetPageUrl({ ref: opts.referralCode }) : PAGE;
   const kickstartUrl = opts.kickstartToken ? kickstartEnrollUrl(opts.kickstartToken) : `${SITE_URL}/enroll`;
   const kickstartHtml = joinHtml([
-    p(`<strong>${KICKSTART_NAME}:</strong> because you joined the paid challenge, 6-week RECLAIM is <strong>$${RECLAIM_KICKSTART_PRICE}</strong> for you (list $${RECLAIM_LIST_PRICE.toLocaleString("en-US")}). This personal link works once, for you only: <a href="${kickstartUrl}">${kickstartUrl}</a>.`),
+    p(`<strong>${KICKSTART_NAME}:</strong> because you joined the paid challenge, 6 Habits in 6 Weeks is <strong>$${RECLAIM_KICKSTART_PRICE}</strong> for you (list $${RECLAIM_LIST_PRICE.toLocaleString("en-US")}). This personal link works once, for you only: <a href="${kickstartUrl}">${kickstartUrl}</a>.`),
     p(`Book a free 30-minute Reset Call: <a href="${BOOK}">mindandbodyresetcoach.com/book</a>.`),
-    p(`See 6-Week RECLAIM: <a href="${RECLAIM}">mindandbodyresetcoach.com/reclaim</a>.`),
+    p(`See 6 Habits in 6 Weeks: <a href="${RECLAIM}">mindandbodyresetcoach.com/reclaim</a>.`),
   ]);
 
   if (opts.step === 0) {
@@ -182,13 +182,13 @@ export function buildBellyResetEmail(opts: {
       step: 6,
       firstName: name,
       subject: `${KICKSTART_NAME}: your 6-week next step`,
-      previewText: `Paid challenge participants: RECLAIM at $${RECLAIM_KICKSTART_PRICE}.`,
+      previewText: `Paid challenge participants: 6 Habits in 6 Weeks at $${RECLAIM_KICKSTART_PRICE}.`,
       headline: "Keep the results going",
       subheadline: KICKSTART_NAME,
       bodyHtml,
       ctaLabel: "See the Kickstart price",
       ctaUrl: `${SITE_URL}/enroll`,
-      text: `Hi ${name},\n\n${KICKSTART_NAME}: $${RECLAIM_KICKSTART_PRICE} for paid challenge participants.\nBook: ${BOOK}\nRECLAIM: ${RECLAIM}\n`,
+      text: `Hi ${name},\n\n${KICKSTART_NAME}: $${RECLAIM_KICKSTART_PRICE} for paid challenge participants.\nBook: ${BOOK}\n6 Habits in 6 Weeks: ${RECLAIM}\n`,
     });
   }
 
@@ -240,7 +240,7 @@ export function buildBellyResetEmail(opts: {
     bodyHtml,
     ctaLabel: "Book my free Reset Call",
     ctaUrl: BOOK,
-    text: `Hi ${name},\n\nDay 5: ${day.truth}\n${personal}\n\nDoors are open.\n${KICKSTART_NAME}: $${RECLAIM_KICKSTART_PRICE}\nBook: ${BOOK}\n6-Week RECLAIM: ${RECLAIM}\n`,
+    text: `Hi ${name},\n\nDay 5: ${day.truth}\n${personal}\n\nDoors are open.\n${KICKSTART_NAME}: $${RECLAIM_KICKSTART_PRICE}\nBook: ${BOOK}\n6 Habits in 6 Weeks: ${RECLAIM}\n`,
   });
 }
 

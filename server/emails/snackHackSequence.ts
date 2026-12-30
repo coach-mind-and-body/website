@@ -108,20 +108,20 @@ export const getSnackHackDay10Email = (firstName: string) => ({
         <img src="${ENV.appPublicUrl}${BRAND.logoWideUrl}" alt="${BRAND.name}" style="max-width:280px;height:auto;" />
       </div>
       <div style="${headerStyle}">
-        <h1 style="${h1Style}">Introducing R.E.C.L.A.I.M.</h1>
+        <h1 style="${h1Style}">Introducing 6 Habits in 6 Weeks</h1>
         <p style="margin:0;color:#8a7060;font-size:15px;">Rewire your mind and reset your body</p>
       </div>
       <div style="${contentStyle}">
         <p>Hi ${firstName},</p>
         <p>Over the last 10 days, we've talked about the willpower myth, the biology of cravings, and how to start breaking the late-night snacking cycle.</p>
         <p>But if you are ready to completely rewrite your relationship with food, silence the "food noise" for good, and finally feel comfortable in your own skin again... it's time to take the next step.</p>
-        <p>I created the <strong>R.E.C.L.A.I.M. Program</strong> specifically for women like you. It is a comprehensive 6-week journey where we work together 1-on-1 to reset your habits from the ground up.</p>
+        <p>I created the <strong>6 Habits in 6 Weeks Program</strong> specifically for women like you. It is a comprehensive 6-week journey where we work together 1-on-1 to reset your habits from the ground up.</p>
         <div style="background:#f9f5f0;border-left:4px solid #c9a96e;padding:20px;margin:24px 0;border-radius:0 8px 8px 0;">
-          <p style="margin:0 0 12px;font-size:16px;font-weight:700;color:#5a3e28;">What you get in R.E.C.L.A.I.M:</p>
+          <p style="margin:0 0 12px;font-size:16px;font-weight:700;color:#5a3e28;">What you get in 6 Habits in 6 Weeks:</p>
           <ul style="margin:0;padding-left:20px;line-height:1.6;">
             <li>6 weeks of intensive 1-on-1 coaching with me</li>
             <li>Customized hormone and habit strategies</li>
-            <li>Access to the exclusive Reclaim Hub with weekly modules</li>
+            <li>Access to the exclusive program hub with weekly modules</li>
             <li>Direct accountability so you never fall off track</li>
           </ul>
         </div>
@@ -130,7 +130,7 @@ export const getSnackHackDay10Email = (firstName: string) => ({
           <a href="${ENV.appPublicUrl}/book" style="${ctaStyle}">Book a Free Discovery Call First</a>
         </div>
         <p style="text-align:center;margin:0 0 28px;">
-          <a href="${ENV.appPublicUrl}/reclaim" style="color:#c9a96e;font-weight:700;text-decoration:underline;">Or learn more about R.E.C.L.A.I.M.</a>
+          <a href="${ENV.appPublicUrl}/reclaim" style="color:#c9a96e;font-weight:700;text-decoration:underline;">Or learn more about 6 Habits in 6 Weeks</a>
         </p>
         <p style="margin-top:32px;">With love,<br/><strong>${BRAND.coachName}</strong><br/><span style="color:#8a9a8a;font-size:13px;">Certified Life &amp; Health Coach | ${BRAND.name}</span></p>
       </div>

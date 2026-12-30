@@ -70,7 +70,7 @@ const posts = [
     slug: 'embracing-change-redefining-your-journey-through-menopause',
     category: 'Menopause & Hormonal Health',
     publishedAt: new Date('2026-02-03'),
-    excerpt: "Many women in their 40s and 50s find that 'eating clean' and vigorous exercise suddenly stop working due to hormonal shifts and undiagnosed insulin resistance. Discover a fresh approach to reclaim your vitality.",
+    excerpt: "Many women in their 40s and 50s find that 'eating clean' and vigorous exercise suddenly stop working due to hormonal shifts and undiagnosed insulin resistance. Discover a fresh approach to restore your vitality.",
     coverImage: 'https://private-us-east-1.manuscdn.com/user_upload_by_module/session_file/310519663371864914/FNLuMdxKPJfJbTjS.png?Expires=1804046811&Signature=Tn0YAWKY5Jfb-mD-Df9c0bvgOkz4syS95AfeKvUEY-aWEPgEoqVU-aOBeo8fqiUlV-TVgiAlztqa90ozReSd9cjyFe4DOgiusAhpAk78GItklvumH9MfLKzQtwDRoGnNWNbVJTtHF5axAqgl5pPvcSkuyHnWijteBit40Bsk5DxdCp9Zi2JEw9i1d2K3R8lCy2uA1IwsLuwbk9BvERJMPd8KY3c~2PWptQ45oHdiJrJgQZyZbm6DLog8gwl6mNlAMhIAr98IAqsWE6-HkWnaRIW9JfgTxTToFPZ7d~QfEXNayqt5H3OsBiOWODL8Djl9R5oHcMqFuk7VeSRliW5yPQ__&Key-Pair-Id=K2HSFNDJXOU9YS',
     seoTitle: 'Embracing Change: Redefining Your Journey Through Menopause | Mind and Body Reset',
     seoDescription: 'Learn how HRT, intermittent fasting, and metabolic tools can help women navigate menopause, insulin resistance, and reclaim their vitality.',

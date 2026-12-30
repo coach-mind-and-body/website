@@ -317,7 +317,7 @@ export default function ActiveChatThread({ chatId }: { chatId: number }) {
               {activeName}
               {activeChat?.conversation?.designation === "reclaim" && (
                 <Badge className="bg-emerald-600 hover:bg-emerald-600 text-[9px] uppercase tracking-wide px-1.5 py-0 h-4 shrink-0">
-                  Reclaim
+                  6 Habits
                 </Badge>
               )}
               <ChevronRight className="h-4 w-4 text-slate-400 group-hover:text-slate-600 transition-colors -ml-1" />

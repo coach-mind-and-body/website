@@ -91,7 +91,7 @@ export const TOPIC_PAIRS: readonly TopicPair[] = [
     podcastSlug: "reclaim-rewire-reset-transform-identity",
     blogSlug: "reclaim-rewire-reset-become-a-different-decision-maker",
     mostlyDuplicate: false,
-    podcastTitle: "Podcast: Reclaim, Rewire, Reset",
+    podcastTitle: "Podcast: Restore, Rewire, Reset",
   },
   {
     podcastSlug: "fuel-fat-loss-over-40-balance-insulin",

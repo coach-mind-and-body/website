@@ -1,4 +1,4 @@
-/** 6-week RECLAIM / 6 Habits list price and New Year's Kickstart. */
+/** 6 Habits in 6 Weeks list price and New Year's Kickstart. */
 export const RECLAIM_LIST_PRICE = 1200;
 export const RECLAIM_KICKSTART_PRICE = 597;
 export const RECLAIM_DEPOSIT = 200;

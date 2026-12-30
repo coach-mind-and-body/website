@@ -121,9 +121,9 @@ describe("welcome email for Gmail", () => {
       resetToken: "tok",
       program: "reclaim",
     });
-    expect(content.subject).toBe("Welcome to R.E.C.L.A.I.M., Jane! Action Required");
-    expect(content.htmlBody).toContain("the <strong>R.E.C.L.A.I.M. program</strong>");
+    expect(content.subject).toBe("Welcome to 6 Habits in 6 Weeks, Jane! Action Required");
+    expect(content.htmlBody).toContain("the <strong>6 Habits in 6 Weeks program</strong>");
     expect(content.htmlBody).not.toContain("You use Gmail");
-    expect(content.textBody).toContain("Welcome to R.E.C.L.A.I.M.!");
+    expect(content.textBody).toContain("Welcome to 6 Habits in 6 Weeks!");
   });
 });

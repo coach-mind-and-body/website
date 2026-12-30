@@ -258,21 +258,21 @@ async function processStripeEvent(event: Stripe.Event) {
               await firePurchaseFromSession(session, {
                 value: amount,
                 currency: session.currency?.toUpperCase() ?? "USD",
-                content_name: "R.E.C.L.A.I.M. Program - Balance Payment",
+                content_name: "6 Habits in 6 Weeks Program - Balance Payment",
                 content_category: "Coaching Program",
                 customerEmail: balanceEmail,
                 customerName: balanceName,
               });
             }
             await sendOwnerEmail({
-              subject: "RECLAIM Balance Payment Received — $397",
+              subject: "6 Habits Balance Payment Received — $397",
               htmlBody: `
                 <div style="font-family:'Nunito Sans',Arial,sans-serif;max-width:600px;margin:0 auto;background:#fff;">
                   <div style="background:#c9a96e;padding:28px 40px;text-align:center;">
-                    <h1 style="margin:0;color:white;font-size:22px;font-weight:700;">RECLAIM Balance Paid! 🎉</h1>
+                    <h1 style="margin:0;color:white;font-size:22px;font-weight:700;">6 Habits Balance Paid! 🎉</h1>
                   </div>
                   <div style="padding:32px 40px;">
-                    <p style="color:#4a4a4a;font-size:16px;">Hi Lee Anne! A client has paid their $397 RECLAIM balance.</p>
+                    <p style="color:#4a4a4a;font-size:16px;">Hi Lee Anne! A client has paid their $397 6 Habits balance.</p>
                     <div style="background:#f9f5f0;border-left:4px solid #c9a96e;padding:16px 20px;margin:20px 0;border-radius:0 8px 8px 0;">
                       <p style="margin:0;font-size:16px;color:#4a4a4a;"><strong>User ID:</strong> ${userId}</p>
                       <p style="margin:8px 0 0;font-size:14px;color:#6a6a6a;">Enrollment ID: ${enrollmentId} — Balance: $397 paid in full</p>
@@ -282,11 +282,11 @@ async function processStripeEvent(event: Stripe.Event) {
                   </div>
                 </div>
               `,
-              textBody: `RECLAIM Balance Paid!\n\nUser ID: ${userId}\nEnrollment ID: ${enrollmentId}\nAmount: $397 balance paid in full.`,
+              textBody: `6 Habits Balance Paid!\n\nUser ID: ${userId}\nEnrollment ID: ${enrollmentId}\nAmount: $397 balance paid in full.`,
             });
           }
         } else {
-          // R.E.C.L.A.I.M. deposit or full payment
+          // 6 Habits in 6 Weeks deposit or full payment
           const clientName = session.customer_details?.name ?? session.metadata?.customer_name ?? "Unknown";
           const clientEmail = (session.customer_details?.email ?? session.metadata?.customer_email ?? "").toLowerCase().trim();
           const plan = session.metadata?.plan ?? "deposit";
@@ -298,7 +298,7 @@ async function processStripeEvent(event: Stripe.Event) {
             await firePurchaseFromSession(session, {
               value: reclaimAmount,
               currency: session.currency?.toUpperCase() ?? "USD",
-              content_name: plan === "full" ? "R.E.C.L.A.I.M. Program - Full Payment" : "R.E.C.L.A.I.M. Program - Deposit",
+              content_name: plan === "full" ? "6 Habits in 6 Weeks Program - Full Payment" : "6 Habits in 6 Weeks Program - Deposit",
               content_category: "Coaching Program",
               customerEmail: clientEmail || null,
               customerName: clientName !== "Unknown" ? clientName : null,
@@ -501,14 +501,14 @@ async function processStripeEvent(event: Stripe.Event) {
           }
 
           await sendOwnerEmail({
-            subject: plan === "full" ? `New RECLAIM Client (Full Payment): ${clientName}` : `New RECLAIM Deposit: ${clientName} — $200`,
+            subject: plan === "full" ? `New 6 Habits Client (Full Payment): ${clientName}` : `New 6 Habits Deposit: ${clientName} — $200`,
             htmlBody: `
               <div style="font-family:'Nunito Sans',Arial,sans-serif;max-width:600px;margin:0 auto;background:#fff;">
                 <div style="background:#c9a96e;padding:28px 40px;text-align:center;">
-                  <h1 style="margin:0;color:white;font-size:22px;font-weight:700;">${plan === "full" ? "New RECLAIM Full Payment! 🎉" : "New RECLAIM Deposit Received!"}</h1>
+                  <h1 style="margin:0;color:white;font-size:22px;font-weight:700;">${plan === "full" ? "New 6 Habits Full Payment! 🎉" : "New 6 Habits Deposit Received!"}</h1>
                 </div>
                 <div style="padding:32px 40px;">
-                  <p style="color:#4a4a4a;font-size:16px;">Hi Lee Anne! You have a new R.E.C.L.A.I.M. client:</p>
+                  <p style="color:#4a4a4a;font-size:16px;">Hi Lee Anne! You have a new 6 Habits in 6 Weeks client:</p>
                   <div style="background:#f9f5f0;border-left:4px solid #c9a96e;padding:16px 20px;margin:20px 0;border-radius:0 8px 8px 0;">
                     <p style="margin:0 0 8px;font-size:18px;font-weight:700;color:#3a5a3a;">${clientName}</p>
                     <p style="margin:0;font-size:16px;color:#4a4a4a;"><strong>Email:</strong> <a href="mailto:${clientEmail}" style="color:#c9a96e;">${clientEmail}</a></p>
@@ -521,7 +521,7 @@ async function processStripeEvent(event: Stripe.Event) {
                 </div>
               </div>
             `,
-            textBody: `New RECLAIM Client!\n\nName: ${clientName}\nEmail: ${clientEmail}\nPhone: ${clientPhone ?? "n/a"}\nPayment: ${plan === "full" ? `Full $${((session.amount_total ?? 120000) / 100).toLocaleString("en-US")}` : "$200 deposit"}\n${userId ? `Enrollment created (user ${userId}).` : "WARNING: enrollment not created."}`,
+            textBody: `New 6 Habits Client!\n\nName: ${clientName}\nEmail: ${clientEmail}\nPhone: ${clientPhone ?? "n/a"}\nPayment: ${plan === "full" ? `Full $${((session.amount_total ?? 120000) / 100).toLocaleString("en-US")}` : "$200 deposit"}\n${userId ? `Enrollment created (user ${userId}).` : "WARNING: enrollment not created."}`,
           });
           if (session.metadata?.kickstart === "1" && session.metadata?.kickstart_token) {
             const { consumeKickstartLink } = await import("@/server/bellyReset");

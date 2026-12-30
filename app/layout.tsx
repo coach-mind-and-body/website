@@ -162,7 +162,7 @@ const jsonLd = {
       "@id": `${SITE_URL}/#website`,
       url: SITE_URL,
       name: BRAND.name,
-      description: BRAND.tagline,
+      description: "Reclaim Your Body. Rewire Your Mind. Reset Your Life.",
       publisher: { "@id": `${SITE_URL}/#business` },
       inLanguage: "en-US",
     },

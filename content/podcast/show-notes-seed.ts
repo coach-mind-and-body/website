@@ -25,7 +25,7 @@ function notes(opts: {
 <ul>${takeaways}</ul>
 <h2>Related resources</h2>
 <ul>${links}</ul>
-<p><a href="/book">Book a free discovery call</a> · <a href="/food-quiz">Take the free quiz</a> · <a href="/reclaim">Explore R.E.C.L.A.I.M.</a></p>
+<p><a href="/book">Book a free discovery call</a> · <a href="/food-quiz">Take the free quiz</a> · <a href="/reclaim">Explore 6 Habits in 6 Weeks</a></p>
 <p style="font-size:0.9rem;opacity:0.85;"><em>Show notes are for education and coaching context only — not medical advice.</em></p>
 `.trim();
 }
@@ -94,7 +94,7 @@ export const SHOW_NOTES_SEEDS: ShowNoteSeed[] = [
     seoDescription:
       "Podcast show notes on building weight-loss patterns that last — identity, habits, and midlife reality beyond the scale.",
     relatedLinks: [
-      { href: "/reclaim", label: "R.E.C.L.A.I.M. coaching" },
+      { href: "/reclaim", label: "6 Habits in 6 Weeks coaching" },
       { href: "/health-wellness-blog/weight-loss-mindset-mind-the-gap-to-find-your-peace", label: "Weight loss mindset article" },
     ],
     showNotesHtml: notes({
@@ -107,7 +107,7 @@ export const SHOW_NOTES_SEEDS: ShowNoteSeed[] = [
         "Peace with the process reduces all-or-nothing rebounds.",
       ],
       links: [
-        { href: "/reclaim", label: "R.E.C.L.A.I.M. program" },
+        { href: "/reclaim", label: "6 Habits in 6 Weeks" },
         { href: "/habit-tracker", label: "Free habit tracker" },
       ],
     }),
@@ -142,26 +142,26 @@ export const SHOW_NOTES_SEEDS: ShowNoteSeed[] = [
   {
     videoId: "AG2Wy57bozk",
     slug: "reclaim-rewire-reset-transform-identity",
-    title: "Reclaim, Rewire, Reset: Transform Your Identity, Transform Your Weight",
+    title: "Restore, Rewire, Reset: Transform Your Identity, Transform Your Weight",
     publishedAt: "2026-06-05T17:36:44+00:00",
     seoTitle: "Reclaim, Rewire, Reset Identity Work | Show Notes",
     seoDescription:
       "Show notes on identity-level change: reclaim, rewire, reset — how who you believe you are shapes midlife health habits.",
     relatedLinks: [
-      { href: "/reclaim", label: "R.E.C.L.A.I.M. coaching" },
+      { href: "/reclaim", label: "6 Habits in 6 Weeks coaching" },
       { href: "/health-wellness-blog/reclaim-rewire-reset-become-a-different-decision-maker", label: "Decision-maker article" },
     ],
     showNotesHtml: notes({
       summary:
-        "Lasting change is identity work. This episode unpacks reclaiming your body story, rewiring decision patterns, and resetting your life without waiting for a perfect Monday.",
+        "Lasting change is identity work. This episode unpacks restoring your body story, rewiring decision patterns, and resetting your life without waiting for a perfect Monday.",
       takeaways: [
         "Behavior follows identity stories you rehearse daily.",
         "Small decisions compound faster than perfect plans.",
-        "R.E.C.L.A.I.M. is structured support for that rewiring.",
+        "6 Habits in 6 Weeks is structured support for that rewiring.",
         "You can change the script without hating your body first.",
       ],
       links: [
-        { href: "/reclaim", label: "Explore R.E.C.L.A.I.M." },
+        { href: "/reclaim", label: "Explore 6 Habits in 6 Weeks" },
         { href: "/book", label: "Book a free call" },
       ],
     }),
@@ -230,7 +230,7 @@ export const SHOW_NOTES_SEEDS: ShowNoteSeed[] = [
       "Show notes: why your brain resists change even when you want transformation — and how to work with your wiring in midlife health.",
     relatedLinks: [
       { href: "/health-wellness-blog/beyond-willpower-how-to-stop-self-sabotaging-weight-loss-after-40", label: "Beyond willpower article" },
-      { href: "/reclaim", label: "R.E.C.L.A.I.M. coaching" },
+      { href: "/reclaim", label: "6 Habits in 6 Weeks coaching" },
     ],
     showNotesHtml: notes({
       summary:
@@ -242,7 +242,7 @@ export const SHOW_NOTES_SEEDS: ShowNoteSeed[] = [
         "Support makes hard rewiring sustainable.",
       ],
       links: [
-        { href: "/reclaim", label: "R.E.C.L.A.I.M." },
+        { href: "/reclaim", label: "6 Habits in 6 Weeks" },
         { href: "/book", label: "Free discovery call" },
       ],
     }),

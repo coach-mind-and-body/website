@@ -72,7 +72,7 @@ const BRIDGE_CARDS = [
     title: "Rewire food rules and identity",
     desc: "If your identity is still “someone always on a diet,” regain is more likely. Thought work and coaching rewrite the script.",
     link: "/reclaim",
-    linkText: "R.E.C.L.A.I.M. coaching",
+    linkText: "6 Habits in 6 Weeks coaching",
     image: `${CDN}/reclaim-rewire-reset-become-a-different-decision-maker.png`,
   },
   {
@@ -342,7 +342,7 @@ export default function Glp1Recovery() {
             <div className="flex flex-wrap gap-3 justify-center pt-2">
               <Link href="/reclaim">
                 <Button className="rounded-full h-12 px-8 bg-[oklch(0.72_0.12_75)] text-[oklch(0.22_0.02_160)] font-bold">
-                  Explore R.E.C.L.A.I.M.
+                  Explore 6 Habits in 6 Weeks
                 </Button>
               </Link>
               <Link href="/book">

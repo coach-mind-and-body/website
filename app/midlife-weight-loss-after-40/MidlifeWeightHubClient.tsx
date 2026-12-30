@@ -333,13 +333,13 @@ export default function MidlifeWeightHubClient() {
               Ready for support that is not another meal plan?
             </h2>
             <p className="mb-8" style={{ color: "oklch(0.40 0.02 160)" }}>
-              R.E.C.L.A.I.M. is 1:1 coaching for women 40+ — mindset, habits, and midlife patterns.
+              6 Habits in 6 Weeks is 1:1 coaching for women 40+ — mindset, habits, and midlife patterns.
               Or start free with the quiz.
             </p>
             <div className="flex flex-wrap gap-3 justify-center">
               <Link href="/reclaim">
                 <Button className="rounded-full h-12 px-8 font-bold" style={{ background: "oklch(0.38 0.10 148)" }}>
-                  Explore R.E.C.L.A.I.M.
+                  Explore 6 Habits in 6 Weeks
                 </Button>
               </Link>
               <Link href="/book">

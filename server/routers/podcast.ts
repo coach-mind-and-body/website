@@ -183,12 +183,12 @@ export const podcastRouter = router({
           await resend.emails.send({
             from: ENV.resendFromEmail,
             to: input.email,
-            subject: "Welcome to the Reclaim Your Body Podcast! 🎧",
+            subject: "Welcome to the Mind and Body Reset Podcast! 🎧",
             html: `
               <div style="font-family: sans-serif; max-width: 600px; margin: 0 auto; color: #4a4a4a;">
                 <h1 style="color: #2d3b2d;">Welcome to the Podcast!</h1>
                 <p>Hi ${input.firstName || "there"},</p>
-                <p>Thank you for subscribing to the Reclaim Your Body Podcast! I'm so excited to share these conversations with you.</p>
+                <p>Thank you for subscribing to the Mind and Body Reset Podcast! I'm so excited to share these conversations with you.</p>
                 <p>Here are some of my most recent episodes to get you started:</p>
                 <div style="margin-top: 30px;">
                   ${episodesHTML}

@@ -52,7 +52,7 @@ const posts = [
 <h2>The Simple Framework That Changes Everything</h2>
 <p>Looking back, my journey to recovery falls into three distinct pillars:</p>
 <ul>
-  <li><strong>Reclaim:</strong> Support your body with real nourishment (not restriction).</li>
+  <li><strong>Restore:</strong> Support your body with real nourishment (not restriction).</li>
   <li><strong>Reset:</strong> Create structure with your eating habits (not chaos or grazing).</li>
   <li><strong>Rewire:</strong> Change how you think about your body and progress (not self-criticism).</li>
 </ul>
@@ -66,11 +66,11 @@ const posts = [
 
   // ── POST 2: Reclaim, Rewire, Reset ─────────────────────────────────────────────────────────────
   {
-    title: 'Reclaim, Rewire, Reset: Become a Different Decision Maker',
+    title: 'Restore, Rewire, Reset: Become a Different Decision Maker',
     slug: 'reclaim-rewire-reset-become-a-different-decision-maker',
     category: 'Thought Work',
     publishedAt: new Date('2026-06-03'),
-    excerpt: "Traditional weight loss methods fail when they focus only on behavior without addressing your underlying identity. Learn how to reclaim your body, rewire your mind, and reset your standards.",
+    excerpt: "Traditional weight loss methods fail when they focus only on behavior without addressing your underlying identity. Learn how to restore your body, rewire your mind, and reset your standards.",
     coverImage: '/blog/mindset_decision_maker_1780339085678.png',
     seoTitle: 'Reclaim, Rewire, Reset: Become a Different Decision Maker | Mind and Body Reset',
     seoDescription: 'Transform your approach to weight loss by changing your identity. Learn the Reclaim, Rewire, Reset method for lasting mind and body health.',
@@ -79,8 +79,8 @@ const posts = [
 <h2>The Decision-Maker Dilemma</h2>
 <p>Imagine your weight loss journey as an attempt to decorate dysfunction—buying new plans, apps, and supplements without addressing the core issue: flawed decision-making. When cravings hit and you say, "I'll start over tomorrow," it's a decision rooted in an unchanged identity. True success comes when you become a different decision-maker, not when you simply find a better diet.</p>
 
-<h2>Phase 1: Reclaim Your Body</h2>
-<p>The first phase of transformation is about stabilization. Many women feel disconnected from their bodies, seeing them as betrayers when nothing seems to work anymore. Reclaiming involves clearing away the junk and focusing on the "big rocks": fiber, protein, calorie awareness, exercise, sleep, and emotional regulation.</p>
+<h2>Phase 1: Restore Your Body</h2>
+<p>The first phase of transformation is about stabilization. Many women feel disconnected from their bodies, seeing them as betrayers when nothing seems to work anymore. Restoring involves clearing away the junk and focusing on the "big rocks": fiber, protein, calorie awareness, exercise, sleep, and emotional regulation.</p>
 <p>We start with subtraction before addition. Removing just one sabotaging habit can be transformative. For example, by eliminating weekend wine and grazing, many clients have stabilized their energy, quieted food noise, and finally seen progress on the scale.</p>
 
 <h2>Phase 2: Rewire Your Mind</h2>
@@ -95,7 +95,7 @@ const posts = [
 <p>Women who complete this method don't become obsessive; they become calm and collected, no longer at war with food. This transformation isn't about dieting; it's about identity change. Realizing you don't feel at war with food for the first time in decades is a powerful feeling.</p>
 <p>Hard work and structure build this change, not a new supplement plan. High-performance individuals recognize the need for support in business, athletics, and leadership—and your body deserves the same level of investment.</p>
 
-<p>If you're tired of negotiating with yourself and ready to become a different decision-maker, let's stop decorating dysfunction and start building a foundation for a healthier you. <a href="/reclaim">Join the Reclaim Program today</a> and start your transformation.</p>`
+<p>If you're tired of negotiating with yourself and ready to become a different decision-maker, let's stop decorating dysfunction and start building a foundation for a healthier you. <a href="/reclaim">Join 6 Habits in 6 Weeks today</a> and start your transformation.</p>`
   },
 
   // ── POST 3: When Your Body Stops Responding ─────────────────────────────────────────────────────────────

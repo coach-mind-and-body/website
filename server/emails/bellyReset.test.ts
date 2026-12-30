@@ -36,7 +36,7 @@ describe("Belly Reset emails", () => {
     expect(lines.size).toBe(BELLY_TYPES.length);
   });
 
-  it("bridges Day 5 and post-challenge to Kickstart, /book, and RECLAIM", () => {
+  it("bridges Day 5 and post-challenge to Kickstart, /book, and 6 Habits in 6 Weeks", () => {
     for (const step of [5, 6]) {
       const email = buildBellyResetEmail({
         step,
