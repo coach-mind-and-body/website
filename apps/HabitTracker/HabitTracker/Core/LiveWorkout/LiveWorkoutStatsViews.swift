@@ -18,17 +18,26 @@ enum LiveWorkoutPalette {
 /// Portrait row under the player: heart rate + effort, calories, elapsed time.
 struct PortraitLiveStatsRow: View {
     var stats: LiveWorkoutStats
+    var note: String? = nil
 
     var body: some View {
-        HStack(spacing: 12) {
-            statBlock(
-                title: stats.effort?.word ?? "Heart",
-                value: stats.heartRateLabel,
-                unit: "bpm",
-                valueColor: LiveWorkoutPalette.effort(stats.effort)
-            )
-            statBlock(title: "Cal", value: stats.caloriesLabel, unit: "", valueColor: HTTheme.forest)
-            statBlock(title: "Time", value: stats.elapsedLabel, unit: "", valueColor: HTTheme.forest)
+        VStack(spacing: 6) {
+            HStack(spacing: 12) {
+                statBlock(
+                    title: stats.effort?.word ?? "Heart",
+                    value: stats.heartRateLabel,
+                    unit: "bpm",
+                    valueColor: LiveWorkoutPalette.effort(stats.effort)
+                )
+                statBlock(title: "Cal", value: stats.caloriesLabel, unit: "", valueColor: HTTheme.forest)
+                statBlock(title: "Time", value: stats.elapsedLabel, unit: "", valueColor: HTTheme.forest)
+            }
+            if let note, !note.isEmpty {
+                Text(note)
+                    .font(.caption2)
+                    .foregroundStyle(HTTheme.muted)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            }
         }
         .padding(.horizontal, 14)
         .padding(.vertical, 12)
@@ -45,7 +54,9 @@ struct PortraitLiveStatsRow: View {
 
     private var accessibilityText: String {
         let effort = stats.effort?.word ?? "Heart rate"
-        return "\(effort) \(stats.heartRateLabel) bpm, \(stats.caloriesLabel) calories, \(stats.elapsedLabel)"
+        let base = "\(effort) \(stats.heartRateLabel) bpm, \(stats.caloriesLabel) calories, \(stats.elapsedLabel)"
+        if let note, !note.isEmpty { return "\(base), \(note)" }
+        return base
     }
 
     private func statBlock(title: String, value: String, unit: String, valueColor: Color) -> some View {
@@ -103,20 +114,5 @@ struct LandscapeLiveStatsStack: View {
                 .foregroundStyle(.white.opacity(0.8))
                 .lineLimit(1)
         }
-    }
-}
-
-struct WatchStartToggle: View {
-    @Binding var isOn: Bool
-    var enabled: Bool
-
-    var body: some View {
-        Toggle(isOn: $isOn) {
-            Text("Use my Apple Watch")
-                .font(.subheadline.weight(.semibold))
-                .foregroundStyle(HTTheme.forest)
-        }
-        .tint(HTTheme.forest)
-        .disabled(!enabled)
     }
 }

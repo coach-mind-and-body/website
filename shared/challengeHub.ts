@@ -2,7 +2,9 @@ import { BELLY_RESET_DAYS, SCORECARD_KEYS, type Daily3Day, type Daily3Key, type 
 import { SITE_URL } from "./brand";
 
 export const CHALLENGE_HUB_PATH = "/habit-tracker?focus=belly-reset";
+export const PROGRAM_HUB_PATH = "/habit-tracker?focus=six-habits";
 export const BELLY_RESET_CHECKOUT_PATH = "/belly-reset";
+export const BOOK_CALL_PATH = "/book";
 
 export type ChallengeGroupKind = "ramp" | "challenge" | "fast" | "custom";
 
@@ -208,9 +210,50 @@ export function facebookGroupVisible(url: string | null | undefined): string | n
 
 export const PROGRAM_DISPLAY_NAME = "6 Habits in 6 Weeks";
 export const CHALLENGE_JOIN_BUTTON = "Join the 5-Day Belly Reset, $9.99";
+export const PROGRAM_JOIN_BUTTON = "Join 6 Habits in 6 Weeks";
 export const PROGRAM_CARD_COPY = "Six weeks of one-on-one coaching to build the habits you want to keep.";
+export const BELLY_CARD_BUTTON = "Join the challenge";
+export const PROGRAM_CARD_BUTTON = "Learn more";
+export const BOOK_CALL_LABEL = "Book a free call";
 export const JOIN_CARD_BELLY = "belly-reset";
 export const JOIN_CARD_PROGRAM = "six-habits";
+export const JOIN_OFFER_BELLY = "belly-reset";
+export const JOIN_OFFER_PROGRAM = "six-habits";
+export const JOIN_OFFER_MEMBER = "member";
+
+export type JoinOffer = typeof JOIN_OFFER_BELLY | typeof JOIN_OFFER_PROGRAM | typeof JOIN_OFFER_MEMBER;
+
+/** Compact home cards each open only their own offer. */
+export function joinOfferFromCard(card: typeof JOIN_CARD_BELLY | typeof JOIN_CARD_PROGRAM): JoinOffer {
+  return card === JOIN_CARD_PROGRAM ? JOIN_OFFER_PROGRAM : JOIN_OFFER_BELLY;
+}
+
+export function joinOfferFromFocus(focus: string | null | undefined): JoinOffer | null {
+  if (focus === "belly-reset") return JOIN_OFFER_BELLY;
+  if (focus === "six-habits") return JOIN_OFFER_PROGRAM;
+  return null;
+}
+
+export function joinViewShowsBelly(offer: JoinOffer, paid: boolean): boolean {
+  if (offer === JOIN_OFFER_PROGRAM) return false;
+  if (paid) return false;
+  return true;
+}
+
+export function joinViewShowsProgram(offer: JoinOffer, paid: boolean): boolean {
+  if (offer === JOIN_OFFER_PROGRAM) return true;
+  if (offer === JOIN_OFFER_MEMBER) return paid;
+  return false;
+}
+
+export function joinViewShowsMemberHub(offer: JoinOffer, paid: boolean): boolean {
+  return paid && offer !== JOIN_OFFER_PROGRAM;
+}
+
+export function bookingCallHref(path: string | null | undefined = BOOK_CALL_PATH): string | null {
+  const clean = path?.trim() ?? "";
+  return clean ? clean : null;
+}
 
 export function joinCardStorageKey(userKey: string, card: string): string {
   return `mbr.join-card.${userKey}.${card}`;

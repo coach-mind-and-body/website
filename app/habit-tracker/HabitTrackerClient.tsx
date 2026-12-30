@@ -17,6 +17,7 @@ import { HabitProgressTab } from "./HabitProgressTab";
 import { VictoryListCard } from "@/components/habit/VictoryListCard";
 import ChallengeTodayCard from "@/components/habit/ChallengeTodayCard";
 import BellyResetHub, { ChallengeHomePrompts } from "@/components/habit/BellyResetHub";
+import { JOIN_OFFER_BELLY, JOIN_OFFER_MEMBER, joinOfferFromFocus, type JoinOffer } from "@shared/challengeHub";
 import { OnboardingPackModal } from "@/components/habit/OnboardingPackModal";
 import { PatternInsightCard } from "@/components/habit/PatternInsightCard";
 import HabitTrackerInstallPrompt from "@/components/HabitTrackerInstallPrompt";
@@ -42,7 +43,7 @@ export default function HabitTrackerClient() {
   const searchParams = useSearchParams();
   const focusVictories = searchParams?.get("focus") === "victories";
   const focusChallenge = searchParams?.get("focus") === "challenge";
-  const focusBellyReset = searchParams?.get("focus") === "belly-reset";
+  const focusJoinOffer = joinOfferFromFocus(searchParams?.get("focus"));
   const { isSupported, isSubscribed, isSubscribing, subscribeToPush } = useWebPush();
   
   // Data State
@@ -60,6 +61,7 @@ export default function HabitTrackerClient() {
   const [showUpdates, setShowUpdates] = useState(false);
   const [showDay1Modal, setShowDay1Modal] = useState(false);
   const [showBellyHub, setShowBellyHub] = useState(false);
+  const [hubOffer, setHubOffer] = useState<JoinOffer>(JOIN_OFFER_BELLY);
   const [optimisticLogs, setOptimisticLogs] = useState<LocalLog[]>([]);
   const numericDebounceRef = useRef<Record<string, ReturnType<typeof setTimeout>>>({});
   const [showImportPrompt, setShowImportPrompt] = useState(false);
@@ -141,10 +143,11 @@ export default function HabitTrackerClient() {
   }, [focusChallenge]);
 
   useEffect(() => {
-    if (!focusBellyReset) return;
+    if (!focusJoinOffer) return;
     setMainTab("daily");
+    setHubOffer(focusJoinOffer);
     setShowBellyHub(true);
-  }, [focusBellyReset]);
+  }, [focusJoinOffer]);
 
   // Initialize Local Storage and Mount
   useEffect(() => {
@@ -762,10 +765,17 @@ export default function HabitTrackerClient() {
         )}
 
         {mainTab === "daily" && isAuthenticated && user?.id ? (
-          <ChallengeHomePrompts userId={user.id} audience="member" onOpen={() => setShowBellyHub(true)} />
+          <ChallengeHomePrompts
+            userId={user.id}
+            audience="member"
+            onOpen={() => {
+              setHubOffer(JOIN_OFFER_MEMBER);
+              setShowBellyHub(true);
+            }}
+          />
         ) : null}
         {mainTab === "daily" && <ChallengeTodayCard />}
-        {showBellyHub && <BellyResetHub onClose={() => setShowBellyHub(false)} />}
+        {showBellyHub && <BellyResetHub offer={hubOffer} onClose={() => setShowBellyHub(false)} />}
 
         {/* Featured chips on Progress only — Challenge card already is the 5-day home. */}
         {mainTab !== "daily" && activeChallengesData && activeChallengesData.length > 0 && (() => {
@@ -1101,7 +1111,14 @@ export default function HabitTrackerClient() {
             autoFocus={focusVictories}
           />
           {isAuthenticated && user?.id ? (
-            <ChallengeHomePrompts userId={user.id} audience="join" onOpen={() => setShowBellyHub(true)} />
+            <ChallengeHomePrompts
+              userId={user.id}
+              audience="join"
+              onOpen={(offer) => {
+                setHubOffer(offer ?? JOIN_OFFER_BELLY);
+                setShowBellyHub(true);
+              }}
+            />
           ) : null}
         </div>
       )}

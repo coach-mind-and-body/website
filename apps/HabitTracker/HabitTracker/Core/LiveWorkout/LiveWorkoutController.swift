@@ -1,6 +1,7 @@
 import Combine
 import Foundation
 import HealthKit
+import WatchConnectivity
 
 /// Receives mirrored Watch stats. Heart rate and calories never leave the device.
 @MainActor
@@ -9,7 +10,9 @@ final class LiveWorkoutController: NSObject, ObservableObject, WorkoutStatsProvi
 
     @Published private(set) var stats = LiveWorkoutStats.empty
     @Published private(set) var lastError: String?
-    @Published var useAppleWatch = false
+    /// Quiet note for the stats row. Never a blocking error banner.
+    @Published private(set) var watchNote: String?
+    @Published var useAppleWatch = LiveWorkoutLogic.liveWatchStatsEnabled()
 
     private let store = HKHealthStore()
     private var session: HKWorkoutSession?
@@ -40,6 +43,7 @@ final class LiveWorkoutController: NSObject, ObservableObject, WorkoutStatsProvi
                 self?.attach(mirrored)
             }
         }
+        activateWatchSession()
     }
 
     func prepareMirroring() {
@@ -48,7 +52,50 @@ final class LiveWorkoutController: NSObject, ObservableObject, WorkoutStatsProvi
                 self?.attach(mirrored)
             }
         }
+        activateWatchSession()
         refreshBirthDate()
+        useAppleWatch = LiveWorkoutLogic.liveWatchStatsEnabled()
+    }
+
+    func applyLiveWatchSetting(_ enabled: Bool) {
+        LiveWorkoutLogic.setLiveWatchStatsEnabled(enabled)
+        useAppleWatch = enabled
+        if !enabled {
+            watchNote = nil
+        }
+    }
+
+    var isWatchPaired: Bool {
+        guard WCSession.isSupported() else { return false }
+        let session = WCSession.default
+        if session.activationState == .activated {
+            return session.isPaired
+        }
+        return false
+    }
+
+    /// True when we do not yet know pairing, so a start attempt is still worth trying.
+    var watchPairingUnknown: Bool {
+        guard WCSession.isSupported() else { return false }
+        return WCSession.default.activationState != .activated
+    }
+
+    var shouldAttemptWatch: Bool {
+        LiveWorkoutLogic.shouldAttemptWatchStart(
+            settingOn: LiveWorkoutLogic.liveWatchStatsEnabled(),
+            watchPaired: isWatchPaired || watchPairingUnknown
+        )
+    }
+
+    private func activateWatchSession() {
+        guard WCSession.isSupported() else { return }
+        let session = WCSession.default
+        if session.delegate == nil {
+            session.delegate = WatchSessionBridge.shared
+        }
+        if session.activationState == .notActivated {
+            session.activate()
+        }
     }
 
     func refreshBirthDate() {
@@ -58,6 +105,19 @@ final class LiveWorkoutController: NSObject, ObservableObject, WorkoutStatsProvi
 
     func startFromPhone(activityName: String) async {
         lastError = nil
+        watchNote = nil
+        let settingOn = LiveWorkoutLogic.liveWatchStatsEnabled()
+        useAppleWatch = settingOn
+        let paired = isWatchPaired
+        let attempt = LiveWorkoutLogic.shouldAttemptWatchStart(
+            settingOn: settingOn,
+            watchPaired: paired || watchPairingUnknown
+        )
+        guard attempt else {
+            watchNote = nil
+            return
+        }
+
         UserDefaults.standard.set(false, forKey: LiveWorkoutLogic.savedByWatchKey)
         stats = LiveWorkoutStats.empty
         stats.phase = LiveWorkoutLogic.reduce(.idle, event: .start)
@@ -71,10 +131,18 @@ final class LiveWorkoutController: NSObject, ObservableObject, WorkoutStatsProvi
         do {
             try await store.startWatchApp(toHandle: configuration)
         } catch {
-            lastError = "Could not start Apple Watch. Keep it nearby and unlocked."
-            stats.phase = .idle
-            stopLocalTick()
+            fallBackToPhone(watchPaired: isWatchPaired)
         }
+    }
+
+    /// Keep the phone workout going. No error banner.
+    func fallBackToPhone(watchPaired: Bool) {
+        lastError = nil
+        watchNote = LiveWorkoutLogic.watchFallbackNote(watchPaired: watchPaired, watchStarted: false)
+        stats = .empty
+        stopLocalTick()
+        session = nil
+        useAppleWatch = LiveWorkoutLogic.liveWatchStatsEnabled()
     }
 
     func pauseFromPhone() {
@@ -99,11 +167,15 @@ final class LiveWorkoutController: NSObject, ObservableObject, WorkoutStatsProvi
         }
         stopLocalTick()
         session = nil
+        watchNote = nil
+        lastError = nil
     }
 
     private func attach(_ mirrored: HKWorkoutSession) {
         session = mirrored
         mirrored.delegate = self
+        watchNote = nil
+        lastError = nil
         stats.phase = LiveWorkoutLogic.reduce(
             stats.phase == .idle ? .recovering : stats.phase,
             event: stats.phase == .disconnected ? .reconnect : .mirrored
@@ -182,6 +254,19 @@ final class LiveWorkoutController: NSObject, ObservableObject, WorkoutStatsProvi
     }
 }
 
+/// WCSessionDelegate must be an NSObject. Pairing checks stay on the live controller.
+private final class WatchSessionBridge: NSObject, WCSessionDelegate {
+    static let shared = WatchSessionBridge()
+
+    func session(_ session: WCSession, activationDidCompleteWith activationState: WCSessionActivationState, error: Error?) {}
+
+    func sessionDidBecomeInactive(_ session: WCSession) {}
+
+    func sessionDidDeactivate(_ session: WCSession) {
+        session.activate()
+    }
+}
+
 extension LiveWorkoutController: HKWorkoutSessionDelegate {
     nonisolated func workoutSession(
         _ workoutSession: HKWorkoutSession,
@@ -209,7 +294,7 @@ extension LiveWorkoutController: HKWorkoutSessionDelegate {
 
     nonisolated func workoutSession(_ workoutSession: HKWorkoutSession, didFailWithError error: Error) {
         Task { @MainActor in
-            self.lastError = "Watch workout connection failed."
+            self.fallBackToPhone(watchPaired: self.isWatchPaired)
         }
     }
 
@@ -232,7 +317,8 @@ extension LiveWorkoutController: HKWorkoutSessionDelegate {
     ) {
         Task { @MainActor in
             self.stats.phase = LiveWorkoutLogic.reduce(self.stats.phase, event: .disconnect)
-            self.lastError = "Apple Watch is out of range. It keeps recording until you come back."
+            self.lastError = nil
+            self.watchNote = LiveWorkoutLogic.watchNotConnectedNote
         }
     }
 }

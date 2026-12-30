@@ -1,15 +1,30 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import { ChevronRight } from "lucide-react";
 import { trpc } from "@/lib/trpc";
 import { SCORECARD_PROMPTS, emptyScorecard, type Scorecard } from "@shared/bellyReset";
 import {
+  BELLY_CARD_BUTTON,
+  BOOK_CALL_LABEL,
+  CHALLENGE_JOIN_BUTTON,
   JOIN_CARD_BELLY,
   JOIN_CARD_PROGRAM,
+  JOIN_OFFER_BELLY,
+  JOIN_OFFER_PROGRAM,
+  PROGRAM_CARD_BUTTON,
   PROGRAM_CARD_COPY,
+  PROGRAM_DISPLAY_NAME,
+  PROGRAM_JOIN_BUTTON,
   bellyResetJoinCardHidden,
+  bookingCallHref,
   joinCardStorageKey,
+  joinOfferFromCard,
+  joinViewShowsBelly,
+  joinViewShowsMemberHub,
+  joinViewShowsProgram,
   programJoinCardHidden,
+  type JoinOffer,
 } from "@shared/challengeHub";
 import { toast } from "sonner";
 
@@ -23,7 +38,7 @@ export function ChallengeHomePrompts({
   audience,
 }: {
   userId: number | string;
-  onOpen: () => void;
+  onOpen: (offer?: JoinOffer) => void;
   audience: "member" | "join";
 }) {
   const { data } = trpc.challengeHub.state.useQuery(undefined, { retry: false });
@@ -49,7 +64,9 @@ export function ChallengeHomePrompts({
         <CompactJoinCard
           title="The 5-Day Belly Reset"
           detail="A gentle five days with Lee Anne and Sara."
-          onOpen={onOpen}
+          actionLabel={BELLY_CARD_BUTTON}
+          actionColor={FOREST}
+          onOpen={() => onOpen(joinOfferFromCard(JOIN_CARD_BELLY))}
           onDismiss={() => {
             const start = data?.startDate ?? "";
             localStorage.setItem(joinCardStorageKey(userKey, JOIN_CARD_BELLY), start);
@@ -61,7 +78,9 @@ export function ChallengeHomePrompts({
         <CompactJoinCard
           title="6 Habits in 6 Weeks"
           detail={PROGRAM_CARD_COPY}
-          onOpen={onOpen}
+          actionLabel={PROGRAM_CARD_BUTTON}
+          actionColor={GOLD}
+          onOpen={() => onOpen(joinOfferFromCard(JOIN_CARD_PROGRAM))}
           onDismiss={() => {
             localStorage.setItem(joinCardStorageKey(userKey, JOIN_CARD_PROGRAM), "1");
             setProgramDismissed(true);
@@ -72,28 +91,55 @@ export function ChallengeHomePrompts({
   );
 }
 
-function CompactJoinCard({
+export function CompactJoinCard({
   title,
   detail,
+  actionLabel,
+  actionColor,
   onOpen,
   onDismiss,
 }: {
   title: string;
   detail: string;
+  actionLabel: string;
+  actionColor: string;
   onOpen: () => void;
   onDismiss: () => void;
 }) {
   return (
-    <div className="relative rounded-2xl bg-white px-4 py-3 pr-10" style={{ border: "1px solid #f0e8e4" }}>
-      <button type="button" onClick={onOpen} className="w-full text-left">
-        <p className="text-sm font-bold" style={{ color: FOREST }}>{title}</p>
-        <p className="text-xs mt-0.5" style={{ color: "#5c6758" }}>{detail}</p>
+    <div
+      className="relative rounded-2xl bg-white px-4 py-3 pr-10 cursor-pointer transition-shadow hover:shadow-md active:shadow-sm"
+      style={{ border: "1px solid #f0e8e4" }}
+      data-join-card={title}
+    >
+      <button
+        type="button"
+        onClick={onOpen}
+        className="w-full text-left rounded-xl focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2"
+        style={{ outlineColor: FOREST }}
+      >
+        <div className="flex items-start justify-between gap-2">
+          <div>
+            <p className="text-sm font-bold" style={{ color: FOREST }}>{title}</p>
+            <p className="text-xs mt-0.5" style={{ color: "#5c6758" }}>{detail}</p>
+          </div>
+          <ChevronRight className="mt-0.5 h-4 w-4 shrink-0" style={{ color: actionColor }} aria-hidden />
+        </div>
+        <span
+          className="mt-2 inline-flex items-center rounded-full px-3 py-1.5 text-xs font-bold text-white transition-opacity hover:opacity-90 active:opacity-80"
+          style={{ background: actionColor }}
+        >
+          {actionLabel}
+        </span>
       </button>
       <button
         type="button"
         aria-label={`Hide ${title}`}
-        onClick={onDismiss}
-        className="absolute top-2 right-2 h-7 w-7 rounded-full text-sm font-bold"
+        onClick={(event) => {
+          event.stopPropagation();
+          onDismiss();
+        }}
+        className="absolute top-2 right-2 h-7 w-7 rounded-full text-sm font-bold hover:bg-[#faf6f1] active:opacity-70"
         style={{ color: "#8a9a8a" }}
       >
         ×
@@ -127,7 +173,13 @@ export function BellyResetHomeCard({ onOpen }: { onOpen: () => void }) {
   );
 }
 
-export default function BellyResetHub({ onClose }: { onClose: () => void }) {
+export default function BellyResetHub({
+  onClose,
+  offer = JOIN_OFFER_BELLY,
+}: {
+  onClose: () => void;
+  offer?: JoinOffer;
+}) {
   const utils = trpc.useUtils();
   const state = trpc.challengeHub.state.useQuery(undefined, { refetchOnWindowFocus: true });
   const challengeCheckout = trpc.challengeHub.createChallengeCheckout.useMutation();
@@ -203,36 +255,51 @@ export default function BellyResetHub({ onClose }: { onClose: () => void }) {
     );
   }
 
+  const paid = !!data?.paid;
+  const showMemberHub = joinViewShowsMemberHub(offer, paid);
+  const showBellyJoin = joinViewShowsBelly(offer, paid);
+  const showProgramJoin = joinViewShowsProgram(offer, paid) && offer === JOIN_OFFER_PROGRAM;
+  const heading = offer === JOIN_OFFER_PROGRAM
+    ? PROGRAM_DISPLAY_NAME
+    : showMemberHub
+      ? "Your reset"
+      : "The 5-Day Belly Reset";
+
   return (
-    <div className="fixed inset-0 z-50 overflow-y-auto" style={{ background: CREAM }}>
-      <div className="max-w-xl mx-auto p-4 pb-16">
+    <div className="fixed inset-0 z-[80] overflow-y-auto" style={{ background: CREAM }} data-join-offer={offer}>
+      <div className="max-w-xl mx-auto p-4 pb-28">
         <div className="flex items-center justify-between mb-4">
-          <h2 className="text-3xl" style={{ fontFamily: "'Cormorant Garamond', serif", color: FOREST }}>Your reset</h2>
+          <h2 className="text-3xl" style={{ fontFamily: "'Cormorant Garamond', serif", color: FOREST }}>{heading}</h2>
           <button type="button" onClick={onClose} className="text-sm font-bold" style={{ color: FOREST }}>Close</button>
         </div>
 
-        {justJoined && data?.paid && (
+        {justJoined && data?.paid && offer !== JOIN_OFFER_PROGRAM && (
           <section className="rounded-3xl p-4 mb-4 text-white" style={{ background: FOREST }}>
             <h3 className="text-2xl" style={{ fontFamily: "'Cormorant Garamond', serif" }}>You’re in!</h3>
             <p className="text-sm mt-1">Welcome. Today’s notes and the group are open for you.</p>
           </section>
         )}
 
-        {!data?.paid ? (
-          <JoinView
+        {showBellyJoin ? (
+          <BellyJoinView
             data={data}
-            joining={challengeCheckout.isPending || programCheckout.isPending}
+            joining={challengeCheckout.isPending}
             onJoinChallenge={async () => {
               const session = await challengeCheckout.mutateAsync();
               if (session.url) window.location.href = session.url;
             }}
+            onJoinRamp={() => joinRamp.mutate()}
+          />
+        ) : showProgramJoin ? (
+          <ProgramJoinView
+            data={data}
+            joining={programCheckout.isPending}
             onJoinProgram={async () => {
               const session = await programCheckout.mutateAsync();
               if (session.url) window.location.href = session.url;
             }}
-            onJoinRamp={() => joinRamp.mutate()}
           />
-        ) : (
+        ) : showMemberHub ? (
         <section className="rounded-3xl overflow-hidden bg-white mb-4" style={{ border: "1px solid #f0e8e4" }}>
           <img src="/photos/lee-anne-sara.jpg" alt="Lee Anne Chapman and Sara Graham" className="w-full h-40 object-cover" />
           <div className="p-4">
@@ -246,9 +313,9 @@ export default function BellyResetHub({ onClose }: { onClose: () => void }) {
             )}
           </div>
         </section>
-        )}
+        ) : null}
 
-        {data?.paid && data?.todayContent && data.dayNumber && (
+        {showMemberHub && data?.todayContent && data.dayNumber && (
           <section className="rounded-3xl bg-white p-4 mb-4" style={{ border: "1px solid #f0e8e4" }}>
             <p className="text-xs font-bold uppercase" style={{ color: GOLD }}>Day {data.dayNumber}</p>
             <h3 className="text-xl mt-1" style={{ color: FOREST }}>{data.todayContent.truth}</h3>
@@ -289,7 +356,7 @@ export default function BellyResetHub({ onClose }: { onClose: () => void }) {
           </section>
         )}
 
-        {data?.paid && <section className="rounded-3xl bg-white p-4 mb-4" style={{ border: "1px solid #f0e8e4" }}>
+        {showMemberHub && <section className="rounded-3xl bg-white p-4 mb-4" style={{ border: "1px solid #f0e8e4" }}>
           <h3 className="font-bold" style={{ color: FOREST }}>This week, together</h3>
           {data?.rampDay && data.rampGoals.find((goal) => goal.dayIndex === data.rampDay) && (
             <p className="text-sm mt-2">{data.rampGoals.find((goal) => goal.dayIndex === data.rampDay)?.weekChallenge}</p>
@@ -323,7 +390,7 @@ export default function BellyResetHub({ onClose }: { onClose: () => void }) {
           </div>
         </section>}
 
-        {data?.paid && <section className="rounded-3xl bg-white p-4 mb-4" style={{ border: "1px solid #f0e8e4" }}>
+        {showMemberHub && <section className="rounded-3xl bg-white p-4 mb-4" style={{ border: "1px solid #f0e8e4" }}>
           <h3 className="font-bold" style={{ color: FOREST }}>How you’re feeling</h3>
           <p className="text-xs mt-1" style={{ color: "#5c6758" }}>A quiet 1 to 10, just for you. This is education, not medical advice.</p>
           {SCORECARD_PROMPTS.map((item) => (
@@ -353,7 +420,7 @@ export default function BellyResetHub({ onClose }: { onClose: () => void }) {
           )}
         </section>}
 
-        {data?.paid && <section className="rounded-3xl bg-white p-4 mb-4" style={{ border: "1px solid #f0e8e4" }}>
+        {showMemberHub && <section className="rounded-3xl bg-white p-4 mb-4" style={{ border: "1px solid #f0e8e4" }}>
           <h3 className="font-bold" style={{ color: FOREST }}>Little celebrations</h3>
           <p className="text-sm mt-1">
             {data?.giveawayEntries
@@ -370,7 +437,7 @@ export default function BellyResetHub({ onClose }: { onClose: () => void }) {
           )}
         </section>}
 
-        {data?.paid && formRows.length > 0 && (
+        {showMemberHub && formRows.length > 0 && (
           <section className="rounded-3xl bg-white p-4 mb-4" style={{ border: "1px solid #f0e8e4" }}>
             <h3 className="font-bold" style={{ color: FOREST }}>A few notes for you</h3>
             {formRows.map((form) => (
@@ -380,7 +447,7 @@ export default function BellyResetHub({ onClose }: { onClose: () => void }) {
           </section>
         )}
 
-        {data?.paid && data.programOffer && (
+        {showMemberHub && data?.programOffer && (
           <section className="rounded-3xl bg-white p-4 mb-4" style={{ border: "1px solid #f0e8e4" }}>
             <h3 className="font-bold" style={{ color: FOREST }}>{data.programName}</h3>
             <p className="text-sm mt-1">
@@ -402,7 +469,7 @@ export default function BellyResetHub({ onClose }: { onClose: () => void }) {
           </section>
         )}
 
-        {data?.paid && activeGroupId && (
+        {showMemberHub && activeGroupId && (
           <section className="rounded-3xl bg-white p-4 mb-4" style={{ border: "1px solid #f0e8e4" }}>
             <h3 className="font-bold" style={{ color: FOREST }}>Our group</h3>
             {data?.facebookGroupUrl && (
@@ -471,11 +538,10 @@ export default function BellyResetHub({ onClose }: { onClose: () => void }) {
   );
 }
 
-function JoinView({
+export function BellyJoinView({
   data,
   joining,
   onJoinChallenge,
-  onJoinProgram,
   onJoinRamp,
 }: {
   data: {
@@ -484,77 +550,93 @@ function JoinView({
     rampJoined?: boolean;
     facebookGroupUrl?: string | null;
     joinMyths?: { dayNumber: number; myth: string }[];
+  } | undefined;
+  joining: boolean;
+  onJoinChallenge: () => void;
+  onJoinRamp: () => void;
+}) {
+  return (
+    <section className="rounded-3xl overflow-hidden bg-white mb-4" style={{ border: "1px solid #f0e8e4" }} data-join-view="belly-reset">
+      <img src="/belly-reset/belly-reset-hero-lifestyle.webp" alt="" className="w-full h-40 object-cover" />
+      <div className="p-4">
+        <p className="text-xs font-bold uppercase tracking-wide" style={{ color: GOLD }}>With Lee Anne and Sara</p>
+        <h3 className="text-2xl mt-1" style={{ fontFamily: "'Cormorant Garamond', serif", color: FOREST }}>The 5-Day Belly Reset</h3>
+        <p className="text-sm mt-2" style={{ color: "#5c6758" }}>
+          Five days with Lee Anne Chapman and Sara Graham. One myth a day, one small step, and a group of women walking it with you.
+        </p>
+        <p className="text-sm mt-2" style={{ color: FOREST }}>{data?.challengeRange} · ${data?.priceUsd ?? 9.99}</p>
+        <div className="mt-4 space-y-2">
+          {data?.joinMyths?.map((day) => (
+            <div key={day.dayNumber} className="rounded-2xl p-3" style={{ background: CREAM }}>
+              <p className="text-xs font-bold" style={{ color: GOLD }}>Day {day.dayNumber}</p>
+              <p className="text-sm mt-1" style={{ color: FOREST }}>“{day.myth}”</p>
+              <p className="text-xs mt-1" style={{ color: "#5c6758" }}>Join now to unlock</p>
+            </div>
+          ))}
+        </div>
+        {!data?.rampJoined && (
+          <button type="button" className="mt-4 text-sm font-bold" style={{ color: FOREST }} onClick={onJoinRamp}>
+            Begin the two gentle weeks first
+          </button>
+        )}
+        <button
+          type="button"
+          disabled={joining}
+          className="mt-3 w-full rounded-full px-4 py-3 text-white font-bold hover:opacity-90 active:opacity-80"
+          style={{ background: FOREST }}
+          onClick={onJoinChallenge}
+        >
+          {CHALLENGE_JOIN_BUTTON}
+        </button>
+        {data?.facebookGroupUrl && (
+          <a href={data.facebookGroupUrl} className="block mt-3 text-sm font-bold" style={{ color: FOREST }}>
+            Join our Facebook group
+          </a>
+        )}
+      </div>
+    </section>
+  );
+}
+
+export function ProgramJoinView({
+  data,
+  joining,
+  onJoinProgram,
+}: {
+  data: {
     programName?: string;
     programOffer?: { kind: "list" | "kickstart"; priceLabel: string; deadlineLabel: string | null };
   } | undefined;
   joining: boolean;
-  onJoinChallenge: () => void;
   onJoinProgram: () => void;
-  onJoinRamp: () => void;
 }) {
+  const bookHref = bookingCallHref();
   return (
-    <>
-      <section className="rounded-3xl overflow-hidden bg-white mb-4" style={{ border: "1px solid #f0e8e4" }}>
-        <img src="/belly-reset/belly-reset-hero-lifestyle.webp" alt="" className="w-full h-40 object-cover" />
-        <div className="p-4">
-          <p className="text-xs font-bold uppercase tracking-wide" style={{ color: GOLD }}>With Lee Anne and Sara</p>
-          <h3 className="text-2xl mt-1" style={{ fontFamily: "'Cormorant Garamond', serif", color: FOREST }}>The 5-Day Belly Reset</h3>
-          <p className="text-sm mt-2" style={{ color: "#5c6758" }}>
-            Five days with Lee Anne Chapman and Sara Graham. One myth a day, one small step, and a group of women walking it with you.
-          </p>
-          <p className="text-sm mt-2" style={{ color: FOREST }}>{data?.challengeRange} · ${data?.priceUsd ?? 9.99}</p>
-          <div className="mt-4 space-y-2">
-            {data?.joinMyths?.map((day) => (
-              <div key={day.dayNumber} className="rounded-2xl p-3" style={{ background: CREAM }}>
-                <p className="text-xs font-bold" style={{ color: GOLD }}>Day {day.dayNumber}</p>
-                <p className="text-sm mt-1" style={{ color: FOREST }}>“{day.myth}”</p>
-                <p className="text-xs mt-1" style={{ color: "#5c6758" }}>Join now to unlock</p>
-              </div>
-            ))}
-          </div>
-          {!data?.rampJoined && (
-            <button type="button" className="mt-4 text-sm font-bold" style={{ color: FOREST }} onClick={onJoinRamp}>
-              Begin the two gentle weeks first
-            </button>
-          )}
-          <button
-            type="button"
-            disabled={joining}
-            className="mt-3 w-full rounded-full px-4 py-3 text-white font-bold"
-            style={{ background: FOREST }}
-            onClick={onJoinChallenge}
-          >
-            Join the 5-Day Belly Reset, $9.99
-          </button>
-          {data?.facebookGroupUrl && (
-            <a href={data.facebookGroupUrl} className="block mt-3 text-sm font-bold" style={{ color: FOREST }}>
-              Join our Facebook group
-            </a>
-          )}
-        </div>
-      </section>
-
-      <section className="rounded-3xl bg-white p-4 mb-4" style={{ border: "1px solid #f0e8e4" }}>
-        <h3 className="text-xl" style={{ fontFamily: "'Cormorant Garamond', serif", color: FOREST }}>{data?.programName ?? "6 Habits in 6 Weeks"}</h3>
-        <p className="text-sm mt-2" style={{ color: "#5c6758" }}>
-          Six weeks of one-on-one coaching to build the habits you want to keep.
-        </p>
-        <p className="text-sm mt-2" style={{ color: FOREST }}>
-          {data?.programOffer?.kind === "kickstart"
-            ? `Your private invitation is ${data.programOffer.priceLabel}. Open through ${data.programOffer.deadlineLabel}.`
-            : data?.programOffer?.priceLabel ?? "$1,200"}
-        </p>
-        <button
-          type="button"
-          disabled={joining}
-          className="mt-3 w-full rounded-full px-4 py-3 text-white font-bold"
-          style={{ background: GOLD }}
-          onClick={onJoinProgram}
-        >
-          Join 6 Habits in 6 Weeks
-        </button>
-      </section>
-    </>
+    <section className="rounded-3xl bg-white p-4 mb-4" style={{ border: "1px solid #f0e8e4" }} data-join-view="six-habits">
+      <h3 className="text-2xl" style={{ fontFamily: "'Cormorant Garamond', serif", color: FOREST }}>{PROGRAM_DISPLAY_NAME}</h3>
+      <p className="text-sm mt-2" style={{ color: "#5c6758" }}>
+        {PROGRAM_CARD_COPY}
+      </p>
+      <p className="text-sm mt-2" style={{ color: FOREST }}>
+        {data?.programOffer?.kind === "kickstart"
+          ? `Your private invitation is ${data.programOffer.priceLabel}. Open through ${data.programOffer.deadlineLabel}.`
+          : data?.programOffer?.priceLabel ?? "$1,200"}
+      </p>
+      <button
+        type="button"
+        disabled={joining}
+        className="mt-3 w-full rounded-full px-4 py-3 text-white font-bold hover:opacity-90 active:opacity-80"
+        style={{ background: GOLD }}
+        onClick={onJoinProgram}
+      >
+        {PROGRAM_JOIN_BUTTON}
+      </button>
+      {bookHref && (
+        <a href={bookHref} className="mt-3 block text-center text-sm font-bold" style={{ color: FOREST }}>
+          {BOOK_CALL_LABEL}
+        </a>
+      )}
+    </section>
   );
 }
 

@@ -828,8 +828,8 @@ export async function startProgramCheckout(opts: {
       customer_name: opts.firstName.trim() || "Friend",
       app_account: "1",
     },
-    success_url: `${opts.origin}/habit-tracker?focus=belly-reset&joined=1&session_id={CHECKOUT_SESSION_ID}`,
-    cancel_url: `${opts.origin}/habit-tracker?focus=belly-reset`,
+    success_url: `${opts.origin}/habit-tracker?focus=six-habits&joined=1&session_id={CHECKOUT_SESSION_ID}`,
+    cancel_url: `${opts.origin}/habit-tracker?focus=six-habits`,
   });
   return { url: session.url, customerEmail: email, userId: opts.userId, kickstart: !!personal };
 }

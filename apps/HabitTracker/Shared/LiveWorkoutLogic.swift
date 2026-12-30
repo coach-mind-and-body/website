@@ -46,6 +46,38 @@ enum LiveWorkoutLogic {
     static let dedupeMinutes = 2
     static let savedByWatchKey = "liveWorkout.savedByWatch"
     static let lastPacketKey = "liveWorkout.lastPacket"
+    /// User setting: live heart rate and calories from Apple Watch. Missing key means on.
+    static let liveWatchStatsEnabledKey = "liveWatchStatsEnabled"
+    static let liveWatchStatsDefault = true
+    static let watchNotConnectedNote = "Apple Watch not connected"
+
+    /// Default is on. A stored false is the only way this returns false.
+    static func liveWatchStatsEnabled(defaults: UserDefaults = .standard) -> Bool {
+        if defaults.object(forKey: liveWatchStatsEnabledKey) == nil {
+            return liveWatchStatsDefault
+        }
+        return defaults.bool(forKey: liveWatchStatsEnabledKey)
+    }
+
+    static func setLiveWatchStatsEnabled(_ enabled: Bool, defaults: UserDefaults = .standard) {
+        defaults.set(enabled, forKey: liveWatchStatsEnabledKey)
+    }
+
+    /// Try the Watch only when the setting is on and a Watch is paired.
+    static func shouldAttemptWatchStart(settingOn: Bool, watchPaired: Bool) -> Bool {
+        settingOn && watchPaired
+    }
+
+    /// After a Watch start or mirroring failure, keep the phone workout going.
+    static func shouldFallbackToPhone(watchAttempted: Bool, watchStarted: Bool) -> Bool {
+        watchAttempted && !watchStarted
+    }
+
+    /// Subtle stats-row note only when a paired Watch could not join. Unpaired phones stay quiet.
+    static func watchFallbackNote(watchPaired: Bool, watchStarted: Bool) -> String? {
+        if watchPaired && !watchStarted { return watchNotConnectedNote }
+        return nil
+    }
 
     /// `12:30` under an hour, `1:02:45` once hours appear. Seconds (and minutes when hours show) stay two digits.
     static func formatElapsed(_ seconds: Int) -> String {

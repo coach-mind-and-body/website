@@ -10,9 +10,26 @@ import {
   CHALLENGE_JOIN_BUTTON,
   PROGRAM_DISPLAY_NAME,
   PROGRAM_CARD_COPY,
+  PROGRAM_JOIN_BUTTON,
+  BELLY_CARD_BUTTON,
+  PROGRAM_CARD_BUTTON,
+  BOOK_CALL_PATH,
+  BOOK_CALL_LABEL,
+  CHALLENGE_HUB_PATH,
+  PROGRAM_HUB_PATH,
+  JOIN_CARD_BELLY,
+  JOIN_CARD_PROGRAM,
+  JOIN_OFFER_BELLY,
+  JOIN_OFFER_PROGRAM,
   bellyResetJoinCardHidden,
   joinCardStorageKey,
   programJoinCardHidden,
+  joinOfferFromCard,
+  joinOfferFromFocus,
+  joinViewShowsBelly,
+  joinViewShowsProgram,
+  joinViewShowsMemberHub,
+  bookingCallHref,
   canPostToGroup,
   canSeeGroupFeed,
   canSeePost,
@@ -104,6 +121,29 @@ describe("home join cards", () => {
   it("uses one-on-one coaching copy without a session count", () => {
     expect(PROGRAM_CARD_COPY).toBe("Six weeks of one-on-one coaching to build the habits you want to keep.");
     expect(PROGRAM_CARD_COPY).not.toMatch(/session/i);
+    expect(BELLY_CARD_BUTTON).toBe("Join the challenge");
+    expect(PROGRAM_CARD_BUTTON).toBe("Learn more");
+    expect(PROGRAM_JOIN_BUTTON).toBe("Join 6 Habits in 6 Weeks");
+    expect(BOOK_CALL_LABEL).toBe("Book a free call");
+    expect(bookingCallHref()).toBe(BOOK_CALL_PATH);
+  });
+
+  it("opens each compact card on its own offer and keeps the deep links distinct", () => {
+    expect(joinOfferFromCard(JOIN_CARD_BELLY)).toBe(JOIN_OFFER_BELLY);
+    expect(joinOfferFromCard(JOIN_CARD_PROGRAM)).toBe(JOIN_OFFER_PROGRAM);
+    expect(joinOfferFromFocus("belly-reset")).toBe(JOIN_OFFER_BELLY);
+    expect(joinOfferFromFocus("six-habits")).toBe(JOIN_OFFER_PROGRAM);
+    expect(joinOfferFromFocus("challenge")).toBeNull();
+    expect(CHALLENGE_HUB_PATH).toBe("/habit-tracker?focus=belly-reset");
+    expect(PROGRAM_HUB_PATH).toBe("/habit-tracker?focus=six-habits");
+    expect(CHALLENGE_HUB_PATH).not.toBe(PROGRAM_HUB_PATH);
+    expect(joinViewShowsBelly(JOIN_OFFER_BELLY, false)).toBe(true);
+    expect(joinViewShowsProgram(JOIN_OFFER_BELLY, false)).toBe(false);
+    expect(joinViewShowsBelly(JOIN_OFFER_PROGRAM, false)).toBe(false);
+    expect(joinViewShowsProgram(JOIN_OFFER_PROGRAM, false)).toBe(true);
+    expect(joinViewShowsMemberHub(JOIN_OFFER_BELLY, true)).toBe(true);
+    expect(joinViewShowsProgram(JOIN_OFFER_PROGRAM, true)).toBe(true);
+    expect(joinViewShowsMemberHub(JOIN_OFFER_PROGRAM, true)).toBe(false);
   });
 
   it("hides a dismissed card and keeps it hidden for that user", () => {
@@ -127,6 +167,31 @@ describe("home join cards", () => {
     const ios = readFileSync(new URL("../apps/HabitTracker/HabitTracker/Features/Habits/HabitsView.swift", import.meta.url), "utf8");
     const daily = ios.slice(ios.indexOf("private var dailyScroll"));
     expect(daily.indexOf("joinHomeCards")).toBeGreaterThan(daily.indexOf("habitsCard"));
+  });
+
+  it("keeps each compact card button on the home screen and still persists dismiss", async () => {
+    const { readFileSync } = await import("node:fs");
+    const web = readFileSync(new URL("../components/habit/BellyResetHub.tsx", import.meta.url), "utf8");
+    const client = readFileSync(new URL("../app/habit-tracker/HabitTrackerClient.tsx", import.meta.url), "utf8");
+    const ios = readFileSync(new URL("../apps/HabitTracker/HabitTracker/Features/Habits/HabitsView.swift", import.meta.url), "utf8");
+    const hub = readFileSync(new URL("../apps/HabitTracker/HabitTracker/Features/Habits/BellyResetHubView.swift", import.meta.url), "utf8");
+    expect(web).toContain("BELLY_CARD_BUTTON");
+    expect(web).toContain("PROGRAM_CARD_BUTTON");
+    expect(web).toContain("joinOfferFromCard(JOIN_CARD_BELLY)");
+    expect(web).toContain("joinOfferFromCard(JOIN_CARD_PROGRAM)");
+    expect(web).toContain("joinCardStorageKey(userKey, JOIN_CARD_BELLY)");
+    expect(web).toContain("joinCardStorageKey(userKey, JOIN_CARD_PROGRAM)");
+    expect(client).toContain("setHubOffer(offer ?? JOIN_OFFER_BELLY)");
+    expect(client).toContain("offer={hubOffer}");
+    expect(ios).toContain('actionLabel: "Join the challenge"');
+    expect(ios).toContain('actionLabel: "Learn more"');
+    expect(ios).toContain("hubOffer = .bellyReset");
+    expect(ios).toContain("hubOffer = .sixHabits");
+    expect(ios).toContain('joinCardKey("belly-reset")');
+    expect(ios).toContain('joinCardKey("six-habits")');
+    expect(hub).toContain("offer == .sixHabits");
+    expect(hub).toContain("joinCard(state)");
+    expect(hub).not.toMatch(/joinCard\(state\)\s+programCard\(state\)/);
   });
 });
 

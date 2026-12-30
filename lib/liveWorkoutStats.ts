@@ -27,6 +27,29 @@ export type LiveWorkoutEvent =
 export const EASY_UPPER_RATIO = 0.6;
 export const STEADY_UPPER_RATIO = 0.75;
 export const DEDUPE_MINUTES = 2;
+export const LIVE_WATCH_STATS_ENABLED_KEY = "liveWatchStatsEnabled";
+export const LIVE_WATCH_STATS_DEFAULT = true;
+export const WATCH_NOT_CONNECTED_NOTE = "Apple Watch not connected";
+
+/** Missing stored value means live Watch stats are on. */
+export function liveWatchStatsEnabled(stored: boolean | null | undefined): boolean {
+  if (stored == null) return LIVE_WATCH_STATS_DEFAULT;
+  return stored;
+}
+
+export function shouldAttemptWatchStart(settingOn: boolean, watchPaired: boolean): boolean {
+  return settingOn && watchPaired;
+}
+
+export function shouldFallbackToPhone(watchAttempted: boolean, watchStarted: boolean): boolean {
+  return watchAttempted && !watchStarted;
+}
+
+/** Subtle note only when a paired Watch could not join. Unpaired phones stay quiet. */
+export function watchFallbackNote(watchPaired: boolean, watchStarted: boolean): string | null {
+  if (watchPaired && !watchStarted) return WATCH_NOT_CONNECTED_NOTE;
+  return null;
+}
 
 export function formatElapsed(seconds: number): string {
   const total = Math.max(0, Math.floor(seconds));

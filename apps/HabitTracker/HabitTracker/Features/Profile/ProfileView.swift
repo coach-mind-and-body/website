@@ -6,6 +6,7 @@ struct ProfileView: View {
     var onClose: (() -> Void)? = nil
     @State private var notifyOn = false
     @State private var shareWithCoach = false
+    @AppStorage(LiveWorkoutLogic.liveWatchStatsEnabledKey) private var liveWatchStatsEnabled = LiveWorkoutLogic.liveWatchStatsDefault
     @State private var showLogin = false
     @State private var showDelete = false
     @State private var deleting = false
@@ -40,6 +41,13 @@ struct ProfileView: View {
                 Section("Health") {
                     if health.isAvailable {
                         healthStatus
+                        Toggle("Live stats from Apple Watch", isOn: $liveWatchStatsEnabled)
+                            .onChange(of: liveWatchStatsEnabled) { _, on in
+                                LiveWorkoutController.shared.applyLiveWatchSetting(on)
+                            }
+                        Text("Shows heart rate and calories from your Watch during workouts.")
+                            .font(.caption)
+                            .foregroundStyle(HTTheme.muted)
                         LabeledContent("Steps today", value: "\(Int(health.stepsToday))")
                         LabeledContent("Sleep last night", value: String(format: "%.1f hr", health.sleepHoursLastNight))
                         if let lb = health.weightPounds {
