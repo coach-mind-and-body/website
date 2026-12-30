@@ -55,6 +55,10 @@ final class LiveWorkoutController: NSObject, ObservableObject, WorkoutStatsProvi
         activateWatchSession()
         refreshBirthDate()
         useAppleWatch = LiveWorkoutLogic.liveWatchStatsEnabled()
+        if statsAreActive, useAppleWatch {
+            WatchStatsRelay.shared.start()
+            WatchStatsRelay.shared.publish(stats)
+        }
     }
 
     func applyLiveWatchSetting(_ enabled: Bool) {
@@ -185,6 +189,7 @@ final class LiveWorkoutController: NSObject, ObservableObject, WorkoutStatsProvi
         mirrored.delegate = self
         watchNote = nil
         lastError = nil
+        useAppleWatch = LiveWorkoutLogic.liveWatchStatsEnabled()
         stats.phase = LiveWorkoutLogic.reduce(
             stats.phase == .idle ? .recovering : stats.phase,
             event: stats.phase == .disconnected ? .reconnect : .mirrored
@@ -192,10 +197,29 @@ final class LiveWorkoutController: NSObject, ObservableObject, WorkoutStatsProvi
         if stats.phase == .recovering {
             stats.phase = .running
         }
+        if startedAt == nil {
+            startedAt = Date()
+        }
         refreshBirthDate()
         startLocalTick()
-        WatchStatsRelay.shared.start()
-        WatchStatsRelay.shared.publish(stats)
+        relayIfEnabled()
+    }
+
+    /// WatchConnectivity fallback when HealthKit mirroring is unavailable.
+    func receiveCompanionPacket(_ data: Data) {
+        guard session == nil else { return }
+        guard let packet = LiveWorkoutPacket.decode(data) else { return }
+        if packet.phase == .idle { return }
+        useAppleWatch = LiveWorkoutLogic.liveWatchStatsEnabled()
+        if stats.phase == .idle || stats.phase == .ended {
+            refreshBirthDate()
+            startLocalTick()
+        }
+        if startedAt == nil {
+            startedAt = Date()
+        }
+        apply(packet)
+        relayIfEnabled()
     }
 
     private func apply(_ packet: LiveWorkoutPacket) {
@@ -217,6 +241,20 @@ final class LiveWorkoutController: NSObject, ObservableObject, WorkoutStatsProvi
         }
     }
 
+    private func relayIfEnabled() {
+        guard LiveWorkoutLogic.liveWatchStatsEnabled() else {
+            WatchStatsRelay.shared.stop()
+            return
+        }
+        switch stats.phase {
+        case .starting, .running, .paused, .recovering, .disconnected:
+            WatchStatsRelay.shared.start()
+            WatchStatsRelay.shared.publish(stats)
+        default:
+            WatchStatsRelay.shared.stop()
+        }
+    }
+
     private func restoreLastPacket() {
         guard let data = UserDefaults.standard.data(forKey: LiveWorkoutLogic.lastPacketKey),
               let packet = LiveWorkoutPacket.decode(data),
@@ -224,9 +262,8 @@ final class LiveWorkoutController: NSObject, ObservableObject, WorkoutStatsProvi
         else { return }
         apply(packet)
         stats.phase = LiveWorkoutLogic.reduce(packet.phase, event: .recover)
-        useAppleWatch = true
-        WatchStatsRelay.shared.start()
-        WatchStatsRelay.shared.publish(stats)
+        useAppleWatch = LiveWorkoutLogic.liveWatchStatsEnabled()
+        relayIfEnabled()
     }
 
     private func sendCommand(_ command: String) {
@@ -282,6 +319,25 @@ private final class WatchSessionBridge: NSObject, WCSessionDelegate {
     func sessionDidDeactivate(_ session: WCSession) {
         session.activate()
     }
+
+    func session(_ session: WCSession, didReceiveMessage message: [String: Any]) {
+        forward(message)
+    }
+
+    func session(_ session: WCSession, didReceiveApplicationContext applicationContext: [String: Any]) {
+        forward(applicationContext)
+    }
+
+    func session(_ session: WCSession, didReceiveUserInfo userInfo: [String: Any] = [:]) {
+        forward(userInfo)
+    }
+
+    private func forward(_ payload: [String: Any]) {
+        guard let data = payload[LiveWorkoutLogic.companionPacketKey] as? Data else { return }
+        Task { @MainActor in
+            LiveWorkoutController.shared.receiveCompanionPacket(data)
+        }
+    }
 }
 
 extension LiveWorkoutController: HKWorkoutSessionDelegate {
@@ -323,6 +379,7 @@ extension LiveWorkoutController: HKWorkoutSessionDelegate {
             for item in data {
                 if let packet = LiveWorkoutPacket.decode(item) {
                     self.apply(packet)
+                    self.relayIfEnabled()
                 }
             }
         }

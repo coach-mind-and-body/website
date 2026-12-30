@@ -7,6 +7,8 @@ final class PushAppDelegate: NSObject, UIApplicationDelegate {
         didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]? = nil
     ) -> Bool {
         NotificationService.installDelegate()
+        // HealthKit may launch this app in the background when Watch starts mirroring.
+        LiveWorkoutController.shared.prepareMirroring()
         return true
     }
 

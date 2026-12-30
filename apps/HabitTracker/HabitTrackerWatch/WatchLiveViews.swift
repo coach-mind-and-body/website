@@ -27,7 +27,12 @@ struct WatchIdleView: View {
                 .font(.headline)
                 .foregroundStyle(WatchTheme.forest)
                 .multilineTextAlignment(.center)
-            Text("Start a workout on iPhone with Apple Watch turned on.")
+            Button("Start workout") {
+                manager.startFromWatch()
+            }
+            .tint(WatchTheme.gold)
+            .font(.caption.weight(.semibold))
+            Text("Or start on iPhone.")
                 .font(.caption2)
                 .foregroundStyle(WatchTheme.muted)
                 .multilineTextAlignment(.center)

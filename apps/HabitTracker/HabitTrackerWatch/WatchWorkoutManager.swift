@@ -1,5 +1,6 @@
 import Foundation
 import HealthKit
+import WatchConnectivity
 import WatchKit
 
 @MainActor
@@ -21,15 +22,26 @@ final class WatchWorkoutManager: NSObject, ObservableObject {
     private var pauseBegan: Date?
     private var tick: Timer?
     private var birth: DateComponents?
+    /// True when mirrored-session delivery is unavailable and stats go over WatchConnectivity.
+    private var companionFallback = false
 
     var elapsedLabel: String { LiveWorkoutLogic.formatElapsed(elapsedSeconds) }
 
     func prepare() {
+        activateConnectivity()
         recoverIfNeeded()
         Task { await requestAccess() }
     }
 
     func handle(_ configuration: HKWorkoutConfiguration) {
+        Task { await start(configuration: configuration) }
+    }
+
+    /// Start a workout on Watch without waiting for the iPhone.
+    func startFromWatch() {
+        let configuration = HKWorkoutConfiguration()
+        configuration.activityType = .functionalStrengthTraining
+        configuration.locationType = .indoor
         Task { await start(configuration: configuration) }
     }
 
@@ -71,7 +83,12 @@ final class WatchWorkoutManager: NSObject, ObservableObject {
             startedAt = start
             pausedAccumulated = 0
             pauseBegan = nil
-            try await session.startMirroringToCompanionDevice()
+            companionFallback = false
+            do {
+                try await session.startMirroringToCompanionDevice()
+            } catch {
+                companionFallback = true
+            }
             session.startActivity(with: start)
             try await builder.beginCollection(at: start)
             phase = .running
@@ -108,7 +125,12 @@ final class WatchWorkoutManager: NSObject, ObservableObject {
 
     private func remirror() async {
         guard let session else { return }
-        try? await session.startMirroringToCompanionDevice()
+        do {
+            try await session.startMirroringToCompanionDevice()
+            companionFallback = false
+        } catch {
+            companionFallback = true
+        }
         sendStats()
     }
 
@@ -123,7 +145,12 @@ final class WatchWorkoutManager: NSObject, ObservableObject {
                 self.session = recovered
                 self.builder = builder
                 self.startedAt = recovered.startDate ?? Date()
-                try? await recovered.startMirroringToCompanionDevice()
+                do {
+                    try await recovered.startMirroringToCompanionDevice()
+                    self.companionFallback = false
+                } catch {
+                    self.companionFallback = true
+                }
                 if recovered.state == .paused {
                     self.phase = .paused
                 } else {
@@ -184,8 +211,45 @@ final class WatchWorkoutManager: NSObject, ObservableObject {
             savedToHealth: saved || phase == .ended,
             command: nil
         )
-        guard let data = packet.encode(), let session else { return }
-        session.sendToRemoteWorkoutSession(data: data) { _, _ in }
+        guard let data = packet.encode() else { return }
+        if let session, !companionFallback {
+            session.sendToRemoteWorkoutSession(data: data) { [weak self] success, _ in
+                guard !success else { return }
+                Task { @MainActor in
+                    self?.companionFallback = true
+                    self?.sendViaConnectivity(data)
+                }
+            }
+        }
+        if companionFallback || session == nil {
+            sendViaConnectivity(data)
+        }
+    }
+
+    private func activateConnectivity() {
+        guard WCSession.isSupported() else { return }
+        let connectivity = WCSession.default
+        if connectivity.delegate == nil {
+            connectivity.delegate = self
+        }
+        if connectivity.activationState == .notActivated {
+            connectivity.activate()
+        }
+    }
+
+    private func sendViaConnectivity(_ data: Data) {
+        activateConnectivity()
+        guard WCSession.isSupported() else { return }
+        let connectivity = WCSession.default
+        guard connectivity.activationState == .activated else { return }
+        let payload = [LiveWorkoutLogic.companionPacketKey: data]
+        if connectivity.isReachable {
+            connectivity.sendMessage(payload, replyHandler: nil) { _ in
+                try? connectivity.updateApplicationContext(payload)
+            }
+        } else {
+            try? connectivity.updateApplicationContext(payload)
+        }
     }
 
     private func applyRemoteCommand(_ command: String) {
@@ -249,9 +313,19 @@ extension WatchWorkoutManager: HKWorkoutSessionDelegate {
     ) {
         Task { @MainActor in
             // Keep collecting on Watch while the phone is out of range.
+            self.companionFallback = true
             self.statusMessage = "iPhone is out of range. Stats stay on Watch."
+            self.sendStats()
         }
     }
+}
+
+extension WatchWorkoutManager: WCSessionDelegate {
+    nonisolated func session(
+        _ session: WCSession,
+        activationDidCompleteWith activationState: WCSessionActivationState,
+        error: Error?
+    ) {}
 }
 
 extension WatchWorkoutManager: HKLiveWorkoutBuilderDelegate {
