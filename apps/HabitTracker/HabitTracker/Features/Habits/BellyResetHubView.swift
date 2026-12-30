@@ -153,8 +153,15 @@ struct BellyFormRow: Codable, Identifiable {
     var status: String
 }
 
+enum HubJoinOffer: String {
+    case bellyReset = "belly-reset"
+    case sixHabits = "six-habits"
+    case memberHub = "member"
+}
+
 struct BellyResetHubView: View {
     @Bindable var auth: AuthStore
+    var offer: HubJoinOffer = .bellyReset
     var onClose: () -> Void
     @State private var state: BellyResetHubState?
     @State private var forms: [BellyFormRow] = []
@@ -179,7 +186,7 @@ struct BellyResetHubView: View {
                         Text(errorText).font(.subheadline).foregroundStyle(HTTheme.muted)
                     }
                     if let state {
-                        if justJoined && state.paid {
+                        if justJoined && state.paid && offer != .sixHabits {
                             HTCard {
                                 Text("You’re in!")
                                     .font(HTTheme.title)
@@ -189,7 +196,9 @@ struct BellyResetHubView: View {
                                     .foregroundStyle(HTTheme.muted)
                             }
                         }
-                        if state.paid {
+                        if offer == .sixHabits {
+                            programJoinCard(state)
+                        } else if state.paid {
                             statusCard(state)
                             if let day = state.todayContent, let n = state.dayNumber {
                                 todayCard(state, day: day, dayNumber: n)
@@ -204,7 +213,6 @@ struct BellyResetHubView: View {
                             }
                         } else {
                             joinCard(state)
-                            programCard(state)
                         }
                         Text(state.medical)
                             .font(.caption)
@@ -216,7 +224,7 @@ struct BellyResetHubView: View {
                 .padding(16)
             }
             .background(HTTheme.cream.ignoresSafeArea())
-            .navigationTitle("Your reset")
+            .navigationTitle(navigationTitle)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
@@ -239,6 +247,12 @@ struct BellyResetHubView: View {
                 Task { await postPhoto(item) }
             }
         }
+    }
+
+    private var navigationTitle: String {
+        if offer == .sixHabits { return "6 Habits in 6 Weeks" }
+        if state?.paid == true { return "Your reset" }
+        return "The 5-Day Belly Reset"
     }
 
     private func joinCard(_ state: BellyResetHubState) -> some View {
@@ -293,6 +307,37 @@ struct BellyResetHubView: View {
                 .clipShape(Capsule())
                 .disabled(joining)
             facebookLink(state.facebookGroupUrl)
+        }
+    }
+
+    private func programJoinCard(_ state: BellyResetHubState) -> some View {
+        HTCard {
+            Text("6 Habits in 6 Weeks")
+                .font(HTTheme.title)
+                .foregroundStyle(HTTheme.forest)
+            Text("Six weeks of one-on-one coaching to build the habits you want to keep.")
+                .font(.subheadline)
+                .foregroundStyle(HTTheme.muted)
+            if state.programOffer?.kind == "kickstart" {
+                Text("Your private invitation is \(state.programOffer?.priceLabel ?? ""). Open through \(state.programOffer?.deadlineLabel ?? "").")
+                    .font(.subheadline)
+            } else {
+                Text(state.programOffer?.priceLabel ?? "$1,200")
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(HTTheme.forest)
+            }
+            Button("Join 6 Habits in 6 Weeks") { Task { await startCheckout("challengeHub.createProgramCheckout") } }
+                .font(.subheadline.weight(.bold))
+                .foregroundStyle(.white)
+                .padding(.horizontal, 12)
+                .padding(.vertical, 10)
+                .frame(maxWidth: .infinity)
+                .background(HTTheme.gold)
+                .clipShape(Capsule())
+                .disabled(joining)
+            Button("Book a free call") { openURL(AppConfig.bookCallURL) }
+                .font(.subheadline.weight(.bold))
+                .foregroundStyle(HTTheme.forest)
         }
     }
 

@@ -4,8 +4,15 @@ import { describe, expect, it } from "vitest";
 import {
   effortZone,
   formatElapsed,
+  liveWatchStatsEnabled,
   reduceLiveWorkout,
+  shouldAttemptWatchStart,
+  shouldFallbackToPhone,
   shouldSkipPhoneHealthSave,
+  watchFallbackNote,
+  LIVE_WATCH_STATS_DEFAULT,
+  LIVE_WATCH_STATS_ENABLED_KEY,
+  WATCH_NOT_CONNECTED_NOTE,
 } from "./liveWorkoutStats";
 
 const swiftLogic = readFileSync(
@@ -103,6 +110,30 @@ describe("reduceLiveWorkout", () => {
   });
 });
 
+describe("live Watch stats setting", () => {
+  it("defaults to on when the stored value is missing", () => {
+    expect(LIVE_WATCH_STATS_DEFAULT).toBe(true);
+    expect(liveWatchStatsEnabled(null)).toBe(true);
+    expect(liveWatchStatsEnabled(undefined)).toBe(true);
+    expect(liveWatchStatsEnabled(true)).toBe(true);
+    expect(liveWatchStatsEnabled(false)).toBe(false);
+  });
+
+  it("tries the Watch only when the setting is on and a Watch is paired", () => {
+    expect(shouldAttemptWatchStart(true, true)).toBe(true);
+    expect(shouldAttemptWatchStart(true, false)).toBe(false);
+    expect(shouldAttemptWatchStart(false, true)).toBe(false);
+  });
+
+  it("falls back to phone-only with no note when no Watch is paired", () => {
+    expect(shouldFallbackToPhone(true, false)).toBe(true);
+    expect(shouldFallbackToPhone(false, false)).toBe(false);
+    expect(watchFallbackNote(false, false)).toBeNull();
+    expect(watchFallbackNote(true, false)).toBe(WATCH_NOT_CONNECTED_NOTE);
+    expect(watchFallbackNote(true, true)).toBeNull();
+  });
+});
+
 describe("Swift live workout logic stays aligned", () => {
   it("keeps the same elapsed examples and 2-minute dedupe in LiveWorkoutLogic.swift", () => {
     expect(swiftLogic).toContain('"%d:%02d:%02d"');
@@ -110,5 +141,34 @@ describe("Swift live workout logic stays aligned", () => {
     expect(swiftLogic).toContain("static let dedupeMinutes = 2");
     expect(swiftLogic).toContain("static let easyUpperRatio = 0.60");
     expect(swiftLogic).toContain("static let steadyUpperRatio = 0.75");
+  });
+
+  it("persists liveWatchStatsEnabled with a default of true", () => {
+    expect(swiftLogic).toContain(`static let liveWatchStatsEnabledKey = "${LIVE_WATCH_STATS_ENABLED_KEY}"`);
+    expect(swiftLogic).toContain("static let liveWatchStatsDefault = true");
+    expect(swiftLogic).toContain("if defaults.object(forKey: liveWatchStatsEnabledKey) == nil");
+    expect(swiftLogic).toContain(WATCH_NOT_CONNECTED_NOTE);
+  });
+
+  it("moves the Watch switch off the workout page and into Health settings", () => {
+    const fitness = readFileSync(
+      path.resolve(import.meta.dirname, "../apps/HabitTracker/HabitTracker/Features/Fitness/FitnessView.swift"),
+      "utf8",
+    );
+    const profile = readFileSync(
+      path.resolve(import.meta.dirname, "../apps/HabitTracker/HabitTracker/Features/Profile/ProfileView.swift"),
+      "utf8",
+    );
+    const statsViews = readFileSync(
+      path.resolve(import.meta.dirname, "../apps/HabitTracker/HabitTracker/Core/LiveWorkout/LiveWorkoutStatsViews.swift"),
+      "utf8",
+    );
+    expect(fitness).not.toContain("WatchStartToggle");
+    expect(fitness).not.toContain("Use my Apple Watch");
+    expect(fitness).toContain("PortraitLiveStatsRow");
+    expect(statsViews).not.toContain("WatchStartToggle");
+    expect(profile).toContain('Toggle("Live stats from Apple Watch"');
+    expect(profile).toContain("Shows heart rate and calories from your Watch during workouts.");
+    expect(profile).toContain("if health.isAvailable");
   });
 });

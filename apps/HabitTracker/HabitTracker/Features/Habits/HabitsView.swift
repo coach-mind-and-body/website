@@ -17,6 +17,7 @@ struct HabitsView: View {
     @State private var showCycle = false
     @State private var cycleDate = MountainDate.today()
     @State private var showBellyHub = false
+    @State private var hubOffer: HubJoinOffer = .bellyReset
     @State private var bellyResetPaid = false
     @State private var bellyResetStartDate = ""
     @State private var hideBellyJoinCard = false
@@ -78,11 +79,8 @@ struct HabitsView: View {
                 }
             }
             .task(id: model.sessionEpoch) {
-                if DeepLink.pendingBellyHub {
-                    DeepLink.pendingBellyHub = false
-                    showBellyHub = true
-                }
                 await refreshJoinCards()
+                openPendingJoinOffer()
                 await model.load()
                 await health.refreshToday()
                 await model.syncFromHealth()
@@ -118,16 +116,13 @@ struct HabitsView: View {
                 CycleLogSheet(store: cycle, health: health, dateStr: cycleDate)
             }
             .sheet(isPresented: $showBellyHub) {
-                BellyResetHubView(auth: auth, onClose: {
+                BellyResetHubView(auth: auth, offer: hubOffer, onClose: {
                     showBellyHub = false
                     Task { await refreshJoinCards() }
                 })
             }
             .onReceive(NotificationCenter.default.publisher(for: .mbrOpenDeepLink)) { _ in
-                if DeepLink.pendingBellyHub {
-                    DeepLink.pendingBellyHub = false
-                    showBellyHub = true
-                }
+                openPendingJoinOffer()
             }
             } controls: {
                 habitControls
@@ -137,6 +132,21 @@ struct HabitsView: View {
 
     private var habitControls: some View {
         HomeOpenPane(model: model, food: food, auth: auth)
+    }
+
+    private func openPendingJoinOffer() {
+        if DeepLink.pendingSixHabits {
+            DeepLink.pendingSixHabits = false
+            DeepLink.pendingBellyHub = false
+            hubOffer = .sixHabits
+            showBellyHub = true
+            return
+        }
+        if DeepLink.pendingBellyHub {
+            DeepLink.pendingBellyHub = false
+            hubOffer = .bellyReset
+            showBellyHub = true
+        }
     }
 
     private var joinCardUserKey: String {
@@ -169,8 +179,13 @@ struct HabitsView: View {
             if !hideBellyJoinCard {
                 compactJoinCard(
                     title: "The 5-Day Belly Reset",
-                    detail: "A gentle five days with Lee Anne and Sara."
+                    detail: "A gentle five days with Lee Anne and Sara.",
+                    actionLabel: "Join the challenge",
+                    actionColor: HTTheme.forest
                 ) {
+                    hubOffer = .bellyReset
+                    showBellyHub = true
+                } onDismiss: {
                     UserDefaults.standard.set(bellyResetStartDate, forKey: joinCardKey("belly-reset"))
                     hideBellyJoinCard = true
                 }
@@ -178,8 +193,13 @@ struct HabitsView: View {
             if !hideProgramJoinCard {
                 compactJoinCard(
                     title: "6 Habits in 6 Weeks",
-                    detail: "Six weeks of one-on-one coaching to build the habits you want to keep."
+                    detail: "Six weeks of one-on-one coaching to build the habits you want to keep.",
+                    actionLabel: "Learn more",
+                    actionColor: HTTheme.gold
                 ) {
+                    hubOffer = .sixHabits
+                    showBellyHub = true
+                } onDismiss: {
                     UserDefaults.standard.set(true, forKey: joinCardKey("six-habits"))
                     hideProgramJoinCard = true
                 }
@@ -187,18 +207,38 @@ struct HabitsView: View {
         }
     }
 
-    private func compactJoinCard(title: String, detail: String, onDismiss: @escaping () -> Void) -> some View {
+    private func compactJoinCard(
+        title: String,
+        detail: String,
+        actionLabel: String,
+        actionColor: Color,
+        onOpen: @escaping () -> Void,
+        onDismiss: @escaping () -> Void
+    ) -> some View {
         HStack(alignment: .top, spacing: 8) {
-            Button {
-                showBellyHub = true
-            } label: {
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(title).font(.subheadline.weight(.bold)).foregroundStyle(HTTheme.forest)
-                    Text(detail).font(.caption).foregroundStyle(HTTheme.muted)
+            Button(action: onOpen) {
+                VStack(alignment: .leading, spacing: 8) {
+                    HStack(alignment: .top, spacing: 8) {
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(title).font(.subheadline.weight(.bold)).foregroundStyle(HTTheme.forest)
+                            Text(detail).font(.caption).foregroundStyle(HTTheme.muted)
+                        }
+                        Spacer(minLength: 8)
+                        Image(systemName: "chevron.right")
+                            .font(.caption.weight(.bold))
+                            .foregroundStyle(actionColor)
+                    }
+                    Text(actionLabel)
+                        .font(.caption.weight(.bold))
+                        .foregroundStyle(.white)
+                        .padding(.horizontal, 12)
+                        .padding(.vertical, 7)
+                        .background(actionColor)
+                        .clipShape(Capsule())
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
-            .buttonStyle(.plain)
+            .buttonStyle(JoinCardPressStyle())
             Button(action: onDismiss) {
                 Image(systemName: "xmark")
                     .font(.caption.weight(.bold))
@@ -221,6 +261,7 @@ struct HabitsView: View {
 
     private var bellyResetHomeCard: some View {
         Button {
+            hubOffer = .memberHub
             showBellyHub = true
         } label: {
             HTCard {
@@ -977,6 +1018,14 @@ struct HabitsView: View {
 
     private var filledWins: Int {
         [model.win1, model.win2, model.win3].filter { !$0.trimmingCharacters(in: .whitespaces).isEmpty }.count
+    }
+}
+
+private struct JoinCardPressStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .opacity(configuration.isPressed ? 0.72 : 1)
+            .scaleEffect(configuration.isPressed ? 0.98 : 1)
     }
 }
 

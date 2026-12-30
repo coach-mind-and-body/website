@@ -7,6 +7,8 @@ enum AppConfig {
     static let appGroupId = "group.com.mindandbodyreset.habittracker"
     static let mountainTimeZone = TimeZone(identifier: "America/Denver")!
     static let privacyURL = URL(string: "https://mindandbodyresetcoach.com/privacy")!
+    /// Existing public booking page. Shown as a secondary link on the 6 Habits join view.
+    static let bookCallURL = URL(string: "https://mindandbodyresetcoach.com/book")!
     /// Default media receiver until the custom `/cast/receiver` app is registered in the Cast console.
     static let castReceiverAppId = "CC1AD845"
     static let coachName = "Lee Anne"

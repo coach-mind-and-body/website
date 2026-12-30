@@ -633,10 +633,10 @@ struct WorkoutWatchView: View {
     @State private var running = false
     @State private var logged = false
     @State private var playback = YouTubeHold()
-    @State private var watchChosen = false
 
     private var intervals: [WorkoutInterval] { video.intervals }
-    private var showWatchStats: Bool { live.statsAreActive }
+    private var showWatchStats: Bool { live.statsAreActive || live.watchNote != nil }
+    private var wantsWatchStats: Bool { LiveWorkoutLogic.liveWatchStatsEnabled() }
     private var landscapeStats: Bool { verticalSizeClass == .compact && showWatchStats }
 
     var body: some View {
@@ -652,10 +652,7 @@ struct WorkoutWatchView: View {
                     .duoStage()
                     .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
                 if showWatchStats, !landscapeStats {
-                    PortraitLiveStatsRow(stats: live.stats)
-                }
-                if let err = live.lastError, watchChosen {
-                    Text(err).font(.caption).foregroundStyle(HTTheme.muted)
+                    PortraitLiveStatsRow(stats: live.stats, note: live.watchNote)
                 }
                 if let d = video.description, !d.isEmpty {
                     Text(d).font(.subheadline).foregroundStyle(HTTheme.muted)
@@ -728,7 +725,6 @@ struct WorkoutWatchView: View {
         .navigationBarTitleDisplayMode(.inline)
         .onAppear {
             live.prepareMirroring()
-            watchChosen = live.useAppleWatch
             if let first = intervals.first {
                 remaining = first.durationSeconds
             }
@@ -748,10 +744,6 @@ struct WorkoutWatchView: View {
 
     private var watchStartRow: some View {
         HStack(alignment: .center, spacing: 12) {
-            WatchStartToggle(isOn: $watchChosen, enabled: !running && live.phase == .idle)
-                .onChange(of: watchChosen) { _, on in
-                    live.useAppleWatch = on
-                }
             Spacer(minLength: 8)
             Button(running ? "Pause" : "Start") {
                 Task { await toggleStart() }
@@ -802,7 +794,7 @@ struct WorkoutWatchView: View {
         if running {
             running = false
             playback.pause()
-            if watchChosen { live.pauseFromPhone() }
+            if live.statsAreActive { live.pauseFromPhone() }
             return
         }
         running = true
@@ -810,8 +802,7 @@ struct WorkoutWatchView: View {
             startSeconds = current.startSeconds
         }
         playback.play()
-        if watchChosen {
-            live.useAppleWatch = true
+        if wantsWatchStats, live.shouldAttemptWatch || live.statsAreActive {
             if health.hasUnaskedTypes || health.accessStatus == .notAsked {
                 await health.requestAccess()
             }
@@ -836,8 +827,7 @@ struct WorkoutWatchView: View {
     }
 
     private func ensureWatchStarted() async {
-        guard watchChosen else { return }
-        live.useAppleWatch = true
+        guard wantsWatchStats, live.shouldAttemptWatch || live.statsAreActive else { return }
         if live.phase == .idle || live.phase == .ended {
             if health.hasUnaskedTypes || health.accessStatus == .notAsked {
                 await health.requestAccess()
@@ -853,14 +843,14 @@ struct WorkoutWatchView: View {
 
     private func markComplete() async {
         let mins: Int
-        if watchChosen, live.elapsedSeconds > 0 {
+        if live.statsAreActive, live.elapsedSeconds > 0 {
             mins = max(1, Int((Double(live.elapsedSeconds) / 60).rounded()))
         } else if let last = intervals.last {
             mins = max(1, Int((last.endTime + 59) / 60))
         } else {
             mins = 20
         }
-        if watchChosen, live.phase == .running || live.phase == .paused || live.phase == .disconnected {
+        if live.phase == .running || live.phase == .paused || live.phase == .disconnected {
             live.endFromPhone()
         }
         let skipHealth = live.savedByWatch

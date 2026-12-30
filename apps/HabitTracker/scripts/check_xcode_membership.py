@@ -57,6 +57,7 @@ PROJECTS = [
             "HabitTrackerWatch/Info.plist",
             "HabitTrackerWatch/HabitTrackerWatch.entitlements",
         },
+        "build": "38",
     },
     {
         "name": "HabitTrackerTV",
@@ -75,6 +76,7 @@ PROJECTS = [
             "HabitTrackerTV/Info.plist",
             "HabitTrackerTV/HabitTrackerTV.entitlements",
         },
+        "build": "37",
     },
 ]
 
@@ -426,7 +428,8 @@ def check_project(spec: dict, errors: list[str]) -> None:
     builds = {value.strip() for key, value in versions if key == "CURRENT_PROJECT_VERSION"}
     if marketing != {"1.5.0"}:
         fail(errors, f"{spec['name']}: MARKETING_VERSION values are {sorted(marketing)}")
-    if builds != {"37"}:
+    expected_build = spec.get("build", "37")
+    if builds != {expected_build}:
         fail(errors, f"{spec['name']}: CURRENT_PROJECT_VERSION values are {sorted(builds)}")
     if not versions:
         fail(errors, f"{spec['name']}: no version build settings found")
