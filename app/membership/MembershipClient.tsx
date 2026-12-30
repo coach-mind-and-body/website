@@ -50,7 +50,7 @@ export default function MembershipClient() {
           className="text-xs font-bold uppercase tracking-widest mb-3"
           style={{ color: "#305927" }}
         >
-          For 6-Week RECLAIM graduates
+          For 6 Habits in 6 Weeks graduates
         </p>
         <h1
           className="text-4xl md:text-5xl font-bold leading-tight mb-4"

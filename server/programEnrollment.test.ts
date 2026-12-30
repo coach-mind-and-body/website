@@ -204,7 +204,7 @@ describe("enrollInPrograms", () => {
       "reclaim_6_week",
       METABOLIC_ONBOARDING_SEQUENCE_ID,
     ]);
-    expect(result.message).toContain("R.E.C.L.A.I.M.");
+    expect(result.message).toContain("6 Habits in 6 Weeks");
     expect(result.message).toContain("Metabolic Coaching");
   });
 

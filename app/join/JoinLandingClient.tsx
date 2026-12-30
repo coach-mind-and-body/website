@@ -188,11 +188,11 @@ export default function JoinLanding() {
               color: "oklch(0.22 0.02 160)",
             }}
           >
-            Reclaim Your Body.
-            <br />
             Rewire Your Mind.
             <br />
-            Reset Your Life.
+            Reset Your Body.
+            <br />
+            Restore Your Life.
           </h1>
           <p className="text-lg leading-relaxed mb-8" style={{ color: "#555" }}>
             Join our community for honest conversations, mentorship, and the steady support you need to finally feel like yourself again.

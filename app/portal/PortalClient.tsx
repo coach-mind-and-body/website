@@ -148,7 +148,7 @@ export default function Portal() {
                 Open Habit Tracker
             </Link>
             <Link href="/enroll" className="inline-block px-6 py-3 rounded-full font-bold border" style={{ borderColor: "#c9a96e", color: "#c9a96e" }}>
-                Enroll in R.E.C.L.A.I.M.
+                Enroll in 6 Habits in 6 Weeks
             </Link>
             <Link href="/financial-peace" className="inline-block px-6 py-3 rounded-full font-bold border" style={{ borderColor: "#8a9a8a", color: "#5a6b5a" }}>
                 FPU Coaching

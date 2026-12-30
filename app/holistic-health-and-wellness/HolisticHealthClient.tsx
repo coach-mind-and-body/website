@@ -36,7 +36,7 @@ export default function HolisticHealth() {
                 <div className="flex flex-col sm:flex-row items-center gap-4 pt-4">
                   <Link href="/reclaim">
                     <Button size="lg" className="w-full sm:w-auto bg-[oklch(0.22_0.02_160)] hover:bg-[oklch(0.35_0.02_160)] text-white h-12 px-8 text-base shadow-lg rounded-full">
-                      Start Your R.E.C.L.A.I.M. Journey
+                      Start Your 6 Habits in 6 Weeks Journey
                     </Button>
                   </Link>
                   <Link href="/book">
@@ -76,7 +76,7 @@ export default function HolisticHealth() {
                   title: "Nervous System Regulation",
                   desc: "Chronic stress keeps your body in a sympathetic 'fight or flight' state, increasing cortisol, hoarding belly fat, and causing burnout.",
                   link: "/reclaim",
-                  linkText: "Discover the R.E.C.L.A.I.M. System"
+                  linkText: "Discover 6 Habits in 6 Weeks"
                 },
                 {
                   icon: Activity,

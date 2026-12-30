@@ -752,7 +752,7 @@ export const getFoodQuizNurtureEmail6 = (firstName: string) => ({
                   </p>
 
                   <p style="margin:0 0 16px; font-size:16px; line-height:1.7;">
-                    At Mind & Body Reset Coaches, everything we do is built around one simple method: <strong>Reset. Reclaim. Rewire.</strong>
+                    At Mind & Body Reset Coaches, everything we do is built around one simple method: <strong>Reset. Restore. Rewire.</strong>
                   </p>
 
                   <div style="border-left:4px solid #3e5446; background-color:#f9f9f9; padding:18px 20px; margin:22px 0;">
@@ -765,10 +765,10 @@ export const getFoodQuizNurtureEmail6 = (firstName: string) => ({
                     </p>
 
                     <p style="margin:0 0 6px; font-size:16px; line-height:1.7; color:#3e5446;">
-                      <strong>Reclaim</strong>
+                      <strong>Restore</strong>
                     </p>
                     <p style="margin:0 0 16px; font-size:16px; line-height:1.7;">
-                       Reclaim trust with yourself and your body so you’re no longer afraid of eating or getting it “wrong.”
+                       Restore trust with yourself and your body so you’re no longer afraid of eating or getting it “wrong.”
                     </p>
 
                     <p style="margin:0 0 6px; font-size:16px; line-height:1.7; color:#3e5446;">

@@ -19,7 +19,7 @@ export interface ChatMessage {
 // Contextual follow-up messages per route
 const PAGE_FOLLOW_UPS: Record<string, string> = {
   "/reclaim":
-    "You're now on the R.E.C.L.A.I.M. page! 🌿 This is Lee Anne's signature 6-phase program for women 40+. Would you like to know more about what each phase covers, or are you ready to book a free discovery call to see if it's a good fit?",
+    "You're now on the 6 Habits in 6 Weeks page! 🌿 This is Lee Anne's signature 6-week program for women 40+. Would you like to know more about what each week covers, or are you ready to book a free discovery call to see if it's a good fit?",
   "/book":
     "You're on the booking page! 📅 Booking a free discovery call is a great first step — it's a relaxed 30-minute chat with Lee Anne to explore your goals. Is there anything you'd like to know before you book?",
   "/midlife-health-podcast":

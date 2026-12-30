@@ -109,7 +109,7 @@ export default function Blog({
             Insights for Your Journey
           </h1>
           <p className="text-base mb-8" style={{ color: "oklch(0.45 0.02 160)" }}>
-            Practical wisdom on mindset, hormonal health, mindful eating, and reclaiming your body at every age.
+            Practical wisdom on mindset, hormonal health, mindful eating, and restoring your body at every age.
           </p>
           {/* Search bar */}
           <div className="relative max-w-md mx-auto">

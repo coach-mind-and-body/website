@@ -272,7 +272,7 @@ export async function buildUnifiedContacts(db: Db): Promise<UnifiedContact[]> {
       contact.highestStatus = "reclaim";
       contact.timeline.push({
         date: enr.enrolledAt.toISOString(),
-        action: `Paid for RECLAIM (${enr.paymentType})`,
+        action: `Paid for 6 Habits in 6 Weeks (${enr.paymentType})`,
         type: "purchase",
       });
     } else {

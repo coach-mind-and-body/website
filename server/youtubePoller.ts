@@ -136,7 +136,7 @@ async function checkAndBroadcastEpisodes() {
         html: `
           <div style="font-family: sans-serif; max-width: 600px; margin: 0 auto; color: #4a4a4a;">
             <p>Hi ${sub.firstName || "there"},</p>
-            <p>A brand new episode of the Reclaim Your Body Podcast is out now!</p>
+            <p>A brand new episode of the Mind and Body Reset Podcast is out now!</p>
             
             <h2 style="color: #2d3b2d; margin-top: 30px;">${episode.title}</h2>
             <a href="https://www.youtube.com/watch?v=${episode.videoId}" style="display: block; margin-bottom: 20px;">

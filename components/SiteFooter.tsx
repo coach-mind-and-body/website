@@ -31,7 +31,7 @@ export default function SiteFooter({ hideStaffLink = false }: { hideStaffLink?: 
               </div>
             </div>
             <p className="text-sm leading-relaxed mb-3" style={{ color: "#5a5050" }}>
-              Helping women 40+ reclaim their body, rewire their mind, and reset their life — with tools that actually work.
+              Helping women 40+ restore their body, rewire their mind, and reset their life — with tools that actually work.
             </p>
             <address className="not-italic text-sm leading-relaxed mb-4" style={{ color: "#5a5050" }}>
               <p>{BRAND.locationLine}</p>

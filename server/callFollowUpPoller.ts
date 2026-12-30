@@ -129,7 +129,7 @@ function buildFollowUpEmail(params: {
         </div>
 
         <p style="color:#6a6a6a;font-size:14px;line-height:1.6;margin:0 0 8px;">
-          You have <strong>${PROGRAM.sessionCount - sessionNumber} session${PROGRAM.sessionCount - sessionNumber === 1 ? "" : "s"}</strong> remaining in your R.E.C.L.A.I.M. program.
+          You have <strong>${PROGRAM.sessionCount - sessionNumber} session${PROGRAM.sessionCount - sessionNumber === 1 ? "" : "s"}</strong> remaining in your 6 Habits in 6 Weeks program.
         </p>
         <p style="color:#6a6a6a;font-size:14px;line-height:1.6;margin:0;">
           If you have any questions before our next call, just reply to this email — 
@@ -140,13 +140,13 @@ function buildFollowUpEmail(params: {
 
         <p style="color:#9a9a9a;font-size:12px;text-align:center;margin:0;">
           Mind &amp; Body Reset with Lee Anne &nbsp;|&nbsp;
-          <a href="${siteUrl}/reclaim" style="color:#c9a96e;text-decoration:none;">R.E.C.L.A.I.M. Program</a>
+          <a href="${siteUrl}/reclaim" style="color:#c9a96e;text-decoration:none;">6 Habits in 6 Weeks Program</a>
         </p>
       </div>
     </div>
   `;
 
-  const text = `Hi ${firstName},\n\nYou did great work in Session ${sessionNumber} today!\n\nWhen you're ready, book Session ${nextSession} here:\n${bookingUrl}\n\nYou have ${PROGRAM.sessionCount - sessionNumber} session(s) remaining in your R.E.C.L.A.I.M. program.\n\nIf you have any questions, just reply to this email!\n\n— Lee Anne\nMind & Body Reset Coaches`;
+  const text = `Hi ${firstName},\n\nYou did great work in Session ${sessionNumber} today!\n\nWhen you're ready, book Session ${nextSession} here:\n${bookingUrl}\n\nYou have ${PROGRAM.sessionCount - sessionNumber} session(s) remaining in your 6 Habits in 6 Weeks program.\n\nIf you have any questions, just reply to this email!\n\n— Lee Anne\nMind & Body Reset Coaches`;
 
   return { subject, html, text };
 }

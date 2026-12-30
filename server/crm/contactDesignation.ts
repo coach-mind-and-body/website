@@ -14,7 +14,7 @@ export type CrmDesignation =
   | "lead";
 
 export const DESIGNATION_LABELS: Record<CrmDesignation, string> = {
-  reclaim: "Reclaim Client",
+  reclaim: "6 Habits Client",
   fpu: "FPU Interest",
   discovery: "Discovery Lead",
   lead: "Lead",

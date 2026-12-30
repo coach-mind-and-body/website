@@ -59,11 +59,11 @@ export default function MyProgram() {
             Welcome, {user?.name?.split(" ")[0] ?? "Friend"}!
           </h1>
           <p className="text-base mb-8" style={{ color: "oklch(0.45 0.02 160)" }}>
-            It looks like you haven't enrolled in the R.E.C.L.A.I.M. program yet. Ready to get started?
+            It looks like you haven't enrolled in 6 Habits in 6 Weeks yet. Ready to get started?
           </p>
           <div className="flex flex-wrap gap-4 justify-center">
             <Link href="/enroll" className="inline-flex items-center gap-2 px-7 py-3.5 rounded-full font-bold text-sm transition-all hover:shadow-lg" style={{ background: "oklch(0.22 0.02 160)", color: "oklch(0.97 0.008 10)" }}>
-              Enroll in R.E.C.L.A.I.M. <ArrowRight size={16} />
+              Enroll in 6 Habits in 6 Weeks <ArrowRight size={16} />
             </Link>
             <Link href="/book" className="inline-flex items-center gap-2 px-7 py-3.5 rounded-full font-bold text-sm border-2 transition-all" style={{ borderColor: "oklch(0.22 0.02 160)", color: "oklch(0.22 0.02 160)" }}>
               Book Free Discovery Call
@@ -203,7 +203,7 @@ export default function MyProgram() {
                 <div className="rounded-2xl p-5" style={{ background: "oklch(0.92 0.04 148)", border: "1px solid oklch(0.38 0.10 148)" }}>
                   <CheckCircle2 size={24} className="mb-3" style={{ color: "oklch(0.38 0.10 148)" }} />
                   <h3 className="font-bold text-base mb-2" style={{ color: "oklch(0.22 0.02 160)" }}>You Did It!</h3>
-                  <p className="text-xs mb-4" style={{ color: "oklch(0.42 0.02 160)" }}>Congratulations on completing the R.E.C.L.A.I.M. program. Lee Anne will be in touch with your follow-up resources.</p>
+                  <p className="text-xs mb-4" style={{ color: "oklch(0.42 0.02 160)" }}>Congratulations on completing 6 Habits in 6 Weeks. Lee Anne will be in touch with your follow-up resources.</p>
                   <a href="mailto:coach@mindandbodyresetcoach.com" className="inline-flex items-center gap-1 text-xs font-bold" style={{ color: "oklch(0.38 0.10 148)" }}>
                     Contact Lee Anne <ArrowRight size={12} />
                   </a>
