@@ -61,25 +61,25 @@ final class HabitsViewModel {
         }
     }
 
-    static func isVictoryHabit(_ title: String) -> Bool {
+    nonisolated static func isVictoryHabit(_ title: String) -> Bool {
         let t = title.trimmingCharacters(in: .whitespaces).lowercased()
         return t.contains("3 win") || t.contains("three win") || t.contains("3 victories")
             || t.contains("victory list") || t == "write 3 wins" || t == "write 3 wins tonight"
     }
 
-    static func isProteinHabit(_ title: String) -> Bool {
+    nonisolated static func isProteinHabit(_ title: String) -> Bool {
         title.lowercased().contains("protein")
     }
 
-    static func isFiberHabit(_ title: String) -> Bool {
+    nonisolated static func isFiberHabit(_ title: String) -> Bool {
         title.lowercased().contains("fiber")
     }
 
-    static func isMealMacroHabit(_ title: String) -> Bool {
+    nonisolated static func isMealMacroHabit(_ title: String) -> Bool {
         isProteinHabit(title) || isFiberHabit(title)
     }
 
-    static func isMoveHabit(_ title: String) -> Bool {
+    nonisolated static func isMoveHabit(_ title: String) -> Bool {
         let t = title.lowercased()
         return t.contains("move")
             || t.contains("exercise")
@@ -87,21 +87,21 @@ final class HabitsViewModel {
             || (t.contains("walk") && !t.contains("mindful"))
     }
 
-    static func isWaterHabit(_ title: String) -> Bool {
+    nonisolated static func isWaterHabit(_ title: String) -> Bool {
         let t = title.lowercased()
         return t.contains("water") || t.contains("hydrate")
     }
 
-    static func isSleepHabit(_ title: String) -> Bool {
+    nonisolated static func isSleepHabit(_ title: String) -> Bool {
         title.lowercased().contains("sleep")
     }
 
-    static func isMindfulHabit(_ title: String) -> Bool {
+    nonisolated static func isMindfulHabit(_ title: String) -> Bool {
         title.lowercased().contains("mindful")
     }
 
     /// Collapse lookalikes: Hydrate + Water, Move Body + Move 10+, two proteins, etc.
-    static func familyKey(_ title: String) -> String? {
+    nonisolated static func familyKey(_ title: String) -> String? {
         if isProteinHabit(title) { return "protein" }
         if isFiberHabit(title) { return "fiber" }
         if isMoveHabit(title) { return "move" }
@@ -111,7 +111,7 @@ final class HabitsViewModel {
         return nil
     }
 
-    static func dedupeChecklist(_ habits: [Habit]) -> [Habit] {
+    nonisolated static func dedupeChecklist(_ habits: [Habit]) -> [Habit] {
         let ordered = habits.sorted { ($0.order ?? 0) < ($1.order ?? 0) }
         func preferNumeric(_ key: String) -> Bool {
             key == "protein" || key == "fiber" || key == "water"
