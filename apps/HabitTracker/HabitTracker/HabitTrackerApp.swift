@@ -41,6 +41,7 @@ struct HabitTrackerApp: App {
 
     init() {
         NotificationService.installDelegate()
+        LiveWorkoutController.shared.prepareMirroring()
         WorkoutCastManager.configureIfAvailable()
     }
 
