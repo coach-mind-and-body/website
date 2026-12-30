@@ -301,7 +301,7 @@ struct BellyResetHubView: View {
             Text(state.programName ?? "6 Habits in 6 Weeks")
                 .font(.headline)
                 .foregroundStyle(HTTheme.forest)
-            Text("Six private coaching sessions with Lee Anne, for the habits you want to keep.")
+            Text("Six weeks of coaching with Lee Anne and Sara to build the habits you want to keep.")
                 .font(.subheadline)
                 .foregroundStyle(HTTheme.muted)
             if state.programOffer?.kind == "kickstart" {

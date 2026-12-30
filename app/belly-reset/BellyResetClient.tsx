@@ -13,13 +13,16 @@ import {
   BELLY_RESET_FEELINGS,
   BELLY_RESET_INCLUDED,
   BELLY_RESET_TRACK_PREVIEW,
+  BELLY_RESET_UTM_KEYS,
   BELLY_TYPE_LABELS,
   emptyCheckins,
   formatBellyResetRange,
   formatRampRange,
+  parseBellyResetUtm,
   parseBellyType,
   parseCheckins,
   type BellyResetCheckins,
+  type BellyResetUtmParams,
 } from "@shared/bellyReset";
 import { BELLY_RESET_PRICE_USD } from "@shared/programPricing";
 import { trpc } from "@/lib/trpc";
@@ -80,14 +83,27 @@ function loadClaim(): Claim | null {
   }
 }
 
+function utmFromLocation(fallback?: BellyResetUtmParams | null): BellyResetUtmParams {
+  if (typeof window === "undefined") return parseBellyResetUtm(fallback ?? undefined);
+  const params = new URLSearchParams(window.location.search);
+  const fromUrl: Record<string, string> = {};
+  for (const key of BELLY_RESET_UTM_KEYS) {
+    const value = params.get(key);
+    if (value) fromUrl[key] = value;
+  }
+  return parseBellyResetUtm({ ...(fallback ?? {}), ...fromUrl });
+}
+
 export default function BellyResetClient({
   bellyTypeParam,
   referralParam,
   sessionIdParam,
+  utmParams,
 }: {
   bellyTypeParam?: string | null;
   referralParam?: string | null;
   sessionIdParam?: string | null;
+  utmParams?: BellyResetUtmParams | null;
 }) {
   const bellyType = parseBellyType(bellyTypeParam);
   const { data: publicState } = trpc.bellyReset.publicState.useQuery();
@@ -99,8 +115,8 @@ export default function BellyResetClient({
   const { trackViewContent, trackLead } = useMetaPixel();
   const ga = useGoogleAnalytics();
 
-  const [firstName, setFirstName] = useState("");
-  const [email, setEmail] = useState("");
+  const [warmupFirstName, setWarmupFirstName] = useState("");
+  const [warmupEmail, setWarmupEmail] = useState("");
   const [honeypot, setHoneypot] = useState("");
   const [formStartedAt] = useState(() => Date.now());
   const [claim, setClaim] = useState<Claim | null>(null);
@@ -110,6 +126,7 @@ export default function BellyResetClient({
   const [givePosted, setGivePosted] = useState("");
   const [giveLink, setGiveLink] = useState("");
   const [warmupJoined, setWarmupJoined] = useState(false);
+  const [checkoutPending, setCheckoutPending] = useState(false);
 
   const startDate = publicState?.startDate ?? "2027-01-18";
   const range = formatBellyResetRange(startDate);
@@ -125,8 +142,8 @@ export default function BellyResetClient({
     const stored = loadClaim();
     if (stored) {
       setClaim(stored);
-      setEmail(stored.email);
-      setFirstName(stored.firstName);
+      setWarmupEmail(stored.email);
+      setWarmupFirstName(stored.firstName);
     }
     try {
       const raw = localStorage.getItem("mbr_belly_reset_checkins");
@@ -139,21 +156,54 @@ export default function BellyResetClient({
 
   useEffect(() => {
     if (!sessionIdParam) return;
-    confirmCheckout
-      .mutateAsync({ sessionId: sessionIdParam })
-      .then((result) => {
-        const next = {
-          email: email || "",
-          firstName: firstName || "",
-          claimToken: result.claimToken,
-        };
-        localStorage.setItem(BELLY_RESET_CLAIM_KEY, JSON.stringify(next));
-        setClaim(next);
-        toast.success("You're in. Welcome to the Belly Reset.");
-      })
-      .catch((err: unknown) => {
-        toast.error(err instanceof Error ? err.message : "We could not confirm payment yet.");
-      });
+    const analyticsKey = `mbr_belly_reset_purchase_${sessionIdParam}`;
+    try {
+      if (!sessionStorage.getItem(analyticsKey)) {
+        ga.trackLead({ category: "Lead Generation", label: "5-Day Belly Reset" });
+        ga.trackPurchase({
+          transaction_id: sessionIdParam,
+          value: BELLY_RESET_PRICE_USD,
+          currency: "USD",
+          items: [{ item_name: "5-Day Belly Reset", price: BELLY_RESET_PRICE_USD, currency: "USD" }],
+        });
+        trackLead({ content_name: "5-Day Belly Reset", content_category: "Lead Generation" });
+        sessionStorage.setItem(analyticsKey, "1");
+      }
+    } catch {
+      /* ignore */
+    }
+
+    let cancelled = false;
+    const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+    (async () => {
+      for (let attempt = 0; attempt < 20 && !cancelled; attempt++) {
+        try {
+          const result = await confirmCheckout.mutateAsync({ sessionId: sessionIdParam });
+          if (result.ready) {
+            const next = {
+              email: result.email,
+              firstName: result.firstName,
+              claimToken: result.claimToken,
+              referralCode: result.referralCode ?? undefined,
+            };
+            localStorage.setItem(BELLY_RESET_CLAIM_KEY, JSON.stringify(next));
+            setClaim(next);
+            toast.success("You're in. Welcome to the Belly Reset.");
+            return;
+          }
+        } catch (err: unknown) {
+          if (attempt === 19) {
+            toast.error(err instanceof Error ? err.message : "We could not confirm payment yet.");
+            return;
+          }
+        }
+        await wait(750);
+      }
+      if (!cancelled) toast.error("Payment received. Refresh in a moment if your tracker is not here yet.");
+    })();
+    return () => {
+      cancelled = true;
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [sessionIdParam]);
 
@@ -165,39 +215,47 @@ export default function BellyResetClient({
     }
   };
 
-  async function onPaidSubmit(e: React.FormEvent) {
-    e.preventDefault();
+  async function startCheckout() {
+    if (checkoutPending || checkout.isPending) return;
     try {
-      if (!publicState?.checkoutConfigured) {
-        toast.error(publicState?.checkoutClosedMessage || BELLY_RESET_COPY.checkoutClosed);
+      if (publicState && !publicState.checkoutConfigured) {
+        toast.error(publicState.checkoutClosedMessage || BELLY_RESET_COPY.checkoutClosed);
         return;
       }
+      setCheckoutPending(true);
+      ga.trackInitiateCheckout({
+        currency: "USD",
+        value: BELLY_RESET_PRICE_USD,
+        items: [{ item_name: "5-Day Belly Reset", price: BELLY_RESET_PRICE_USD, currency: "USD" }],
+      });
       const eventId = generateMetaEventId();
       const meta = getMetaParams();
       const result = await checkout.mutateAsync({
-        firstName: firstName.trim(),
-        email: email.trim(),
         bellyType: bellyType ?? undefined,
         ref: referralParam ?? undefined,
-        companyWebsite: honeypot,
-        formStartedAt,
+        ...utmFromLocation(utmParams),
         ...meta,
         eventId,
       });
-      trackLead({ content_name: "5-Day Belly Reset", content_category: "Lead Generation" }, eventId);
-      ga.trackLead({ category: "Lead Generation", label: "5-Day Belly Reset" });
-      if (result.url) window.location.href = result.url;
+      if (result.url) {
+        window.location.href = result.url;
+        return;
+      }
+      setCheckoutPending(false);
     } catch (err: unknown) {
+      setCheckoutPending(false);
       toast.error(err instanceof Error ? err.message : "Checkout could not start.");
     }
   }
+
+  const paidCtaLabel = checkoutPending || checkout.isPending ? "Opening checkout…" : BELLY_RESET_COPY.cta;
 
   async function onRampSubmit(e: React.FormEvent) {
     e.preventDefault();
     try {
       await rampSignup.mutateAsync({
-        firstName: firstName.trim(),
-        email: email.trim(),
+        firstName: warmupFirstName.trim(),
+        email: warmupEmail.trim(),
         bellyType: bellyType ?? undefined,
         companyWebsite: honeypot,
         formStartedAt,
@@ -260,13 +318,15 @@ export default function BellyResetClient({
                   Your Belly Type: {BELLY_TYPE_LABELS[bellyType]}
                 </p>
               )}
-              <a
-                href="#signup"
+              <button
+                type="button"
+                onClick={startCheckout}
+                disabled={checkoutPending || checkout.isPending}
                 className="no-print inline-flex w-full sm:w-auto items-center justify-center rounded-full px-8 py-3.5 font-bold text-white"
                 style={{ background: GOLD }}
               >
-                {BELLY_RESET_COPY.cta}
-              </a>
+                {paidCtaLabel}
+              </button>
               <p className="mt-3 text-sm" style={{ color: "#5b6556" }}>
                 10 minutes a day · with or without GLP-1s
               </p>
@@ -350,14 +410,16 @@ export default function BellyResetClient({
                       <p className="text-lg sm:text-xl font-bold mb-4" style={{ ...serif, color: GREEN }}>
                         "{day.myth}"
                       </p>
-                      <a
-                        href="#signup"
+                      <button
+                        type="button"
+                        onClick={startCheckout}
+                        disabled={checkoutPending || checkout.isPending}
                         className="no-print inline-flex min-h-11 items-center gap-2 py-2 text-sm font-semibold"
                         style={{ color: GOLD }}
                       >
                         <Lock size={16} aria-hidden="true" className="shrink-0" />
-                        <span>{BELLY_RESET_COPY.dayUnlock}</span>
-                      </a>
+                        <span>{checkoutPending || checkout.isPending ? "Opening checkout…" : BELLY_RESET_COPY.dayUnlock}</span>
+                      </button>
                     </div>
                   </article>
                 );
@@ -367,13 +429,15 @@ export default function BellyResetClient({
               <p className="text-sm sm:text-base leading-relaxed mb-5 max-w-2xl mx-auto" style={{ color: "#4a5546" }}>
                 {BELLY_RESET_COPY.dayLockCuriosity}
               </p>
-              <a
-                href="#signup"
+              <button
+                type="button"
+                onClick={startCheckout}
+                disabled={checkoutPending || checkout.isPending}
                 className="no-print inline-flex w-full sm:w-auto items-center justify-center rounded-full px-8 py-3.5 font-bold text-white"
                 style={{ background: GOLD }}
               >
-                {BELLY_RESET_COPY.cta}
-              </a>
+                {paidCtaLabel}
+              </button>
             </div>
           </div>
         </section>
@@ -474,26 +538,27 @@ export default function BellyResetClient({
                 </p>
               </div>
             ) : (
-              <form onSubmit={onPaidSubmit} className="space-y-3 relative">
+              <div className="space-y-3">
                 <h2 className="text-2xl font-bold text-center mb-2" style={{ ...serif, color: GREEN }}>
                   Save your spot
                 </h2>
                 <p className="text-sm text-center mb-4" style={{ color: "#4a5546" }}>
                   {range} · ${BELLY_RESET_PRICE_USD}
                 </p>
-                <FormHoneypot value={honeypot} onChange={setHoneypot} />
-                <label className="block text-sm font-semibold" htmlFor="belly-first-name">First name</label>
-                <input id="belly-first-name" required value={firstName} onChange={(e) => setFirstName(e.target.value)} aria-label="First name" className="w-full h-12 px-4 rounded-xl border bg-[#FDFBF7]" />
-                <label className="block text-sm font-semibold" htmlFor="belly-email">Email address</label>
-                <input id="belly-email" required type="email" value={email} onChange={(e) => setEmail(e.target.value)} aria-label="Email address" className="w-full h-12 px-4 rounded-xl border bg-[#FDFBF7]" />
-                <button type="submit" disabled={checkout.isPending} className="w-full h-12 rounded-full font-bold text-white" style={{ background: GOLD }}>
-                  {checkout.isPending ? "Opening checkout…" : BELLY_RESET_COPY.cta}
+                <button
+                  type="button"
+                  onClick={startCheckout}
+                  disabled={checkoutPending || checkout.isPending}
+                  className="w-full h-12 rounded-full font-bold text-white"
+                  style={{ background: GOLD }}
+                >
+                  {paidCtaLabel}
                 </button>
-                {!publicState?.checkoutConfigured && publicState?.checkoutClosedMessage && (
+                {publicState && !publicState.checkoutConfigured && publicState.checkoutClosedMessage && (
                   <p className="text-center text-sm" style={{ color: ROSE }}>{publicState.checkoutClosedMessage}</p>
                 )}
                 <p className="text-center text-sm leading-relaxed" style={{ color: "#4a5546" }}>{BELLY_RESET_COPY.hosts}</p>
-              </form>
+              </div>
             )}
           </div>
         </section>
@@ -522,9 +587,9 @@ export default function BellyResetClient({
                 <form onSubmit={onRampSubmit} className="max-w-md space-y-3 relative no-print">
                   <FormHoneypot value={honeypot} onChange={setHoneypot} />
                   <label className="block text-sm font-semibold" htmlFor="warmup-first-name">First name</label>
-                  <input id="warmup-first-name" required value={firstName} onChange={(e) => setFirstName(e.target.value)} aria-label="First name" className="w-full h-12 px-4 rounded-xl border bg-[#FDFBF7]" />
+                  <input id="warmup-first-name" required value={warmupFirstName} onChange={(e) => setWarmupFirstName(e.target.value)} aria-label="First name" className="w-full h-12 px-4 rounded-xl border bg-[#FDFBF7]" />
                   <label className="block text-sm font-semibold" htmlFor="warmup-email">Email address</label>
-                  <input id="warmup-email" required type="email" value={email} onChange={(e) => setEmail(e.target.value)} aria-label="Email address" className="w-full h-12 px-4 rounded-xl border bg-[#FDFBF7]" />
+                  <input id="warmup-email" required type="email" value={warmupEmail} onChange={(e) => setWarmupEmail(e.target.value)} aria-label="Email address" className="w-full h-12 px-4 rounded-xl border bg-[#FDFBF7]" />
                   <button type="submit" className="w-full h-12 rounded-full font-bold" style={{ border: `1px solid ${GREEN}`, color: GREEN }}>
                     Join the free warm-up
                   </button>
@@ -653,13 +718,15 @@ export default function BellyResetClient({
             <p className="text-sm leading-relaxed mb-6" style={{ color: "#f3efe6" }}>
               Five days. Ten minutes a day. {range}. ${BELLY_RESET_PRICE_USD}.
             </p>
-            <a
-              href="#signup"
+            <button
+              type="button"
+              onClick={startCheckout}
+              disabled={checkoutPending || checkout.isPending}
               className="inline-flex items-center justify-center rounded-full px-8 py-3.5 font-bold"
               style={{ background: GOLD, color: "#fff" }}
             >
-              {BELLY_RESET_COPY.cta}
-            </a>
+              {paidCtaLabel}
+            </button>
             <p className="mt-5 text-sm">
               <Link href="/book" className="underline" style={{ color: "#f3efe6" }}>
                 Or book a free 30-minute Reset Call

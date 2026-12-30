@@ -779,8 +779,7 @@ export async function startChallengeCheckout(opts: {
   if (!isBellyResetStripeConfigured()) throw new Error(bellyResetCheckoutClosedMessage());
   const email = normEmail(opts.email);
   const session = await createBellyResetCheckoutSession({
-    email,
-    firstName: opts.firstName.trim() || "Friend",
+    customerEmail: email,
     origin: opts.origin,
     userId: opts.userId,
     successUrl: `${opts.origin}/habit-tracker?focus=belly-reset&joined=1&session_id={CHECKOUT_SESSION_ID}`,
@@ -820,7 +819,7 @@ export async function startProgramCheckout(opts: {
           unit_amount: quote.fullCents,
           product_data: {
             name: personal ? "6 Habits in 6 Weeks — New Year's Kickstart" : "6 Habits in 6 Weeks",
-            description: "Six private coaching sessions with Lee Anne Chapman.",
+            description: "Six weeks of coaching with Lee Anne and Sara to build the habits you want to keep.",
           },
         },
         quantity: 1,

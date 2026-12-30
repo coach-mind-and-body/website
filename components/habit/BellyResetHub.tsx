@@ -444,7 +444,7 @@ function JoinView({
       <section className="rounded-3xl bg-white p-4 mb-4" style={{ border: "1px solid #f0e8e4" }}>
         <h3 className="text-xl" style={{ fontFamily: "'Cormorant Garamond', serif", color: FOREST }}>{data?.programName ?? "6 Habits in 6 Weeks"}</h3>
         <p className="text-sm mt-2" style={{ color: "#5c6758" }}>
-          Six private coaching sessions with Lee Anne, for the habits you want to keep.
+          Six weeks of coaching with Lee Anne and Sara to build the habits you want to keep.
         </p>
         <p className="text-sm mt-2" style={{ color: FOREST }}>
           {data?.programOffer?.kind === "kickstart"

@@ -13,6 +13,8 @@ import {
   RAMP_DEFAULT_START,
   bellyResetEndDate,
   checkoutPaymentConfirmed,
+  emailFromStripeCheckout,
+  firstNameFromStripeCheckout,
   dueBellyResetSteps,
   evaluateKickstartLink,
   personalRampDayIndex,
@@ -120,6 +122,28 @@ describe("paid enrollment gate", () => {
         metadata: { product: "belly_reset" },
       })
     ).toBe(true);
+  });
+});
+
+describe("Stripe checkout identity", () => {
+  it("prefers the First name custom field, then the customer name, then friend", () => {
+    expect(
+      firstNameFromStripeCheckout({
+        custom_fields: [{ key: "firstname", text: { value: "Mia Chen" } }],
+        customer_details: { name: "Someone Else" },
+      })
+    ).toBe("Mia");
+    expect(firstNameFromStripeCheckout({ customer_details: { name: "Sara Graham" } })).toBe("Sara");
+    expect(firstNameFromStripeCheckout({})).toBe("friend");
+  });
+
+  it("reads the Stripe email from customer details", () => {
+    expect(
+      emailFromStripeCheckout({
+        customer_details: { email: "Mia@Example.com" },
+        metadata: { customer_email: "other@example.com" },
+      })
+    ).toBe("mia@example.com");
   });
 });
 
@@ -253,6 +277,9 @@ describe("public Belly Reset page", () => {
     expect(visible).toContain("Lee Anne Chapman");
     expect(visible).toContain("Sara Graham");
     const publicPage = readFileSync(new URL("../app/belly-reset/BellyResetClient.tsx", import.meta.url), "utf8");
+    expect(publicPage).toContain("warmup-first-name");
+    expect(publicPage).toContain("warmup-email");
+    expect(publicPage).toContain("Join the free warm-up");
     expect(publicPage).not.toContain("doors are open");
     expect(publicPage).not.toContain("Day 0/1 scorecard");
     expect(publicPage).not.toContain("Day 5 scorecard");
@@ -274,7 +301,10 @@ describe("public Belly Reset page", () => {
     expect(publicPage).not.toContain("day.practice");
     expect(publicPage).not.toContain("Revealed on Day");
     expect(publicPage).toContain("BELLY_RESET_COPY.dayUnlock");
-    expect(publicPage).toContain('href="#signup"');
+    expect(publicPage).toContain("startCheckout");
+    expect(publicPage).not.toContain('href="#signup"');
+    expect(publicPage).not.toContain("belly-first-name");
+    expect(publicPage).not.toContain("belly-email");
     expect(BELLY_RESET_COPY.dayUnlock).toBe("Join now to unlock");
     expect(publicPage).toContain("BELLY_RESET_COPY.dayLockCuriosity");
     expect(BELLY_RESET_COPY.dayLockCuriosity).toContain("truth behind each myth");

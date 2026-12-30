@@ -537,6 +537,18 @@ async function processStripeEvent(event: Stripe.Event) {
     }
   }
 
+  if (event.type === "checkout.session.async_payment_succeeded") {
+    const session = event.data.object as Stripe.Checkout.Session;
+    if (session.metadata?.product === "belly_reset" && session.payment_status === "paid") {
+      try {
+        const { confirmBellyResetCheckout } = await import("@/server/bellyReset");
+        await confirmBellyResetCheckout(session);
+      } catch (err) {
+        console.error("[Stripe Webhook] Belly Reset async payment enrollment failed:", err);
+      }
+    }
+  }
+
   if (
     event.type === "customer.subscription.updated" ||
     event.type === "customer.subscription.deleted"
