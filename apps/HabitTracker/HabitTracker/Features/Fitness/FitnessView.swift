@@ -803,7 +803,7 @@ struct WorkoutWatchView: View {
         }
         playback.play()
         if wantsWatchStats, live.shouldAttemptWatch || live.statsAreActive {
-            if health.hasUnaskedTypes || health.accessStatus == .notAsked {
+            if health.hasUnaskedTypes || health.accessStatus == .notAsked || health.accessStatus == .checking {
                 await health.requestAccess()
             }
             live.refreshBirthDate()
@@ -829,7 +829,7 @@ struct WorkoutWatchView: View {
     private func ensureWatchStarted() async {
         guard wantsWatchStats, live.shouldAttemptWatch || live.statsAreActive else { return }
         if live.phase == .idle || live.phase == .ended {
-            if health.hasUnaskedTypes || health.accessStatus == .notAsked {
+            if health.hasUnaskedTypes || health.accessStatus == .notAsked || health.accessStatus == .checking {
                 await health.requestAccess()
             }
             live.refreshBirthDate()
