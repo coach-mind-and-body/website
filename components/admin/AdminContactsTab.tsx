@@ -225,7 +225,7 @@ export function AdminContactsTab({
         <div className="flex items-center gap-2 p-1 rounded-full" style={{ background: "oklch(0.96 0.025 50)" }}>
           {([
             { id: "all", label: "All" },
-            { id: "reclaim", label: "Reclaim Clients" },
+            { id: "reclaim", label: "6 Habits Clients" },
             { id: "habit", label: "Habit Tracker" },
             { id: "leads", label: "Leads" }
           ] as const).map(t => (
@@ -295,7 +295,7 @@ export function AdminContactsTab({
                 background: contact.highestStatus === "reclaim" ? "oklch(0.92 0.04 148)" : contact.highestStatus === "discovery" ? "oklch(0.93 0.06 75)" : contact.highestStatus === "habit-only" ? "oklch(0.20 0.015 50)" : "oklch(0.985 0.008 80)",
                 color: contact.highestStatus === "reclaim" ? "oklch(0.38 0.10 148)" : contact.highestStatus === "discovery" ? "oklch(0.45 0.12 65)" : contact.highestStatus === "habit-only" ? "oklch(0.96 0.025 50)" : "oklch(0.42 0.015 50)",
               }}>
-                {contact.highestStatus === "reclaim" ? "Reclaim Client" : contact.highestStatus === "discovery" ? "Discovery Call" : contact.highestStatus === "fpu" ? "FPU Interest" : contact.highestStatus === "habit-only" ? "Habit Tracker" : "Subscriber"}
+                {contact.highestStatus === "reclaim" ? "6 Habits Client" : contact.highestStatus === "discovery" ? "Discovery Call" : contact.highestStatus === "fpu" ? "FPU Interest" : contact.highestStatus === "habit-only" ? "Habit Tracker" : "Subscriber"}
               </span>
               {contact.shareHabitsWithCoach && contact.hasActiveHabits && (() => {
                   const todayStr = todayMountainDateStr();
@@ -669,7 +669,7 @@ export function AdminContactsTab({
                           </p>
                           <p className="text-xs mt-1" style={{ color: "oklch(0.52 0.015 50)" }}>
                             Create a Google Meet and calendar invite for this contact
-                            {selectedContact.enrollmentId ? " (in addition to RECLAIM sessions below)" : ""}.
+                            {selectedContact.enrollmentId ? " (in addition to 6 Habits sessions below)" : ""}.
                           </p>
                         </div>
                         <button
@@ -809,7 +809,7 @@ export function AdminContactsTab({
 
                   {selectedContact.enrollmentId && selectedContact.highestStatus !== 'habit-only' && (
                     <div className="border-t pt-6" style={{ borderColor: "oklch(0.90 0.015 80)" }}>
-                      <p className="text-xs font-bold uppercase tracking-widest mb-4" style={{ color: "oklch(0.52 0.015 50)" }}>Reclaim Session Management</p>
+                      <p className="text-xs font-bold uppercase tracking-widest mb-4" style={{ color: "oklch(0.52 0.015 50)" }}>6 Habits Session Management</p>
                       <AdminClientSessions
                         enrollmentId={selectedContact.enrollmentId}
                         gcalConnected={gcalConnected}

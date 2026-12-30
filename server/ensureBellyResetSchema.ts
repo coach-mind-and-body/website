@@ -7,7 +7,11 @@ import {
   RAMP_DEFAULT_END,
   RAMP_DEFAULT_START,
 } from "@shared/bellyReset";
-import { KICKSTART_DEFAULT_DEADLINE, REMARKETING_EMAIL_DEFAULTS } from "@shared/bellyResetRemarketing";
+import {
+  KICKSTART_DEFAULT_DEADLINE,
+  REMARKETING_EMAIL_DEFAULTS,
+  REMARKETING_EMAIL_PREVIOUS_DEFAULTS,
+} from "@shared/bellyResetRemarketing";
 
 type Db = NonNullable<Awaited<ReturnType<typeof getDb>>>;
 
@@ -271,6 +275,38 @@ export async function ensureBellyResetSchema(db: Db): Promise<void> {
             ${email.emailKey}, ${email.step}, ${email.subject}, ${email.preview}, ${email.body},
             ${email.ctaLabel}, ${email.ctaKind}, ${email.secondaryCtaLabel}, ${email.secondaryCtaKind}
           )
+        `);
+      }
+
+      // Upgrade only rows that still match the previous seeded default. Admin edits stay.
+      for (const email of REMARKETING_EMAIL_DEFAULTS) {
+        const previous = REMARKETING_EMAIL_PREVIOUS_DEFAULTS.find((row) => row.emailKey === email.emailKey);
+        if (!previous) continue;
+        if (
+          previous.subject === email.subject &&
+          previous.preview === email.preview &&
+          previous.body === email.body &&
+          previous.ctaLabel === email.ctaLabel &&
+          previous.secondaryCtaLabel === email.secondaryCtaLabel
+        ) {
+          continue;
+        }
+        await db.execute(sql`
+          UPDATE belly_reset_remarketing_emails
+          SET subject = ${email.subject},
+              preview = ${email.preview},
+              body = ${email.body},
+              ctaLabel = ${email.ctaLabel},
+              secondaryCtaLabel = ${email.secondaryCtaLabel}
+          WHERE emailKey = ${email.emailKey}
+            AND subject = ${previous.subject}
+            AND preview = ${previous.preview}
+            AND body = ${previous.body}
+            AND ctaLabel = ${previous.ctaLabel}
+            AND (
+              (secondaryCtaLabel IS NULL AND ${previous.secondaryCtaLabel} IS NULL)
+              OR secondaryCtaLabel = ${previous.secondaryCtaLabel}
+            )
         `);
       }
 

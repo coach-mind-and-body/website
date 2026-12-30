@@ -215,7 +215,7 @@ const FPU_COACHING_WELCOME_BOOKING_URL = "https://calendar.app.google/yRUeVUq92c
 const FPU_FIRST_SESSION_URL =
   "https://calendar.google.com/calendar/appointments/schedules/AcZssZ0bkAzm-mKLEZx1FBdO_3E5FVC6wR8P1hQRNuFtZWPFT7lFtiWQC7tHupNtWlH0Wt0A_CqUuV71?gv=true";
 
-/** Welcome email sent to a new R.E.C.L.A.I.M. client after payment */
+/** Welcome email sent to a new 6 Habits in 6 Weeks client after payment */
 export async function sendReclaimWelcomeEmail(params: {
   clientEmail: string;
   clientName: string;
@@ -223,7 +223,7 @@ export async function sendReclaimWelcomeEmail(params: {
 }): Promise<boolean> {
   const { clientEmail, clientName, isPaidInFull } = params;
   const firstName = clientName.split(" ")[0] || clientName;
-  const subject = `Welcome to R.E.C.L.A.I.M., ${firstName}! Here's how to get started`;
+  const subject = `Welcome to 6 Habits in 6 Weeks, ${firstName}! Here's how to get started`;
 
   const paymentNote = isPaidInFull
     ? `<p style="color:#4a4a4a;font-size:15px;">Your full payment has been received — you're all set!</p>`
@@ -232,12 +232,12 @@ export async function sendReclaimWelcomeEmail(params: {
   const htmlBody = `
     <div style="font-family:'Nunito Sans',Arial,sans-serif;max-width:600px;margin:0 auto;background:#fff;border-radius:12px;overflow:hidden;box-shadow:0 4px 24px rgba(0,0,0,0.08);">
       <div style="background:linear-gradient(135deg,#3a5a3a 0%,#5a7a5a 100%);padding:40px;text-align:center;">
-        <h1 style="margin:0 0 8px;color:white;font-size:28px;font-weight:700;">Welcome to R.E.C.L.A.I.M.</h1>
-        <p style="margin:0;color:rgba(255,255,255,0.85);font-size:15px;">Reclaim Your Body. Rewire Your Mind. Reset Your Life.</p>
+        <h1 style="margin:0 0 8px;color:white;font-size:28px;font-weight:700;">Welcome to 6 Habits in 6 Weeks</h1>
+        <p style="margin:0;color:rgba(255,255,255,0.85);font-size:15px;">Rewire Your Mind. Reset Your Body. Restore Your Life.</p>
       </div>
       <div style="padding:36px 40px;">
         <p style="color:#4a4a4a;font-size:16px;margin:0 0 16px;">Hi ${firstName},</p>
-        <p style="color:#4a4a4a;font-size:16px;margin:0 0 16px;">I'm so excited to welcome you to the <strong>R.E.C.L.A.I.M. program</strong>! This is a transformative 6-session journey and I can't wait to support you every step of the way.</p>
+        <p style="color:#4a4a4a;font-size:16px;margin:0 0 16px;">I'm so excited to welcome you to the <strong>6 Habits in 6 Weeks program</strong>! This is a transformative 6-session journey and I can't wait to support you every step of the way.</p>
         ${paymentNote}
         <div style="background:#f4f8f4;border:1px solid #c8dcc8;border-radius:10px;padding:24px 28px;margin:24px 0;">
           <p style="margin:0 0 14px;font-size:16px;font-weight:700;color:#3a5a3a;">Here's what to do next:</p>
@@ -261,7 +261,7 @@ export async function sendReclaimWelcomeEmail(params: {
   const lines = [
     `Hi ${firstName},`,
     ``,
-    `Welcome to R.E.C.L.A.I.M.! I'm so excited to have you on this journey.`,
+    `Welcome to 6 Habits in 6 Weeks! I'm so excited to have you on this journey.`,
     ``,
     isPaidInFull
       ? `Your full payment has been received.`
@@ -428,21 +428,21 @@ export async function sendBalanceReminderEmail(params: {
 }): Promise<boolean> {
   const { clientEmail, clientName, paymentUrl } = params;
   const firstName = clientName.split(" ")[0] || clientName;
-  const subject = `Friendly Reminder: Your R.E.C.L.A.I.M. Balance of $397 is Due`;
+  const subject = `Friendly Reminder: Your 6 Habits in 6 Weeks Balance of $397 is Due`;
 
   const htmlBody = `
     <div style="font-family:'Nunito Sans',Arial,sans-serif;max-width:600px;margin:0 auto;background:#fff;border-radius:12px;overflow:hidden;box-shadow:0 4px 24px rgba(0,0,0,0.08);">
       <div style="background:linear-gradient(135deg,#3a5a3a 0%,#5a7a5a 100%);padding:40px;text-align:center;">
-        <h1 style="margin:0 0 8px;color:white;font-size:26px;font-weight:700;">R.E.C.L.A.I.M. Balance Reminder</h1>
+        <h1 style="margin:0 0 8px;color:white;font-size:26px;font-weight:700;">6 Habits in 6 Weeks Balance Reminder</h1>
         <p style="margin:0;color:rgba(255,255,255,0.85);font-size:15px;">Mind &amp; Body Reset with Lee Anne</p>
       </div>
       <div style="padding:36px 40px;">
         <p style="color:#4a4a4a;font-size:16px;margin:0 0 16px;">Hi ${firstName},</p>
-        <p style="color:#4a4a4a;font-size:16px;margin:0 0 16px;">I hope you're enjoying your R.E.C.L.A.I.M. journey so far! This is a friendly reminder that your remaining program balance is due.</p>
+        <p style="color:#4a4a4a;font-size:16px;margin:0 0 16px;">I hope you're enjoying your 6 Habits in 6 Weeks journey so far! This is a friendly reminder that your remaining program balance is due.</p>
         <div style="background:#f9f5f0;border-left:4px solid #c9a96e;padding:20px 24px;margin:24px 0;border-radius:0 8px 8px 0;">
           <p style="margin:0 0 6px;font-size:15px;font-weight:700;color:#3a5a3a;">Balance Due</p>
           <p style="margin:0;font-size:28px;font-weight:700;color:#c9a96e;">$397</p>
-          <p style="margin:6px 0 0;font-size:13px;color:#6a6a6a;">Remaining balance for your 6-session R.E.C.L.A.I.M. program</p>
+          <p style="margin:6px 0 0;font-size:13px;color:#6a6a6a;">Remaining balance for your 6-session 6 Habits in 6 Weeks program</p>
         </div>
         <p style="color:#4a4a4a;font-size:15px;">You can pay securely online using the button below:</p>
         <div style="text-align:center;margin:28px 0;">
@@ -460,7 +460,7 @@ export async function sendBalanceReminderEmail(params: {
   const textBody = [
     `Hi ${firstName},`,
     ``,
-    `This is a friendly reminder that your R.E.C.L.A.I.M. program balance of $397 is due.`,
+    `This is a friendly reminder that your 6 Habits in 6 Weeks program balance of $397 is due.`,
     ``,
     `Pay securely here: ${paymentUrl}`,
     ``,

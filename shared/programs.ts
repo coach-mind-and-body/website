@@ -27,8 +27,8 @@ export type ProgramDefinition = {
 export const PROGRAMS: Record<ProgramId, ProgramDefinition> = {
   reclaim: {
     id: "reclaim",
-    label: "R.E.C.L.A.I.M.",
-    blurb: "Six coaching sessions, and the R.E.C.L.A.I.M. emails.",
+    label: "6 Habits in 6 Weeks",
+    blurb: "Six coaching sessions, and the 6 Habits in 6 Weeks emails.",
     sequenceId: "reclaim_6_week",
     sessionCount: 6,
     collectsPayment: true,
@@ -89,7 +89,7 @@ export function sequenceForProgram(
 }
 
 export type WelcomeProgramCopy = {
-  /** Used in the subject and headline. Reclaim stays "R.E.C.L.A.I.M." */
+  /** Used in the subject and headline. */
   subjectName: string;
   /** HTML after "welcome you to ". */
   bodyFragmentHtml: string;
@@ -119,9 +119,9 @@ export function welcomeProgramCopy(program: ProgramId): WelcomeProgramCopy {
   switch (program) {
     case "reclaim":
       return {
-        subjectName: "R.E.C.L.A.I.M.",
-        bodyFragmentHtml: "the <strong>R.E.C.L.A.I.M. program</strong>",
-        bodyFragmentText: "R.E.C.L.A.I.M.",
+        subjectName: "6 Habits in 6 Weeks",
+        bodyFragmentHtml: "the <strong>6 Habits in 6 Weeks program</strong>",
+        bodyFragmentText: "6 Habits in 6 Weeks",
       };
     case "fpu":
       return {

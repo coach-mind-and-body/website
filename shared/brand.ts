@@ -12,7 +12,7 @@ export function absoluteUrl(path = "/"): string {
 
 export const BRAND = {
   name: "Mind and Body Reset Coaching",
-  tagline: "Reclaim Your Body. Rewire Your Mind. Reset Your Life.",
+  tagline: "Rewire Your Mind. Reset Your Body. Restore Your Life.",
   coachName: "Lee Anne",
   coachFullName: "Lee Anne Chapman",
   website: SITE_URL,

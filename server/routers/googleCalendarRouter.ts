@@ -72,7 +72,7 @@ export const googleCalendarRouter = router({
       const calEvent = await createCalendarEventWithMeet({
         adminUserId: ctx.user!.id,
         summary: `Mind & Body Reset Coaches — Session ${session.sessionNumber} with ${client?.name ?? "Client"}`,
-        description: `Coaching session ${session.sessionNumber} of 6 for the R.E.C.L.A.I.M. program.`,
+        description: `Coaching session ${session.sessionNumber} of 6 for the 6 Habits in 6 Weeks program.`,
         startTime: input.scheduledAt,
         durationMinutes: input.durationMinutes,
         attendeeEmail: client?.email ?? undefined,

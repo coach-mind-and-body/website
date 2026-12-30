@@ -133,9 +133,9 @@ export default function Home() {
                   lineHeight: 1.25,
                 }}
               >
-                Reclaim Your Body.<br />
                 Rewire Your Mind.<br />
-                Reset Your Life.
+                Reset Your Body.<br />
+                Restore Your Life.
               </h1>
               <p className="text-base font-semibold mb-3" style={{ color: "oklch(0.35 0.04 148)", maxWidth: "420px" }}>
                 Mind and body coach for women over 40 — hormones, food noise, and habits that last.
@@ -250,7 +250,7 @@ export default function Home() {
                 <p>As a certified life and health coach, I've learned tools that felt hidden, but have <strong style={{ color: "oklch(0.20 0.015 50)" }}>changed everything</strong>: my health, my weight, and even my relationships.</p>
                 <p>I'm passionate — some say obsessed, <em>ahem</em> — with helping <strong style={{ color: "oklch(0.20 0.015 50)" }}>YOU</strong> learn these same tools. I don't want you spending another sleepless night feeling shame, or spiraling in an unnecessary hot flash.</p>
                 <p>Our goal is not just a smaller body, but a <strong style={{ color: "oklch(0.42 0.09 140)" }}>steadier mind, stronger confidence, and a life that finally feels like yours again.</strong></p>
-                <p className="font-bold text-lg italic" style={{ fontFamily: "'Cormorant Garamond', serif", color: "oklch(0.55 0.11 72)" }}>Let's reclaim your life, your health, and most importantly, your zest and joy!</p>
+                <p className="font-bold text-lg italic" style={{ fontFamily: "'Cormorant Garamond', serif", color: "oklch(0.55 0.11 72)" }}>Let's restore your life, your health, and most importantly, your zest and joy!</p>
               </div>
               <Link href="/about" className="inline-flex items-center gap-2 font-bold text-sm mt-8" style={{ color: "oklch(0.55 0.11 72)" }}>
                 Read My Full Story <ChevronRight size={16} />
@@ -401,13 +401,13 @@ export default function Home() {
                 <span className="text-base line-through" style={{ color: "oklch(0.52 0.015 50)" }}>${PROGRAM.originalPrice}</span>
               </div>
               <p className="text-sm leading-relaxed mb-5" style={{ color: "oklch(0.42 0.015 50)" }}>
-                Experience transformation and empowerment. Unleash your full potential and reclaim control over your mind and body.
+                Experience transformation and empowerment. Unleash your full potential and restore calm in your mind and body.
               </p>
               <Link
                 href="/reclaim"
                 className="btn-dark inline-flex items-center gap-2 text-sm"
               >
-                Learn About Reclaim Program <ArrowRight size={14} />
+                Learn About 6 Habits in 6 Weeks <ArrowRight size={14} />
               </Link>
             </div>
           </div>
@@ -507,7 +507,7 @@ All Posts <ChevronRight size={16} />
             className="font-bold mb-4"
             style={{ fontFamily: "'Cormorant Garamond', serif", fontSize: "clamp(1.8rem, 3.5vw, 2.8rem)", color: "oklch(0.20 0.015 50)" }}
           >
-            Ready to Reclaim Your Life?
+            Ready to Restore Your Life?
           </h2>
           <p className="text-base mb-8 leading-relaxed" style={{ color: "oklch(0.45 0.015 50)" }}>
             Book a free 30-minute discovery call with Lee Anne. No pressure, no commitment — just a real conversation about where you are and where you want to be.

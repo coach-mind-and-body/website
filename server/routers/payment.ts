@@ -30,15 +30,15 @@ function planConfig(kickstart: boolean, plan: "full" | "deposit") {
   if (plan === "deposit") {
     return {
       amount: quote.depositCents,
-      label: "R.E.C.L.A.I.M. 6-Week Mind & Body Reset Coaches — Non-Refundable Deposit",
+      label: "6 Habits in 6 Weeks — Non-Refundable Deposit",
       desc: `Non-refundable deposit to secure your spot. Balance of $${quote.balancePrice} due before Session 1.`,
     };
   }
   return {
     amount: quote.fullCents,
     label: kickstart
-      ? "R.E.C.L.A.I.M. 6-Week — New Year's Kickstart"
-      : "R.E.C.L.A.I.M. 6-Week Mind & Body Reset Coaches — Full Payment",
+      ? "New Year's Kickstart — 6 Habits in 6 Weeks"
+      : "6 Habits in 6 Weeks — Full Payment",
     desc: "Full enrollment in the 6-Week Mind & Body Reset Coaches program. Includes 6 private 50-minute coaching sessions with Lee Anne.",
   };
 }
@@ -261,7 +261,7 @@ export const paymentRouter = router({
             ? reclaimQuote(true).balanceCents
             : reclaimQuote(false).balanceCents,
           product_data: {
-            name: "R.E.C.L.A.I.M. 6-Week Mind & Body Reset Coaches — Balance Payment",
+            name: "6 Habits in 6 Weeks — Balance Payment",
             description: "Remaining balance for your 6-Week Mind & Body Reset Coaches program.",
           },
         },

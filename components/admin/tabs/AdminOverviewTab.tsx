@@ -13,7 +13,7 @@ const KIND_STYLES: Record<string, { label: string; bg: string; color: string }> 
     color: "oklch(0.45 0.12 65)",
   },
   reclaim: {
-    label: "RECLAIM",
+    label: "6 Habits",
     bg: "oklch(0.92 0.04 148)",
     color: "oklch(0.38 0.10 148)",
   },
@@ -148,7 +148,7 @@ export function AdminOverviewTab({ onEnrollLead }: AdminOverviewTabProps) {
               Google Calendar
             </h3>
             <p className="text-xs mt-0.5" style={{ color: "oklch(0.52 0.015 50)" }}>
-              All timed meetings from your connected calendar (discovery, RECLAIM, FPU, and other) — last 3 days
+              All timed meetings from your connected calendar (discovery, 6 Habits, FPU, and other) — last 3 days
               through next 45 days.
             </p>
           </div>

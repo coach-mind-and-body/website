@@ -12,7 +12,7 @@ import { useGoogleAnalytics } from "@/hooks/useGoogleAnalytics";
 
 
 const RECLAIM_LETTERS = [
-  { letter: "R", word: "Reclaim", desc: "Take back ownership of your body and your story." },
+  { letter: "R", word: "Restore", desc: "Take back ownership of your body and your story." },
   { letter: "E", word: "Empower", desc: "Build the mindset tools that make lasting change possible." },
   { letter: "C", word: "Connect", desc: "Reconnect with your body's signals and your own wisdom." },
   { letter: "L", word: "Live", desc: "Stop surviving and start truly living in your body." },
@@ -34,7 +34,7 @@ const WHAT_INCLUDED = [
 const FAQ = [
   {
     q: "Is this a diet program?",
-    a: "No. R.E.C.L.A.I.M. is a coaching program focused on the mind-body connection. We don't give you a meal plan or tell you what to eat. Instead, we work on the thoughts, beliefs, and patterns that are keeping you stuck — which is what actually creates lasting change.",
+    a: "No. 6 Habits in 6 Weeks is a coaching program focused on the mind-body connection. We don't give you a meal plan or tell you what to eat. Instead, we work on the thoughts, beliefs, and patterns that are keeping you stuck — which is what actually creates lasting change.",
   },
   {
     q: "What if I've tried everything and nothing has worked?",
@@ -83,7 +83,7 @@ export default function Reclaim() {
             {PROGRAM.fullName}
           </h1>
           <p className="text-xl italic mb-6" style={{ fontFamily: "'Cormorant Garamond', serif", color: "oklch(0.72 0.12 75)" }}>
-            Experience transformation and empowerment. Unleash your full potential and reclaim control over your mind and body.
+            Experience transformation and empowerment. Unleash your full potential and restore calm in your mind and body.
           </p>
           <div className="flex flex-wrap items-center justify-center gap-4 mb-8">
             <div className="text-center">
@@ -213,7 +213,7 @@ export default function Reclaim() {
       <section className="py-16 text-center" style={{ background: "oklch(0.38 0.10 148)" }}>
         <div className="container max-w-xl mx-auto">
           <h2 className="font-bold mb-4" style={{ fontFamily: "'Cormorant Garamond', serif", fontSize: "clamp(1.8rem, 3.5vw, 2.6rem)", color: "oklch(0.97 0.008 10)" }}>
-            Ready to Reclaim Your Life?
+            Ready to Restore Your Life?
           </h2>
           <p className="text-base mb-8" style={{ color: "oklch(0.85 0.03 148)" }}>
             Limited spots available. Enroll today or book a free call to learn more.

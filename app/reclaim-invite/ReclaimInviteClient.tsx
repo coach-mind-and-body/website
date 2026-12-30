@@ -51,7 +51,7 @@ function buildBookHref(): string {
 }
 
 const RECLAIM_MECHANISM = [
-  { letter: "R", word: "Reclaim", desc: "ownership of your body and story" },
+  { letter: "R", word: "Restore", desc: "ownership of your body and story" },
   { letter: "E", word: "Empower", desc: "mindset tools that last" },
   { letter: "C", word: "Connect", desc: "to your body's real signals" },
   { letter: "L", word: "Live", desc: "instead of surviving the day" },

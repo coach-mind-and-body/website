@@ -219,7 +219,7 @@ export const messagingRouter = router({
 
           if (enrollment?.enrolledAt) {
             reminders.push({
-              label: "Reclaim client — active enrollment",
+              label: "6 Habits client — active enrollment",
               date: enrollment.enrolledAt,
               type: "reclaim",
             });

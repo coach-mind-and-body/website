@@ -402,7 +402,7 @@ export default function FeelGreat() {
               </Link>{" "}
               guide, or explore{" "}
               <Link href="/reclaim" className="font-semibold underline" style={{ color: "oklch(0.38 0.10 148)" }}>
-                R.E.C.L.A.I.M. 1:1 coaching
+                6 Habits in 6 Weeks 1:1 coaching
               </Link>{" "}
               when you want personalized habits — not another plan you abandon by Monday.
             </p>

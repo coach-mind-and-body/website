@@ -1561,7 +1561,7 @@ export function AdminNewsletterTab() {
                 className="mt-1"
               />
               <span>
-                <span className="text-sm font-semibold">Exclude enrolled R.E.C.L.A.I.M. clients</span>
+                <span className="text-sm font-semibold">Exclude enrolled 6 Habits in 6 Weeks clients</span>
                 <span className="block text-xs mt-0.5" style={{ color: "oklch(0.52 0.015 50)" }}>
                   Recommended for prospect-style emails.
                 </span>

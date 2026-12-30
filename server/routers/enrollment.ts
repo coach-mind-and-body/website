@@ -353,7 +353,7 @@ export const enrollmentRouter = router({
               currency: "usd",
               unit_amount: 39700,
               product_data: {
-                name: "R.E.C.L.A.I.M. 6-Week Mind & Body Reset Coaches — Balance Payment",
+                name: "6 Habits in 6 Weeks — Balance Payment",
                 description: "Remaining balance for your 6-Week Mind & Body Reset Coaches program.",
               },
             },

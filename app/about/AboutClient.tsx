@@ -95,10 +95,10 @@ export default function About() {
             }}
           >
             <span className="block mb-1" style={{ color: "oklch(0.22 0.02 160)" }}>
-              Reclaim Your Body.
+              Rewire Your Mind.
             </span>
             <span className="block" style={{ color: "oklch(0.38 0.10 148)" }}>
-              Rewire Your Mind. Reset Your Life.
+              Reset Your Body. Restore Your Life.
             </span>
           </p>
           <p className="text-lg leading-relaxed" style={{ color: "oklch(0.45 0.02 160)", maxWidth: "560px", margin: "0 auto" }}>
@@ -174,7 +174,7 @@ export default function About() {
       <section className="py-20 text-center" style={{ background: "oklch(0.97 0.008 10)" }}>
         <div className="container max-w-2xl mx-auto">
           <h2 className="font-bold mb-4" style={{ fontFamily: "'Cormorant Garamond', serif", fontSize: "clamp(1.8rem, 3.5vw, 2.6rem)", color: "oklch(0.22 0.02 160)" }}>
-            Ready to Reclaim Your Life?
+            Ready to Restore Your Life?
           </h2>
           <p className="text-base mb-8" style={{ color: "oklch(0.45 0.02 160)" }}>
             Book a free 30-minute discovery call and find out if our coaching is the right fit for you.

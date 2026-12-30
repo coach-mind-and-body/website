@@ -359,7 +359,7 @@ export default function InsulinHubClient() {
             <div className="flex flex-wrap gap-3 justify-center">
               <Link href="/reclaim">
                 <Button className="rounded-full h-12 px-8 bg-[oklch(0.72_0.12_75)] text-[oklch(0.22_0.02_160)] hover:opacity-90 font-bold">
-                  Explore R.E.C.L.A.I.M.
+                  Explore 6 Habits in 6 Weeks
                 </Button>
               </Link>
               <Link href="/unicity">
@@ -468,7 +468,7 @@ export default function InsulinHubClient() {
               Ready for support that includes body and mind?
             </h2>
             <p className="mb-8 text-lg" style={{ color: "oklch(0.42 0.02 160)" }}>
-              Start with a free call or the quiz — then decide if R.E.C.L.A.I.M. is the right next step.
+              Start with a free call or the quiz — then decide if 6 Habits in 6 Weeks is the right next step.
             </p>
             <div className="flex flex-wrap gap-3 justify-center">
               <Link href="/book">

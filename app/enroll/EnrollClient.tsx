@@ -181,7 +181,7 @@ export default function Enroll() {
               This offer has ended
             </h1>
             <p className="text-base mb-8" style={{ color: "oklch(0.45 0.02 160)" }}>
-              The private $597 New Year&apos;s Kickstart rate closed Friday, January 29, 2027 at 11:59 PM MT. The 6-week RECLAIM program is still available at the regular price, and we would love to talk it through with you.
+              The private $597 New Year&apos;s Kickstart rate closed Friday, January 29, 2027 at 11:59 PM MT. 6 Habits in 6 Weeks is still available at the regular price, and we would love to talk it through with you.
             </p>
             <Link href="/book" className="inline-flex items-center justify-center px-6 py-3 rounded-full font-bold text-sm" style={{ background: "oklch(0.72 0.12 75)", color: "oklch(0.22 0.02 160)" }}>
               Book a free call
@@ -205,7 +205,7 @@ export default function Enroll() {
             Join the {PROGRAM.fullName}
           </h1>
           <p className="text-base" style={{ color: "oklch(0.65 0.02 160)" }}>
-            Secure your spot and take the first step toward reclaiming your mind and body.
+            Secure your spot and take the first step toward restoring your mind and body.
           </p>
           {/* Step indicator */}
           <div className="flex items-center justify-center gap-3 mt-8">
@@ -350,7 +350,7 @@ export default function Enroll() {
                   <CheckCircle2 size={20} style={{ color: "oklch(0.38 0.10 148)" }} />
                   <div>
                     <p className="font-bold text-sm" style={{ color: "oklch(0.22 0.02 160)" }}>Payment Confirmed!</p>
-                    <p className="text-xs" style={{ color: "oklch(0.45 0.02 160)" }}>Welcome to R.E.C.L.A.I.M. Now let's book your first session.</p>
+                    <p className="text-xs" style={{ color: "oklch(0.45 0.02 160)" }}>Welcome to 6 Habits in 6 Weeks. Now let's book your first session.</p>
                   </div>
                 </div>
               )}
@@ -358,11 +358,11 @@ export default function Enroll() {
                 Book Your First Session
               </h2>
               <p className="text-center text-sm mb-8" style={{ color: "oklch(0.55 0.02 160)" }}>
-                Select a date and time for Session 1 of your 6-Week R.E.C.L.A.I.M. program.
+                Select a date and time for Session 1 of your 6 Habits in 6 Weeks program.
               </p>
               <div className="rounded-2xl overflow-hidden shadow-lg" style={{ border: "1px solid oklch(0.90 0.01 160)" }}>
                 <div className="flex items-center gap-2 px-5 py-3" style={{ background: "oklch(0.22 0.02 160)" }}>
-                  <span className="text-sm font-bold" style={{ color: "oklch(0.72 0.12 75)" }}>R.E.C.L.A.I.M. Session 1 — 50 Minutes</span>
+                  <span className="text-sm font-bold" style={{ color: "oklch(0.72 0.12 75)" }}>6 Habits in 6 Weeks Session 1 — 50 Minutes</span>
                 </div>
                 <iframe
                   src={GOOGLE_CALENDAR.reclaimSession}
@@ -370,7 +370,7 @@ export default function Enroll() {
                   width="100%"
                   height="600"
                   frameBorder="0"
-                  title="Book R.E.C.L.A.I.M. Session 1"
+                  title="Book 6 Habits in 6 Weeks Session 1"
                 />
               </div>
               <p className="text-center text-xs mt-4" style={{ color: "oklch(0.55 0.02 160)" }}>

@@ -1,5 +1,5 @@
 /**
- * Snack Hack list → R.E.C.L.A.I.M. offer (2 emails).
+ * Snack Hack list → 6 Habits in 6 Weeks offer (2 emails).
  * Brand-safe, high-trust, clear conversion path.
  * Footer/unsubscribe injected by sendMarketingEmail via <!--UNSUB_FOOTER-->.
  */
@@ -45,7 +45,7 @@ function ctaBlock(label: string, href: string = CTA_JOIN) {
 }
 
 /**
- * Email 1 — honor the free tool, name the natural next step, invite to RECLAIM.
+ * Email 1 — honor the free tool, name the natural next step, invite to 6 Habits in 6 Weeks.
  */
 export function getSnackHackReclaimOfferEmail1(firstName: string) {
   const name = firstName?.trim() || "friend";
@@ -71,14 +71,14 @@ export function getSnackHackReclaimOfferEmail1(firstName: string) {
         </div>
         <p>That’s not failure. That’s wisdom. A guide can teach the pause. <strong>Private coaching</strong> helps you rewire the patterns underneath — daytime habits, midlife stress, food noise, and the story you tell yourself at 9pm.</p>
         <p>That’s why I created <strong>${PROGRAM.name}</strong> — the ${PROGRAM.fullName}: six private sessions designed for women in this season of life who want structure, accountability, and a plan that fits <em>their</em> body and schedule.</p>
-        <p style="margin:0 0 4px;font-weight:700;color:#5a3e28;">Inside R.E.C.L.A.I.M. we work on:</p>
+        <p style="margin:0 0 4px;font-weight:700;color:#5a3e28;">Inside 6 Habits in 6 Weeks we work on:</p>
         <ul style="margin:8px 0 0;padding-left:20px;line-height:1.75;color:#4a4a4a;">
           <li>Quieting food noise with tools you can actually use</li>
           <li>Habits and evenings that feel calmer, not stricter</li>
           <li>Midlife-aware support (hormones, energy, identity — not another crash plan)</li>
           <li>Real accountability between sessions so you don’t carry it alone</li>
         </ul>
-        ${ctaBlock("Explore R.E.C.L.A.I.M.")}
+        ${ctaBlock("Explore 6 Habits in 6 Weeks")}
         <p style="text-align:center;margin:0 0 8px;font-size:14px;color:#6a6a6a;">
           Or read the full program details first:
           <a href="${CTA_DETAILS}" style="color:#c9a96e;font-weight:700;">mindandbodyresetcoach.com/reclaim</a>
@@ -86,8 +86,8 @@ export function getSnackHackReclaimOfferEmail1(firstName: string) {
         <p>If you’re not ready, keep using the Snack Hack. You’re still welcome here. And if a question is sitting on your heart, you can simply reply to this email — I read them.</p>
         ${signOff()}
         <p style="margin-top:20px;padding-top:16px;border-top:1px solid #f0e8e4;font-size:14px;color:#6a6a6a;line-height:1.55;">
-          <strong style="color:#5a3e28;">P.S.</strong> You don’t have to choose between “free tips forever” and “figure it out alone.” R.E.C.L.A.I.M. is the supported middle path — 6 weeks, 1:1, clear next steps.
-          ${ctaBlock("See if R.E.C.L.A.I.M. is a fit")}
+          <strong style="color:#5a3e28;">P.S.</strong> You don’t have to choose between “free tips forever” and “figure it out alone.” 6 Habits in 6 Weeks is the supported middle path — 6 weeks, 1:1, clear next steps.
+          ${ctaBlock("See if 6 Habits in 6 Weeks is a fit")}
         </p>
       </div>
       <!--UNSUB_FOOTER-->
@@ -101,7 +101,7 @@ export function getSnackHackReclaimOfferEmail1(firstName: string) {
 export function getSnackHackReclaimOfferEmail2(firstName: string) {
   const name = firstName?.trim() || "friend";
   return {
-    subject: `When you're ready: R.E.C.L.A.I.M. (${PROGRAM.depositPrice ? `from $${PROGRAM.depositPrice}` : `$${PROGRAM.fullPrice}`})`,
+    subject: `When you're ready: 6 Habits in 6 Weeks (${PROGRAM.depositPrice ? `from $${PROGRAM.depositPrice}` : `$${PROGRAM.fullPrice}`})`,
     preview: `$${PROGRAM.fullPrice} full · or $${PROGRAM.depositPrice} to hold your seat · 6 private sessions`,
     html: `
     <div style="${shell.wrap}">
@@ -115,7 +115,7 @@ export function getSnackHackReclaimOfferEmail2(firstName: string) {
         <p>I wrote a few days ago about the Snack Hack and the women who want a little more than a PDF in their corner.</p>
         <p>This is the simple version of the next step — so you can decide with a clear head.</p>
 
-        <p style="margin:0 0 6px;font-weight:700;color:#5a3e28;font-size:17px;">What R.E.C.L.A.I.M. is</p>
+        <p style="margin:0 0 6px;font-weight:700;color:#5a3e28;font-size:17px;">What 6 Habits in 6 Weeks is</p>
         <p style="margin-top:0;">A <strong>6-week, 1:1 coaching program</strong> with me for midlife women who want calmer evenings, quieter food noise, and habits that stick — without another extreme plan.</p>
 
         <div style="${shell.box}">
@@ -135,7 +135,7 @@ export function getSnackHackReclaimOfferEmail2(firstName: string) {
           <span style="font-size:13px;color:#6a6a6a;">(balance of $${PROGRAM.balancePrice} before Session 1)</span></p>
         </div>
 
-        ${ctaBlock("Join R.E.C.L.A.I.M. — choose full or deposit")}
+        ${ctaBlock("Join 6 Habits in 6 Weeks — choose full or deposit")}
 
         <p style="text-align:center;font-size:14px;color:#6a6a6a;margin:0 0 20px;">
           Prefer to read first?
@@ -154,7 +154,7 @@ export function getSnackHackReclaimOfferEmail2(firstName: string) {
           <li>You want to keep practicing with the Snack Hack for now</li>
           <li>The timing truly isn’t right (health, family, capacity)</li>
         </ul>
-        <p>Either way, you belong here. The door to R.E.C.L.A.I.M. stays clear when you’re ready.</p>
+        <p>Either way, you belong here. The door to 6 Habits in 6 Weeks stays clear when you’re ready.</p>
 
         ${ctaBlock("Yes — I’m ready to join")}
 
@@ -162,7 +162,7 @@ export function getSnackHackReclaimOfferEmail2(firstName: string) {
 
         ${signOff()}
         <p style="margin-top:20px;padding-top:16px;border-top:1px solid #f0e8e4;font-size:14px;color:#6a6a6a;line-height:1.55;">
-          <strong style="color:#5a3e28;">P.S.</strong> The Snack Hack was never “less than.” It was the start. R.E.C.L.A.I.M. is for the season when you want a partner for the deeper reset —
+          <strong style="color:#5a3e28;">P.S.</strong> The Snack Hack was never “less than.” It was the start. 6 Habits in 6 Weeks is for the season when you want a partner for the deeper reset —
           <a href="${CTA_JOIN}" style="color:#c9a96e;font-weight:700;">secure your spot here</a> (full pay or $${PROGRAM.depositPrice} deposit).
         </p>
       </div>
