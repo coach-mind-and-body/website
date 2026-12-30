@@ -1,7 +1,12 @@
 import { describe, expect, it } from "vitest";
 import {
   BELLY_RESET_COPY,
+  BELLY_RESET_DAYS,
   BELLY_RESET_DEFAULT_START,
+  BELLY_RESET_INCLUDED,
+  BELLY_RESET_TRACK_PREVIEW,
+  DEFAULT_RAMP_GOALS,
+  bellyResetCopyLooksUnfinished,
   BELLY_RESET_FIVE_FOR_FIVE_TAG,
   BELLY_RESET_SEGMENT,
   RAMP_DEFAULT_END,
@@ -121,7 +126,8 @@ describe("paid enrollment gate", () => {
 describe("checkout fail-closed", () => {
   it("stays closed without a Stripe secret", () => {
     expect(isBellyResetStripeConfigured("")).toBe(false);
-    expect(bellyResetCheckoutClosedMessage()).toMatch(/Stripe is configured/);
+    expect(bellyResetCheckoutClosedMessage()).toMatch(/short pause/);
+    expect(bellyResetCheckoutClosedMessage().toLowerCase()).not.toContain("stripe");
   });
 });
 
@@ -186,12 +192,127 @@ describe("referrals and giveaways", () => {
   });
 });
 
+describe("warm-up emails", () => {
+  it("ships 14 finished daily notes with no unfinished markers", () => {
+    expect(DEFAULT_RAMP_GOALS).toHaveLength(14);
+    const subjects = DEFAULT_RAMP_GOALS.map((goal) => goal.subject);
+    expect(new Set(subjects).size).toBe(14);
+    for (const goal of DEFAULT_RAMP_GOALS) {
+      expect(bellyResetCopyLooksUnfinished(goal.subject, goal.body, goal.weekChallenge)).toBe(false);
+      expect(goal.subject.toLowerCase()).not.toContain("placeholder");
+      expect(goal.body.toLowerCase()).not.toContain("placeholder");
+    }
+    expect(DEFAULT_RAMP_GOALS[0]?.weekChallenge).toContain("Water");
+    expect(DEFAULT_RAMP_GOALS[7]?.weekChallenge).toContain("Movement");
+  });
+
+  it("flags unfinished developer copy before it can be sent", async () => {
+    expect(bellyResetCopyLooksUnfinished("[PLACEHOLDER] Ramp-up Day 1: Water week")).toBe(true);
+    expect(bellyResetCopyLooksUnfinished("Today's note", "[PLACEHOLDER — still drafting]")).toBe(true);
+    expect(bellyResetCopyLooksUnfinished("Warm-up Day 1: a glass of water before coffee")).toBe(false);
+    const { readFileSync } = await import("node:fs");
+    const sender = readFileSync(new URL("../server/bellyReset.ts", import.meta.url), "utf8");
+    expect(sender).toContain("bellyResetCopyLooksUnfinished(goal.subject, goal.body, goal.weekChallenge)");
+    expect(sender).toContain("skipped unfinished warm-up email");
+  });
+});
+
 describe("required landing copy", () => {
   it("keeps Sara Graham, paid CTA, and disclaimers", () => {
     expect(BELLY_RESET_COPY.cta).toContain("$9.99");
+    expect(BELLY_RESET_COPY.hosts).toContain("Lee Anne Chapman");
     expect(BELLY_RESET_COPY.hosts).toContain("Sara Graham");
     expect(BELLY_RESET_COPY.hosts).not.toContain("Sara Chapman");
     expect(BELLY_RESET_COPY.medical).toContain("education, not medical advice");
     expect(JSON.stringify(BELLY_RESET_COPY).toLowerCase()).not.toContain("waist");
+  });
+});
+
+describe("public Belly Reset page", () => {
+  it("keeps visitor-facing copy free of internal notes and the private Kickstart price", async () => {
+    const { readFileSync } = await import("node:fs");
+    const files = [
+      "app/belly-reset/BellyResetClient.tsx",
+      "app/belly-reset/BellyResetMemberHub.tsx",
+      "app/belly-reset/page.tsx",
+      "components/FormHoneypot.tsx",
+      "shared/bellyReset.ts",
+      "server/emails/bellyReset.ts",
+      "server/emails/bellyResetExtras.ts",
+      "server/bellyResetCheckout.ts",
+    ];
+    const visible = files
+      .map((file) => readFileSync(new URL(`../${file}`, import.meta.url), "utf8"))
+      .join("\n")
+      .replace(/placeholder=(["'`])[\s\S]*?\1/g, "")
+      .replace(/placeholder=\{[^}]+\}/g, "");
+    for (const banned of ["Admin", "placeholder", "Stripe only", "editable", "$597"]) {
+      expect(visible, `public copy should not include ${banned}`).not.toContain(banned);
+    }
+    expect(visible).toContain("It's not what you think.");
+    expect(visible).toContain("Lee Anne Chapman");
+    expect(visible).toContain("Sara Graham");
+    const publicPage = readFileSync(new URL("../app/belly-reset/BellyResetClient.tsx", import.meta.url), "utf8");
+    expect(publicPage).not.toContain("doors are open");
+    expect(publicPage).not.toContain("Day 0/1 scorecard");
+    expect(publicPage).not.toContain("Day 5 scorecard");
+  });
+
+  it("hides day truths and actions on the public sales page", async () => {
+    const { readFileSync } = await import("node:fs");
+    const publicPage = readFileSync(new URL("../app/belly-reset/BellyResetClient.tsx", import.meta.url), "utf8");
+    const publicCopy = [
+      publicPage,
+      JSON.stringify(BELLY_RESET_COPY),
+      JSON.stringify(BELLY_RESET_INCLUDED),
+      JSON.stringify(BELLY_RESET_TRACK_PREVIEW),
+    ]
+      .join("\n")
+      .toLowerCase();
+
+    expect(publicPage).not.toContain("day.truth");
+    expect(publicPage).not.toContain("day.practice");
+    expect(publicPage).not.toContain("Revealed on Day");
+    expect(publicPage).toContain("BELLY_RESET_COPY.dayUnlock");
+    expect(publicPage).toContain('href="#signup"');
+    expect(BELLY_RESET_COPY.dayUnlock).toBe("Join now to unlock");
+    expect(publicPage).toContain("BELLY_RESET_COPY.dayLockCuriosity");
+    expect(BELLY_RESET_COPY.dayLockCuriosity).toContain("truth behind each myth");
+
+    for (const giveaway of [
+      "fiber gap",
+      "food noise",
+      "other half",
+      "smarter minutes",
+      "your sleep",
+      "fiber gap test",
+      "10-minute pause",
+      "japanese walk",
+    ]) {
+      expect(publicCopy, `public sales page should not give away ${giveaway}`).not.toContain(giveaway);
+    }
+  });
+
+  it("keeps the full day truths and actions for paying members", async () => {
+    const { readFileSync } = await import("node:fs");
+    expect(BELLY_RESET_DAYS.map((day) => day.truth)).toEqual([
+      "It's not protein. It's your fiber gap.",
+      "It's not willpower. It's food noise.",
+      "It's not eating less. It's eating the other half.",
+      "It's not more steps. It's smarter minutes.",
+      "It's not your age. It's your sleep.",
+    ]);
+    expect(BELLY_RESET_DAYS.map((day) => day.practice)).toEqual([
+      "Fiber Gap Test",
+      "10-Minute Pause",
+      "Full Plate: protein + fiber + color",
+      "30-min Japanese walk + 2 strength moves",
+      "Phone down 30 min before bed + rescore",
+    ]);
+    const memberHub = readFileSync(new URL("../app/belly-reset/BellyResetMemberHub.tsx", import.meta.url), "utf8");
+    const emails = readFileSync(new URL("../server/emails/bellyReset.ts", import.meta.url), "utf8");
+    expect(memberHub).toContain("day.practice");
+    expect(emails).toContain("day.truth");
+    expect(emails).toContain("day.practice");
   });
 });

@@ -1,39 +1,70 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
+import Image from "next/image";
 import Link from "next/link";
-import { BRAND } from "@shared/brand";
+import { Droplets, Lock, Sparkles } from "lucide-react";
 import {
   BELLY_RESET_CLAIM_KEY,
   BELLY_RESET_COPY,
   BELLY_RESET_DAYS,
+  BELLY_RESET_DISCOVERIES,
+  BELLY_RESET_FAQ,
+  BELLY_RESET_FEELINGS,
+  BELLY_RESET_INCLUDED,
+  BELLY_RESET_TRACK_PREVIEW,
   BELLY_TYPE_LABELS,
-  SCORECARD_PROMPTS,
   emptyCheckins,
-  emptyScorecard,
   formatBellyResetRange,
   formatRampRange,
-  isFiveForFive,
   parseBellyType,
   parseCheckins,
-  scorecardTotal,
   type BellyResetCheckins,
-  type Daily3Key,
-  type Scorecard,
-  type ScorecardKey,
 } from "@shared/bellyReset";
-import { BELLY_RESET_PRICE_USD, KICKSTART_NAME, RECLAIM_KICKSTART_PRICE, RECLAIM_LIST_PRICE } from "@shared/programPricing";
+import { BELLY_RESET_PRICE_USD } from "@shared/programPricing";
 import { trpc } from "@/lib/trpc";
 import { FormHoneypot } from "@/components/FormHoneypot";
+import SiteNav from "@/components/SiteNav";
+import SiteFooter from "@/components/SiteFooter";
 import { useMetaPixel } from "@/hooks/useMetaPixel";
 import { getMetaParams, generateMetaEventId } from "@/hooks/useMetaParams";
 import { useGoogleAnalytics } from "@/hooks/useGoogleAnalytics";
 import { toast } from "sonner";
+import BellyResetMemberHub from "./BellyResetMemberHub";
 
 const GREEN = "#305927";
 const GOLD = "#ca9c4e";
-const CLAY = "#c47a6a";
+const ROSE = "#c47a6a";
 const CREAM = "#FDFBF7";
+
+const DAY_PHOTOS = [
+  { src: "/belly-reset/belly-reset-day1-fiber.webp", alt: "A woman at a sunlit kitchen table" },
+  { src: "/belly-reset/belly-reset-day2-pause.webp", alt: "A woman pausing with a glass of water" },
+  { src: "/belly-reset/belly-reset-day3-plate.webp", alt: "A colorful plate of food on a kitchen table" },
+  { src: "/belly-reset/belly-reset-day4-walk.webp", alt: "A woman moving through an easy daily routine" },
+  { src: "/belly-reset/belly-reset-day5-sleep.webp", alt: "A woman winding down in the evening" },
+] as const;
+
+const STORIES = [
+  {
+    name: "Chrissy O.",
+    title: "Obsessing over food",
+    quote:
+      "Lee Anne's coaching has changed the way I see myself, and food. I thought obsessing over the next meal was normal. Eating chocolate after every meal was just something I did. The thought of giving up sugar was too scary, so I just existed in the status quo of my busy life. Lee Anne showed me a different way that was do-able and I feel like I've come home to myself. Highly recommend!",
+  },
+  {
+    name: "Sherylee",
+    title: "Ownership of my health",
+    quote:
+      "Lee Anne's coaching goes beyond typical health advice. She helps women step out of the quick-fix mindset and into a long term approach that supports your physical and mental health. You feel empowered to take ownership of your health in a way that lasts.",
+  },
+  {
+    name: "Nicole L.",
+    title: "Feeling like myself again",
+    quote:
+      "My old strategies for feeling my best were working less and less, and I felt frustrated before finding Lee Anne. Working with her has given me clarity around what was truly holding me back from my health goals. Each session leaves me with practical insights and a stronger ability to work with my mind and body. I feel more supported, informed, and like myself again.",
+  },
+] as const;
 
 type Claim = { email: string; firstName: string; claimToken: string; referralCode?: string };
 
@@ -47,48 +78,6 @@ function loadClaim(): Claim | null {
   } catch {
     return null;
   }
-}
-
-function ScoreEditor({
-  title,
-  value,
-  onSave,
-}: {
-  title: string;
-  value: Scorecard;
-  onSave: (next: Scorecard) => void;
-}) {
-  const [draft, setDraft] = useState(value);
-  return (
-    <div>
-      <h3 className="font-bold mb-3" style={{ color: GREEN }}>
-        {title} {scorecardTotal(draft) != null ? `· ${scorecardTotal(draft)}/50` : ""}
-      </h3>
-      {SCORECARD_PROMPTS.map((prompt) => (
-        <label key={prompt.key} className="block mb-2 text-sm">
-          {prompt.label}: {draft[prompt.key]}
-          <input
-            type="range"
-            min={1}
-            max={10}
-            value={draft[prompt.key]}
-            onChange={(e) =>
-              setDraft((prev) => ({ ...prev, [prompt.key]: Number(e.target.value) }))
-            }
-            className="w-full"
-          />
-        </label>
-      ))}
-      <button
-        type="button"
-        onClick={() => onSave(draft)}
-        className="no-print rounded-full px-4 py-2 text-sm font-bold text-white"
-        style={{ background: GREEN }}
-      >
-        Save {title}
-      </button>
-    </div>
-  );
 }
 
 export default function BellyResetClient({
@@ -120,6 +109,7 @@ export default function BellyResetClient({
   const [giveEmail, setGiveEmail] = useState("");
   const [givePosted, setGivePosted] = useState("");
   const [giveLink, setGiveLink] = useState("");
+  const [warmupJoined, setWarmupJoined] = useState(false);
 
   const startDate = publicState?.startDate ?? "2027-01-18";
   const range = formatBellyResetRange(startDate);
@@ -159,7 +149,7 @@ export default function BellyResetClient({
         };
         localStorage.setItem(BELLY_RESET_CLAIM_KEY, JSON.stringify(next));
         setClaim(next);
-        toast.success("Payment confirmed. You're in.");
+        toast.success("You're in. Welcome to the Belly Reset.");
       })
       .catch((err: unknown) => {
         toast.error(err instanceof Error ? err.message : "We could not confirm payment yet.");
@@ -175,17 +165,11 @@ export default function BellyResetClient({
     }
   };
 
-  const toggle = (dayIndex: number, key: Daily3Key) => {
-    const next = parseCheckins(checkins);
-    next.days[dayIndex] = { ...next.days[dayIndex], [key]: !next.days[dayIndex][key] };
-    persist(next);
-  };
-
   async function onPaidSubmit(e: React.FormEvent) {
     e.preventDefault();
     try {
       if (!publicState?.checkoutConfigured) {
-        toast.error(publicState?.checkoutClosedMessage || "Checkout is closed until Stripe is configured.");
+        toast.error(publicState?.checkoutClosedMessage || BELLY_RESET_COPY.checkoutClosed);
         return;
       }
       const eventId = generateMetaEventId();
@@ -218,9 +202,10 @@ export default function BellyResetClient({
         companyWebsite: honeypot,
         formStartedAt,
       });
-      toast.success("You're on the free ramp-up list.");
+      setWarmupJoined(true);
+      toast.success("You're in. We'll send a small daily note for the free warm-up.");
     } catch (err: unknown) {
-      toast.error(err instanceof Error ? err.message : "Could not save ramp-up signup.");
+      toast.error(err instanceof Error ? err.message : "We couldn't save your warm-up signup. Please try again.");
     }
   }
 
@@ -235,188 +220,495 @@ export default function BellyResetClient({
         companyWebsite: honeypot,
         formStartedAt,
       });
-      toast.success("You're entered.");
+      toast.success("You're entered in today's drawing.");
       setGivePosted("");
       setGiveLink("");
     } catch (err: unknown) {
-      toast.error(err instanceof Error ? err.message : "Could not save entry.");
+      toast.error(err instanceof Error ? err.message : "Could not save your entry. Please try again.");
     }
   }
 
-  const five = useMemo(() => isFiveForFive(checkins), [checkins]);
-  const before = checkins.scoreDay1 ?? checkins.scoreDay0;
-  const after = checkins.scoreDay5;
+  const serif = { fontFamily: "'Cormorant Garamond', serif" } as const;
 
   return (
     <div className="min-h-screen" style={{ background: CREAM, color: "#2c3328", fontFamily: "'Nunito Sans', sans-serif" }}>
       <style>{`@media print { .no-print { display: none !important; } body { background: white !important; } }`}</style>
-      <header className="px-4 py-6 flex justify-center no-print">
-        <img src={BRAND.logoUrl} alt={BRAND.name} className="h-16 w-16 rounded-xl object-contain shadow-sm" />
-      </header>
-      <main className="px-4 pb-20">
-        <div className="max-w-3xl mx-auto">
-          <p className="text-center text-xs font-bold tracking-[0.18em] uppercase mb-4 no-print" style={{ color: GOLD }}>
-            $9.99 · 5-day challenge · {range}
-          </p>
-          <h1 className="text-center font-bold leading-[1.12] mb-5" style={{ fontFamily: "'Cormorant Garamond', serif", fontSize: "clamp(2.2rem, 6vw, 3.6rem)", color: GREEN }}>
-            {BELLY_RESET_COPY.headline}
-          </h1>
-          <p className="text-center text-base sm:text-lg leading-relaxed mb-8 max-w-2xl mx-auto" style={{ color: "#4a5546" }}>
-            {BELLY_RESET_COPY.subhead}
-          </p>
-          {bellyType && (
-            <p className="text-center text-sm font-semibold mb-8 no-print" style={{ color: CLAY }}>
-              Your Belly Type: {BELLY_TYPE_LABELS[bellyType]}
-            </p>
-          )}
+      <div className="no-print">
+        <SiteNav />
+      </div>
+      <main className="pb-16">
+        <section className="px-4 pt-10 pb-14">
+          <div className="max-w-5xl mx-auto grid gap-8 lg:grid-cols-2 lg:items-center">
+            <div>
+              <p className="text-xs font-bold tracking-[0.18em] uppercase mb-4" style={{ color: GOLD }}>
+                ${BELLY_RESET_PRICE_USD} · 5-day challenge · {range}
+              </p>
+              <h1 className="font-bold leading-[1.12] mb-3" style={{ ...serif, fontSize: "clamp(2.2rem, 6vw, 3.6rem)", color: GREEN }}>
+                {BELLY_RESET_COPY.headline}
+              </h1>
+              <p className="text-2xl italic mb-4" style={{ ...serif, color: ROSE }}>
+                {BELLY_RESET_COPY.tagline}
+              </p>
+              <p className="text-base sm:text-lg leading-relaxed mb-4" style={{ color: "#4a5546" }}>
+                {BELLY_RESET_COPY.promise}
+              </p>
+              <p className="text-base leading-relaxed mb-6" style={{ color: "#4a5546" }}>
+                {BELLY_RESET_COPY.subhead}
+              </p>
+              {bellyType && (
+                <p className="text-sm font-semibold mb-6 no-print" style={{ color: ROSE }}>
+                  Your Belly Type: {BELLY_TYPE_LABELS[bellyType]}
+                </p>
+              )}
+              <a
+                href="#signup"
+                className="no-print inline-flex w-full sm:w-auto items-center justify-center rounded-full px-8 py-3.5 font-bold text-white"
+                style={{ background: GOLD }}
+              >
+                {BELLY_RESET_COPY.cta}
+              </a>
+              <p className="mt-3 text-sm" style={{ color: "#5b6556" }}>
+                10 minutes a day · with or without GLP-1s
+              </p>
+            </div>
+            <div className="rounded-3xl overflow-hidden shadow-xl">
+              <Image
+                src="/photos/lee-anne-sara.jpg"
+                alt="Lee Anne Chapman and Sara Graham with fresh produce"
+                width={1400}
+                height={1280}
+                priority
+                sizes="(max-width: 1024px) 100vw, 520px"
+                className="w-full h-auto object-cover"
+              />
+            </div>
+          </div>
+        </section>
 
-          <section className="rounded-3xl p-6 mb-10 bg-white" style={{ border: "1px solid #eadfce" }}>
-            <h2 className="text-2xl font-bold mb-2" style={{ fontFamily: "'Cormorant Garamond', serif", color: GREEN }}>
-              Free 2-week ramp-up · {rampRange}
+        <section className="px-4 py-14" style={{ background: "#fff" }}>
+          <div className="max-w-5xl mx-auto grid gap-8 lg:grid-cols-2 lg:items-center">
+            <div className="rounded-3xl overflow-hidden">
+              <Image
+                src="/belly-reset/belly-reset-hero-lifestyle.webp"
+                alt="A woman in a sunlit kitchen holding a glass of water"
+                width={1152}
+                height={864}
+                sizes="(max-width: 1024px) 100vw, 480px"
+                className="w-full h-[420px] object-cover"
+              />
+            </div>
+            <div>
+              <p className="text-xs font-bold tracking-[0.18em] uppercase mb-3" style={{ color: GOLD }}>
+                Who this is for
+              </p>
+              <h2 className="text-3xl font-bold mb-4" style={{ ...serif, color: GREEN }}>
+                For women 45-65 who are doing everything right
+              </h2>
+              <p className="text-base leading-relaxed mb-4" style={{ color: "#4a5546" }}>
+                {BELLY_RESET_COPY.opening}
+              </p>
+              <p className="text-base leading-relaxed mb-5" style={{ color: "#4a5546" }}>
+                Your body changed the rules. Nobody sent you the new rulebook. In five days you'll discover:
+              </p>
+              <ul className="space-y-3">
+                {BELLY_RESET_DISCOVERIES.map((item) => (
+                  <li key={item} className="flex gap-3 text-sm sm:text-base leading-relaxed" style={{ color: "#4a5546" }}>
+                    <Sparkles size={18} className="mt-0.5 shrink-0" style={{ color: GOLD }} />
+                    <span>{item}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          </div>
+        </section>
+
+        <section className="px-4 py-14">
+          <div className="max-w-5xl mx-auto">
+            <p className="text-center text-xs font-bold tracking-[0.18em] uppercase mb-3" style={{ color: GOLD }}>
+              Five days, five myths
+            </p>
+            <h2 className="text-center text-3xl font-bold mb-8" style={{ ...serif, color: GREEN }}>
+              One myth a day. One small action.
             </h2>
-            <p className="text-sm mb-4" style={{ color: "#4a5546" }}>
-              Free ramp-up signup stays open. Paid challenge members start right away: week 1 water, week 2 movement. Placeholder daily actions stay editable in Admin until Lee Anne and Sara finalize them.
+            <div className="grid gap-5">
+              {BELLY_RESET_DAYS.map((day, index) => {
+                const photo = DAY_PHOTOS[index];
+                return (
+                  <article key={day.n} className="rounded-2xl overflow-hidden bg-white grid md:grid-cols-[240px_1fr]" style={{ border: "1px solid #eadfce" }}>
+                    <Image
+                      src={photo.src}
+                      alt={photo.alt}
+                      width={1152}
+                      height={864}
+                      sizes="(max-width: 768px) 100vw, 240px"
+                      className="w-full h-48 md:h-full object-cover"
+                    />
+                    <div className="p-5 sm:p-6">
+                      <p className="text-xs font-bold uppercase tracking-wide mb-1" style={{ color: GOLD }}>
+                        Day {day.n}
+                      </p>
+                      <p className="text-lg sm:text-xl font-bold mb-4" style={{ ...serif, color: GREEN }}>
+                        "{day.myth}"
+                      </p>
+                      <a
+                        href="#signup"
+                        className="no-print inline-flex min-h-11 items-center gap-2 py-2 text-sm font-semibold"
+                        style={{ color: GOLD }}
+                      >
+                        <Lock size={16} aria-hidden="true" className="shrink-0" />
+                        <span>{BELLY_RESET_COPY.dayUnlock}</span>
+                      </a>
+                    </div>
+                  </article>
+                );
+              })}
+            </div>
+            <div className="mt-8 text-center">
+              <p className="text-sm sm:text-base leading-relaxed mb-5 max-w-2xl mx-auto" style={{ color: "#4a5546" }}>
+                {BELLY_RESET_COPY.dayLockCuriosity}
+              </p>
+              <a
+                href="#signup"
+                className="no-print inline-flex w-full sm:w-auto items-center justify-center rounded-full px-8 py-3.5 font-bold text-white"
+                style={{ background: GOLD }}
+              >
+                {BELLY_RESET_COPY.cta}
+              </a>
+            </div>
+          </div>
+        </section>
+
+        <section className="px-4 py-14" style={{ background: "#fff" }}>
+          <div className="max-w-5xl mx-auto">
+            <p className="text-center text-xs font-bold tracking-[0.18em] uppercase mb-3" style={{ color: GOLD }}>
+              What you get
             </p>
-            <form onSubmit={onRampSubmit} className="max-w-md space-y-3 relative no-print">
-              <FormHoneypot value={honeypot} onChange={setHoneypot} />
-              <input required value={firstName} onChange={(e) => setFirstName(e.target.value)} placeholder="First name" className="w-full h-12 px-4 rounded-xl border bg-[#FDFBF7]" />
-              <input required type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="Email address" className="w-full h-12 px-4 rounded-xl border bg-[#FDFBF7]" />
-              <button type="submit" className="w-full h-12 rounded-full font-bold" style={{ border: `1px solid ${GREEN}`, color: GREEN }}>
-                Join the free ramp-up
-              </button>
-            </form>
-          </section>
+            <h2 className="text-center text-3xl font-bold mb-8" style={{ ...serif, color: GREEN }}>
+              Simple days. Real support.
+            </h2>
+            <div className="rounded-3xl overflow-hidden mb-8">
+              <Image
+                src="/photos/lee-anne-table.jpg"
+                alt="A real coaching conversation at the Mind and Body Reset table"
+                width={1400}
+                height={933}
+                sizes="(max-width: 1024px) 100vw, 960px"
+                className="w-full h-56 sm:h-72 object-cover"
+              />
+            </div>
+            <div className="grid gap-4 sm:grid-cols-2">
+              {BELLY_RESET_INCLUDED.map((item) => (
+                <article key={item.title} className="rounded-2xl p-5" style={{ background: CREAM, border: "1px solid #eadfce" }}>
+                  <h3 className="text-lg font-bold mb-2" style={{ ...serif, color: GREEN }}>
+                    {item.title}
+                  </h3>
+                  <p className="text-sm leading-relaxed" style={{ color: "#4a5546" }}>
+                    {item.body}
+                  </p>
+                </article>
+              ))}
+            </div>
+            <p className="mt-6 text-sm leading-relaxed text-center max-w-2xl mx-auto" style={{ color: "#4a5546" }}>
+              {BELLY_RESET_COPY.kickstartPublic}
+            </p>
+          </div>
+        </section>
 
-          <section className="grid gap-4 mb-10">
-            {BELLY_RESET_DAYS.map((day) => (
-              <article key={day.n} className="rounded-2xl p-5 bg-white" style={{ border: "1px solid #eadfce" }}>
-                <p className="text-xs font-bold uppercase tracking-wide mb-1" style={{ color: GOLD }}>Day {day.n}</p>
-                <p className="text-sm mb-1" style={{ color: CLAY }}>"{day.myth}"</p>
-                <h2 className="text-xl font-bold mb-2" style={{ fontFamily: "'Cormorant Garamond', serif", color: GREEN }}>{day.truth}</h2>
-                <p className="text-sm" style={{ color: "#4a5546" }}>Practice: {day.practice}</p>
-              </article>
-            ))}
-          </section>
+        <section className="px-4 py-14">
+          <div className="max-w-5xl mx-auto">
+            <p className="text-center text-xs font-bold tracking-[0.18em] uppercase mb-3" style={{ color: GOLD }}>
+              What you'll notice
+            </p>
+            <h2 className="text-center text-3xl font-bold mb-3" style={{ ...serif, color: GREEN }}>
+              Progress is how you feel
+            </h2>
+            <p className="text-center text-sm sm:text-base leading-relaxed mb-8 max-w-2xl mx-auto" style={{ color: "#4a5546" }}>
+              Members tick the Daily 3 and check in on energy, sleep, cravings, bloating, and mood. No tape measure. Just a kinder look at the week.
+            </p>
+            <div className="grid gap-4 sm:grid-cols-3 mb-6">
+              {BELLY_RESET_TRACK_PREVIEW.map((item) => (
+                <article key={item.title} className="rounded-2xl p-5 bg-white text-center" style={{ border: "1px solid #eadfce" }}>
+                  <h3 className="text-xl font-bold mb-2" style={{ ...serif, color: GREEN }}>
+                    {item.title}
+                  </h3>
+                  <p className="text-sm leading-relaxed" style={{ color: "#4a5546" }}>
+                    {item.body}
+                  </p>
+                </article>
+              ))}
+            </div>
+            <div className="flex flex-wrap justify-center gap-2">
+              {BELLY_RESET_FEELINGS.map((feeling) => (
+                <span
+                  key={feeling}
+                  className="rounded-full px-4 py-2 text-sm font-semibold"
+                  style={{ background: "#f4ead6", color: GREEN }}
+                >
+                  {feeling}
+                </span>
+              ))}
+            </div>
+          </div>
+        </section>
 
-          <section id="signup" className="rounded-3xl p-6 sm:p-8 mb-10 no-print" style={{ background: "#fff", border: `1px solid ${GOLD}` }}>
+        {claim && (
+          <div className="px-4">
+            <div className="max-w-3xl mx-auto">
+              <BellyResetMemberHub firstName={claim.firstName} checkins={checkins} onChange={persist} />
+            </div>
+          </div>
+        )}
+
+        <section id="signup" className="px-4 py-14 no-print">
+          <div className="max-w-xl mx-auto rounded-3xl p-6 sm:p-8" style={{ background: "#fff", border: `1px solid ${GOLD}` }}>
             {claim ? (
               <div className="text-center">
-                <h2 className="text-2xl font-bold mb-2" style={{ fontFamily: "'Cormorant Garamond', serif", color: GREEN }}>
-                  You're in, {claim.firstName || "friend"}.
+                <h2 className="text-2xl font-bold mb-2" style={{ ...serif, color: GREEN }}>
+                  Your spot is saved.
                 </h2>
                 <p className="text-sm mb-4" style={{ color: "#4a5546" }}>
-                  Check your email for the welcome, scorecard, and personal referral link.
+                  Your tracker is above. We'll see you for the challenge, {range}.
                 </p>
-                <p className="text-center text-sm leading-relaxed" style={{ color: "#4a5546" }}>{BELLY_RESET_COPY.hosts}</p>
+                <p className="text-sm leading-relaxed" style={{ color: "#4a5546" }}>
+                  {BELLY_RESET_COPY.hosts}
+                </p>
               </div>
             ) : (
-              <form onSubmit={onPaidSubmit} className="max-w-md mx-auto space-y-3 relative">
+              <form onSubmit={onPaidSubmit} className="space-y-3 relative">
+                <h2 className="text-2xl font-bold text-center mb-2" style={{ ...serif, color: GREEN }}>
+                  Save your spot
+                </h2>
+                <p className="text-sm text-center mb-4" style={{ color: "#4a5546" }}>
+                  {range} · ${BELLY_RESET_PRICE_USD}
+                </p>
                 <FormHoneypot value={honeypot} onChange={setHoneypot} />
-                <input required value={firstName} onChange={(e) => setFirstName(e.target.value)} placeholder="First name" className="w-full h-12 px-4 rounded-xl border bg-[#FDFBF7]" />
-                <input required type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="Email address" className="w-full h-12 px-4 rounded-xl border bg-[#FDFBF7]" />
+                <label className="block text-sm font-semibold" htmlFor="belly-first-name">First name</label>
+                <input id="belly-first-name" required value={firstName} onChange={(e) => setFirstName(e.target.value)} aria-label="First name" className="w-full h-12 px-4 rounded-xl border bg-[#FDFBF7]" />
+                <label className="block text-sm font-semibold" htmlFor="belly-email">Email address</label>
+                <input id="belly-email" required type="email" value={email} onChange={(e) => setEmail(e.target.value)} aria-label="Email address" className="w-full h-12 px-4 rounded-xl border bg-[#FDFBF7]" />
                 <button type="submit" disabled={checkout.isPending} className="w-full h-12 rounded-full font-bold text-white" style={{ background: GOLD }}>
-                  {checkout.isPending ? "Opening Stripe…" : BELLY_RESET_COPY.cta}
+                  {checkout.isPending ? "Opening checkout…" : BELLY_RESET_COPY.cta}
                 </button>
-                {!publicState?.checkoutConfigured && (
-                  <p className="text-center text-sm" style={{ color: CLAY }}>{publicState?.checkoutClosedMessage}</p>
+                {!publicState?.checkoutConfigured && publicState?.checkoutClosedMessage && (
+                  <p className="text-center text-sm" style={{ color: ROSE }}>{publicState.checkoutClosedMessage}</p>
                 )}
                 <p className="text-center text-sm leading-relaxed" style={{ color: "#4a5546" }}>{BELLY_RESET_COPY.hosts}</p>
               </form>
             )}
-          </section>
+          </div>
+        </section>
 
-          <section id="tracker" className="rounded-3xl p-6 sm:p-8 mb-10 bg-white" style={{ border: "1px solid #eadfce" }}>
-            <div className="flex flex-wrap items-start justify-between gap-3 mb-4">
-              <div>
-                <h2 className="text-2xl font-bold" style={{ fontFamily: "'Cormorant Garamond', serif", color: GREEN }}>5-Day Daily 3 Tracker</h2>
-                <p className="text-sm mt-1" style={{ color: "#4a5546" }}>Fuel, Move, Reset. Score energy, sleep, cravings, bloating, and mood — not a waist measurement.</p>
-              </div>
-              <button type="button" onClick={() => window.print()} className="no-print rounded-full px-4 py-2 text-sm font-bold" style={{ border: `1px solid ${GREEN}`, color: GREEN }}>
-                Print tracker
-              </button>
+        <section className="px-4 py-14" style={{ background: "#fff" }}>
+          <div className="max-w-5xl mx-auto grid gap-8 lg:grid-cols-2 lg:items-center">
+            <div>
+              <p className="text-xs font-bold tracking-[0.18em] uppercase mb-3" style={{ color: GOLD }}>
+                Free warm-up · {rampRange}
+              </p>
+              <h2 className="text-3xl font-bold mb-4" style={{ ...serif, color: GREEN }}>
+                {BELLY_RESET_COPY.warmupTitle}
+              </h2>
+              <p className="text-base leading-relaxed mb-4" style={{ color: "#4a5546" }}>
+                {BELLY_RESET_COPY.warmupBody}
+              </p>
+              <p className="text-sm leading-relaxed mb-6 flex items-start gap-2" style={{ color: "#4a5546" }}>
+                <Droplets size={18} className="mt-0.5 shrink-0" style={{ color: GOLD }} />
+                <span>Challenge members can start the warm-up as soon as they join. Week 1 is water. Week 2 is movement.</span>
+              </p>
+              {warmupJoined ? (
+                <p className="text-sm font-semibold" style={{ color: GREEN }}>
+                  You're on the warm-up list. Watch your inbox for a small daily note.
+                </p>
+              ) : (
+                <form onSubmit={onRampSubmit} className="max-w-md space-y-3 relative no-print">
+                  <FormHoneypot value={honeypot} onChange={setHoneypot} />
+                  <label className="block text-sm font-semibold" htmlFor="warmup-first-name">First name</label>
+                  <input id="warmup-first-name" required value={firstName} onChange={(e) => setFirstName(e.target.value)} aria-label="First name" className="w-full h-12 px-4 rounded-xl border bg-[#FDFBF7]" />
+                  <label className="block text-sm font-semibold" htmlFor="warmup-email">Email address</label>
+                  <input id="warmup-email" required type="email" value={email} onChange={(e) => setEmail(e.target.value)} aria-label="Email address" className="w-full h-12 px-4 rounded-xl border bg-[#FDFBF7]" />
+                  <button type="submit" className="w-full h-12 rounded-full font-bold" style={{ border: `1px solid ${GREEN}`, color: GREEN }}>
+                    Join the free warm-up
+                  </button>
+                </form>
+              )}
             </div>
-            <div className="overflow-x-auto">
-              <table className="w-full text-sm">
-                <thead>
-                  <tr style={{ color: GREEN }}>
-                    <th className="text-left py-2">Day</th>
-                    <th>Fuel</th>
-                    <th>Move</th>
-                    <th>Reset</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {BELLY_RESET_DAYS.map((day, i) => (
-                    <tr key={day.n} className="border-t" style={{ borderColor: "#eadfce" }}>
-                      <td className="py-3 pr-3">
-                        <strong>Day {day.n}</strong>
-                        <div className="text-xs" style={{ color: "#6b7566" }}>{day.practice}</div>
-                      </td>
-                      {(["fuel", "move", "reset"] as Daily3Key[]).map((key) => (
-                        <td key={key} className="text-center">
-                          <input type="checkbox" checked={checkins.days[i]?.[key] ?? false} onChange={() => toggle(i, key)} aria-label={`Day ${day.n} ${key}`} />
-                        </td>
-                      ))}
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-            <div className="grid md:grid-cols-2 gap-6 mt-8">
-              <ScoreEditor
-                title="Day 0/1 scorecard"
-                value={before ?? emptyScorecard()}
-                onSave={(score) => persist({ ...parseCheckins(checkins), scoreDay0: score, scoreDay1: score })}
-              />
-              <ScoreEditor
-                title="Day 5 scorecard"
-                value={after ?? emptyScorecard()}
-                onSave={(score) => persist({ ...parseCheckins(checkins), scoreDay5: score })}
+            <div className="rounded-3xl overflow-hidden">
+              <Image
+                src="/photos/consult.jpg"
+                alt="Hands filling out a Mind and Body Reset consult form"
+                width={1400}
+                height={933}
+                sizes="(max-width: 1024px) 100vw, 480px"
+                className="w-full h-auto object-cover"
               />
             </div>
-            {before && after && (
-              <div className="mt-6 text-sm" style={{ color: GREEN }}>
-                Before/after: {SCORECARD_PROMPTS.map((p) => `${p.label} ${before[p.key as ScorecardKey]} → ${after[p.key as ScorecardKey]}`).join(" · ")}
-              </div>
-            )}
-            {five && <p className="mt-6 text-sm font-semibold" style={{ color: GREEN }}>5-for-5. You finished the Daily 3 every day.</p>}
-          </section>
+          </div>
+        </section>
 
-          <section className="rounded-3xl p-6 mb-10 bg-white no-print" style={{ border: "1px solid #eadfce" }}>
-            <h2 className="text-2xl font-bold mb-2" style={{ fontFamily: "'Cormorant Garamond', serif", color: GREEN }}>Giveaways</h2>
-            <p className="text-sm mb-4" style={{ color: "#4a5546" }}>{BELLY_RESET_COPY.giveaway}</p>
-            <form onSubmit={onGiveaway} className="max-w-md space-y-3">
-              <input required value={giveName} onChange={(e) => setGiveName(e.target.value)} placeholder="Name" className="w-full h-12 px-4 rounded-xl border" />
-              <input required type="email" value={giveEmail} onChange={(e) => setGiveEmail(e.target.value)} placeholder="Email" className="w-full h-12 px-4 rounded-xl border" />
-              <textarea required value={givePosted} onChange={(e) => setGivePosted(e.target.value)} placeholder="What you posted" className="w-full min-h-[80px] px-4 py-3 rounded-xl border" />
-              <input value={giveLink} onChange={(e) => setGiveLink(e.target.value)} placeholder="Optional link" className="w-full h-12 px-4 rounded-xl border" />
-              <button type="submit" className="w-full h-12 rounded-full font-bold text-white" style={{ background: GOLD }}>Enter today's drawing</button>
-            </form>
-          </section>
-
-          <section className="rounded-3xl p-6 sm:p-8 mb-10" style={{ background: GREEN, color: "#fff" }}>
-            <h2 className="text-2xl font-bold mb-3" style={{ fontFamily: "'Cormorant Garamond', serif" }}>Day 5: doors are open</h2>
-            <p className="text-sm leading-relaxed mb-5" style={{ color: "#f3efe6" }}>
-              {KICKSTART_NAME}: paid challenge participants get 6-week RECLAIM for ${RECLAIM_KICKSTART_PRICE} (list ${RECLAIM_LIST_PRICE.toLocaleString("en-US")}). Applied at checkout from your enrollment.
+        <section className="px-4 py-14">
+          <div className="max-w-5xl mx-auto">
+            <p className="text-center text-xs font-bold tracking-[0.18em] uppercase mb-3" style={{ color: GOLD }}>
+              Your coaches
             </p>
-            <div className="flex flex-col sm:flex-row gap-3">
-              <Link href="/book" className="inline-flex items-center justify-center font-bold rounded-full px-6 py-3 text-sm" style={{ background: GOLD, color: "#fff" }}>
-                Book a Free 30-Minute Reset Call
-              </Link>
-              <Link href="/enroll" className="inline-flex items-center justify-center font-bold rounded-full px-6 py-3 text-sm" style={{ background: "#fff", color: GREEN }}>
-                See 6-Week RECLAIM
-              </Link>
+            <h2 className="text-center text-3xl font-bold mb-8" style={{ ...serif, color: GREEN }}>
+              Meet Lee Anne Chapman and Sara Graham
+            </h2>
+            <div className="grid gap-6 md:grid-cols-2">
+              <article className="rounded-3xl overflow-hidden bg-white" style={{ border: "1px solid #eadfce" }}>
+                <Image
+                  src="/photos/lee-anne.jpg"
+                  alt="Lee Anne Chapman"
+                  width={1200}
+                  height={1800}
+                  sizes="(max-width: 768px) 100vw, 480px"
+                  className="w-full h-80 object-cover object-top"
+                />
+                <div className="p-6">
+                  <h3 className="text-2xl font-bold mb-1" style={{ ...serif, color: GREEN }}>
+                    Lee Anne Chapman
+                  </h3>
+                  <p className="text-xs font-bold uppercase tracking-widest mb-3" style={{ color: GOLD }}>
+                    Certified Mind & Body Coach
+                  </p>
+                  <p className="text-sm leading-relaxed" style={{ color: "#4a5546" }}>
+                    Lee Anne specializes in menopause, hormone health, and metabolic reset. After uncovering her own insulin resistance, she now helps women feel like themselves again, without another diet.
+                  </p>
+                </div>
+              </article>
+              <article className="rounded-3xl overflow-hidden bg-white" style={{ border: "1px solid #eadfce" }}>
+                <Image
+                  src="/photos/sara.jpg"
+                  alt="Sara Graham, certified Mind and Body coach"
+                  width={1400}
+                  height={933}
+                  sizes="(max-width: 768px) 100vw, 480px"
+                  className="w-full h-80 object-cover object-[78%_center]"
+                />
+                <div className="p-6">
+                  <h3 className="text-2xl font-bold mb-1" style={{ ...serif, color: GREEN }}>
+                    Sara Graham
+                  </h3>
+                  <p className="text-xs font-bold uppercase tracking-widest mb-3" style={{ color: GOLD }}>
+                    Certified Mind & Body Coach
+                  </p>
+                  <p className="text-sm leading-relaxed" style={{ color: "#4a5546" }}>
+                    Sara helps women find balance with food, weight, and energy in real life. Real tools, no extremes, and no pressure to be perfect.
+                  </p>
+                </div>
+              </article>
             </div>
-          </section>
+          </div>
+        </section>
 
-          <section className="text-sm leading-relaxed space-y-3" style={{ color: "#5b6556" }}>
+        <section className="px-4 py-14" style={{ background: "#fff" }}>
+          <div className="max-w-5xl mx-auto">
+            <p className="text-center text-xs font-bold tracking-[0.18em] uppercase mb-3" style={{ color: GOLD }}>
+              From women we've coached
+            </p>
+            <h2 className="text-center text-3xl font-bold mb-8" style={{ ...serif, color: GREEN }}>
+              Kind words from real clients
+            </h2>
+            <div className="grid gap-4 md:grid-cols-3">
+              {STORIES.map((story) => (
+                <blockquote key={story.name} className="rounded-2xl p-5" style={{ background: CREAM, border: "1px solid #eadfce" }}>
+                  <p className="text-sm font-bold mb-2" style={{ color: GREEN }}>
+                    {story.title}
+                  </p>
+                  <p className="text-sm leading-relaxed mb-4" style={{ color: "#4a5546" }}>
+                    "{story.quote}"
+                  </p>
+                  <footer className="text-xs font-bold" style={{ color: GOLD }}>
+                    {story.name}
+                  </footer>
+                </blockquote>
+              ))}
+            </div>
+          </div>
+        </section>
+
+        <section className="px-4 py-14">
+          <div className="max-w-3xl mx-auto">
+            <h2 className="text-center text-3xl font-bold mb-8" style={{ ...serif, color: GREEN }}>
+              Questions, answered kindly
+            </h2>
+            <div className="space-y-4">
+              {BELLY_RESET_FAQ.map((item) => (
+                <article key={item.q} className="rounded-2xl p-5 bg-white" style={{ border: "1px solid #eadfce" }}>
+                  <h3 className="font-bold mb-2" style={{ color: GREEN }}>
+                    {item.q}
+                  </h3>
+                  <p className="text-sm leading-relaxed" style={{ color: "#4a5546" }}>
+                    {item.a}
+                  </p>
+                </article>
+              ))}
+            </div>
+          </div>
+        </section>
+
+        <section className="px-4 py-14 no-print" style={{ background: GREEN, color: "#fff" }}>
+          <div className="max-w-2xl mx-auto text-center">
+            <h2 className="text-3xl font-bold mb-3" style={serif}>
+              Ready to find out what's really behind your belly?
+            </h2>
+            <p className="text-sm leading-relaxed mb-6" style={{ color: "#f3efe6" }}>
+              Five days. Ten minutes a day. {range}. ${BELLY_RESET_PRICE_USD}.
+            </p>
+            <a
+              href="#signup"
+              className="inline-flex items-center justify-center rounded-full px-8 py-3.5 font-bold"
+              style={{ background: GOLD, color: "#fff" }}
+            >
+              {BELLY_RESET_COPY.cta}
+            </a>
+            <p className="mt-5 text-sm">
+              <Link href="/book" className="underline" style={{ color: "#f3efe6" }}>
+                Or book a free 30-minute Reset Call
+              </Link>
+            </p>
+          </div>
+        </section>
+
+        <section className="px-4 py-14 no-print">
+          <div className="max-w-xl mx-auto rounded-3xl p-6 bg-white" style={{ border: "1px solid #eadfce" }}>
+            <h2 className="text-2xl font-bold mb-2" style={{ ...serif, color: GREEN }}>
+              Daily prize drawings
+            </h2>
+            <p className="text-sm mb-4" style={{ color: "#4a5546" }}>{BELLY_RESET_COPY.giveaway}</p>
+            <form onSubmit={onGiveaway} className="space-y-3 relative">
+              <FormHoneypot value={honeypot} onChange={setHoneypot} />
+              <label className="block text-sm font-semibold" htmlFor="give-name">Name</label>
+              <input id="give-name" required value={giveName} onChange={(e) => setGiveName(e.target.value)} aria-label="Name" className="w-full h-12 px-4 rounded-xl border" />
+              <label className="block text-sm font-semibold" htmlFor="give-email">Email</label>
+              <input id="give-email" required type="email" value={giveEmail} onChange={(e) => setGiveEmail(e.target.value)} aria-label="Email" className="w-full h-12 px-4 rounded-xl border" />
+              <label className="block text-sm font-semibold" htmlFor="give-posted">What you posted</label>
+              <textarea id="give-posted" required value={givePosted} onChange={(e) => setGivePosted(e.target.value)} aria-label="What you posted" className="w-full min-h-[80px] px-4 py-3 rounded-xl border" />
+              <label className="block text-sm font-semibold" htmlFor="give-link">Optional link</label>
+              <input id="give-link" value={giveLink} onChange={(e) => setGiveLink(e.target.value)} aria-label="Optional link" className="w-full h-12 px-4 rounded-xl border" />
+              <button type="submit" className="w-full h-12 rounded-full font-bold text-white" style={{ background: GOLD }}>
+                Enter today's drawing
+              </button>
+            </form>
+          </div>
+        </section>
+
+        <section className="px-4 pb-16">
+          <div className="max-w-3xl mx-auto text-sm leading-relaxed space-y-3" style={{ color: "#5b6556" }}>
             <p>{BELLY_RESET_COPY.fullness}</p>
             <p>{BELLY_RESET_COPY.fiberCaution}</p>
             <p>{BELLY_RESET_COPY.medical}</p>
-            <p>Challenge price: ${BELLY_RESET_PRICE_USD}. Stripe only.</p>
-          </section>
-        </div>
+            <p>
+              Questions? Visit our{" "}
+              <Link href="/disclaimer" className="underline">
+                disclaimer
+              </Link>
+              .
+            </p>
+          </div>
+        </section>
       </main>
+      <div className="no-print">
+        <SiteFooter hideStaffLink />
+      </div>
     </div>
   );
 }

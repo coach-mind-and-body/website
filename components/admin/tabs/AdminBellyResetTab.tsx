@@ -40,11 +40,22 @@ export function AdminBellyResetTab() {
     },
   });
   const sendTest = trpc.bellyReset.adminSendRemarketingTest.useMutation({
-    onSuccess: () => toast.success("Test email sent"),
+    onSuccess: () => toast.success("Test email sent to you"),
     onError: (e) => toast.error(e.message),
   });
-  const sendNow = trpc.bellyReset.adminSendRemarketingNow.useMutation({
-    onSuccess: (r) => toast.success(`Remarketing send finished (${r.sent})`),
+  const saveRemarketingEmail = trpc.bellyReset.adminSaveRemarketingEmail.useMutation({
+    onSuccess: () => {
+      toast.success("Email saved");
+      void overview.refetch();
+      void remarketingPreview.refetch();
+    },
+    onError: (e) => toast.error(e.message),
+  });
+  const saveRemarketingSettings = trpc.bellyReset.adminSaveRemarketingSettings.useMutation({
+    onSuccess: () => {
+      toast.success("Remarketing settings saved");
+      void overview.refetch();
+    },
     onError: (e) => toast.error(e.message),
   });
 
@@ -54,11 +65,15 @@ export function AdminBellyResetTab() {
   const [previewStep, setPreviewStep] = useState(0);
   const [previewType, setPreviewType] = useState("");
   const [drawDay, setDrawDay] = useState("");
-  const [testEmail, setTestEmail] = useState("");
+  const [remarketingStep, setRemarketingStep] = useState(0);
+  const [appDownloadUrl, setAppDownloadUrl] = useState("");
+  const [facebookGroupUrl, setFacebookGroupUrl] = useState("");
+  const [kickstartDeadline, setKickstartDeadline] = useState("");
   const preview = trpc.bellyReset.adminPreviewEmail.useQuery({
     step: previewStep,
     bellyType: previewType || undefined,
   });
+  const remarketingPreview = trpc.bellyReset.adminPreviewRemarketingEmail.useQuery({ step: remarketingStep });
 
   const data = overview.data;
   const challengeStart = startDate || data?.startDate || "2027-01-18";
@@ -154,21 +169,107 @@ export function AdminBellyResetTab() {
 
       <section className="rounded-2xl p-5 bg-white" style={{ border: "1px solid oklch(0.93 0.02 50)" }}>
         <h3 className="font-bold mb-2">12 Days remarketing</h3>
-        <p className="text-sm mb-3" style={{ color: MUTED }}>Only people who signed up for 12 Days of Christmas. Default OFF. Nothing sends on deploy.</p>
-        <label className="flex items-center gap-2 text-sm mb-3">
+        <p className="text-sm mb-3" style={{ color: MUTED }}>
+          Five emails for 12 Days of Christmas signups on Jan 2, 8, 14, 27, and 29. Default OFF. Nothing sends on deploy. Buyers of the challenge or 6-week program are skipped.
+        </p>
+        <label className="flex items-center gap-2 text-sm mb-4">
           <input type="checkbox" checked={!!data?.remarketingEnabled} onChange={(e) => setRemarketing.mutate({ enabled: e.target.checked })} />
           Enable remarketing sequence
         </label>
-        <div className="flex flex-wrap gap-2 mb-3">
-          <input value={testEmail} onChange={(e) => setTestEmail(e.target.value)} placeholder="Test email" className="h-10 px-3 rounded-lg border" />
-          <button type="button" className="h-10 px-4 rounded-full text-sm font-bold" style={{ border: `1px solid ${GOLD}` }} onClick={() => testEmail && sendTest.mutate({ email: testEmail, step: 0 })}>Send test</button>
-          <button type="button" className="h-10 px-4 rounded-full text-sm font-bold text-white" style={{ background: GOLD }} onClick={() => sendNow.mutate({ step: 0 })}>Send step 1 now</button>
+        <div className="grid gap-3 md:grid-cols-3 mb-4">
+          <label className="text-xs">App download link
+            <input value={appDownloadUrl || data?.appDownloadUrl || ""} onChange={(e) => setAppDownloadUrl(e.target.value)} className="block w-full h-10 px-3 rounded-lg border" placeholder="Leave blank to omit" />
+          </label>
+          <label className="text-xs">Facebook group link
+            <input value={facebookGroupUrl || data?.facebookGroupUrl || ""} onChange={(e) => setFacebookGroupUrl(e.target.value)} className="block w-full h-10 px-3 rounded-lg border" placeholder="Leave blank to omit" />
+          </label>
+          <label className="text-xs">Kickstart deadline (MT)
+            <input value={kickstartDeadline || data?.kickstartDeadline || "2027-01-29T23:59"} onChange={(e) => setKickstartDeadline(e.target.value)} className="block w-full h-10 px-3 rounded-lg border" />
+          </label>
         </div>
-        {data?.remarketingPreview.map((email, i) => (
-          <p key={email.subject} className="text-sm mb-1">{i + 1}. {email.subject}</p>
-        ))}
+        <button
+          type="button"
+          className="h-10 px-4 rounded-full text-sm font-bold text-white mb-5"
+          style={{ background: GOLD }}
+          onClick={() => saveRemarketingSettings.mutate({
+            appDownloadUrl: appDownloadUrl || data?.appDownloadUrl || "",
+            facebookGroupUrl: facebookGroupUrl || data?.facebookGroupUrl || "",
+            kickstartDeadline: kickstartDeadline || data?.kickstartDeadline || "2027-01-29T23:59",
+          })}
+        >
+          Save links and deadline
+        </button>
+        <div className="space-y-4">
+          {data?.remarketingEmails.map((email) => (
+            <button
+              key={email.emailKey}
+              type="button"
+              onClick={() => setRemarketingStep(email.step)}
+              className="mr-2 mb-2 rounded-full px-3 py-1 text-xs font-bold"
+              style={{ background: remarketingStep === email.step ? GOLD : "oklch(0.96 0.02 80)", color: remarketingStep === email.step ? "#fff" : INK }}
+            >
+              {email.sendLabel}
+            </button>
+          ))}
+        </div>
+        {data?.remarketingEmails.find((email) => email.step === remarketingStep) && (
+          <RemarketingEmailEditor
+            key={remarketingStep}
+            email={data.remarketingEmails.find((email) => email.step === remarketingStep)!}
+            previewHtml={remarketingPreview.data?.html ?? ""}
+            onSave={(next) => saveRemarketingEmail.mutate(next)}
+            onSendTest={() => sendTest.mutate({ step: remarketingStep })}
+          />
+        )}
       </section>
       <AdminChallengeHubPanel />
+    </div>
+  );
+}
+
+function RemarketingEmailEditor({
+  email,
+  previewHtml,
+  onSave,
+  onSendTest,
+}: {
+  email: {
+    step: number;
+    sendLabel: string;
+    subject: string;
+    preview: string;
+    body: string;
+    ctaLabel: string;
+    secondaryCtaLabel: string | null;
+  };
+  previewHtml: string;
+  onSave: (next: { step: number; subject: string; preview: string; body: string; ctaLabel: string; secondaryCtaLabel?: string | null }) => void;
+  onSendTest: () => void;
+}) {
+  const [subject, setSubject] = useState(email.subject);
+  const [preview, setPreview] = useState(email.preview);
+  const [body, setBody] = useState(email.body);
+  const [ctaLabel, setCtaLabel] = useState(email.ctaLabel);
+  const [secondaryCtaLabel, setSecondaryCtaLabel] = useState(email.secondaryCtaLabel ?? "");
+  return (
+    <div className="mt-4 grid gap-4 lg:grid-cols-2">
+      <div>
+        <p className="text-xs font-bold mb-2">{email.sendLabel}</p>
+        <input value={subject} onChange={(e) => setSubject(e.target.value)} className="w-full h-10 px-3 rounded-lg border mb-2" />
+        <input value={preview} onChange={(e) => setPreview(e.target.value)} className="w-full h-10 px-3 rounded-lg border mb-2" />
+        <textarea value={body} onChange={(e) => setBody(e.target.value)} className="w-full min-h-[280px] px-3 py-2 rounded-lg border mb-2" />
+        <input value={ctaLabel} onChange={(e) => setCtaLabel(e.target.value)} className="w-full h-10 px-3 rounded-lg border mb-2" />
+        <input value={secondaryCtaLabel} onChange={(e) => setSecondaryCtaLabel(e.target.value)} className="w-full h-10 px-3 rounded-lg border mb-2" placeholder="Secondary CTA (optional)" />
+        <div className="flex gap-3">
+          <button type="button" className="text-sm font-bold" onClick={() => onSave({ step: email.step, subject, preview, body, ctaLabel, secondaryCtaLabel: secondaryCtaLabel || null })}>
+            Save email
+          </button>
+          <button type="button" className="text-sm font-bold" onClick={onSendTest}>
+            Send test to me
+          </button>
+        </div>
+      </div>
+      <iframe title="12 Days email preview" className="w-full min-h-[520px] rounded-xl border bg-white" srcDoc={previewHtml} />
     </div>
   );
 }

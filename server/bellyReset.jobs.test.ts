@@ -27,4 +27,10 @@ describe("ramp-up and remarketing stay quiet until their dates or admin enable",
       })
     ).toEqual([]);
   });
+
+  it("keeps 12 Days remarketing off by default", async () => {
+    const { getBellyResetSettings } = await import("./bellyReset");
+    const settings = await getBellyResetSettings(null);
+    expect(settings.remarketingEnabled).toBe(false);
+  });
 });

@@ -8,7 +8,7 @@ export function isBellyResetStripeConfigured(secret = ENV.stripeSecretKey): bool
 }
 
 export function bellyResetCheckoutClosedMessage(): string {
-  return "Challenge checkout is closed until Stripe is configured. Please try again later or book a free call.";
+  return "Checkout is taking a short pause. Please try again in a little while, or book a free call and we'll help you from there.";
 }
 
 export function getBellyResetStripe(): Stripe {
@@ -36,7 +36,7 @@ export async function createBellyResetCheckoutSession(opts: {
           unit_amount: BELLY_RESET_PRICE_CENTS,
           product_data: {
             name: "5-Day Belly Reset",
-            description: "Paid 5-day challenge with LeeAnne Chapman and Sara Graham.",
+            description: "Paid 5-day challenge with Lee Anne Chapman and Sara Graham.",
           },
         },
         quantity: 1,

@@ -31,6 +31,7 @@ export default function Enroll() {
   );
   const fullPrice = quote.data?.fullPrice ?? PROGRAM.fullPrice;
   const balancePrice = quote.data?.balancePrice ?? PROGRAM.balancePrice;
+  const kickstartExpired = !!kickstartToken && quote.data?.kickstartExpired === true;
 
   const { trackInitiateCheckout, trackPurchase, trackViewContent } = useMetaPixel();
   const ga = useGoogleAnalytics();
@@ -170,6 +171,28 @@ export default function Enroll() {
     setStep("pay");
   };
 
+  if (kickstartExpired) {
+    return (
+      <div className="min-h-screen" style={{ background: "oklch(0.97 0.008 10)" }}>
+        <SiteNav />
+        <section className="py-20">
+          <div className="container max-w-xl mx-auto text-center px-4">
+            <h1 className="font-bold mb-4" style={{ fontFamily: "'Cormorant Garamond', serif", fontSize: "clamp(2rem, 4vw, 2.8rem)", color: "oklch(0.22 0.02 160)" }}>
+              This offer has ended
+            </h1>
+            <p className="text-base mb-8" style={{ color: "oklch(0.45 0.02 160)" }}>
+              The private $597 New Year&apos;s Kickstart rate closed Friday, January 29, 2027 at 11:59 PM MT. The 6-week RECLAIM program is still available at the regular price, and we would love to talk it through with you.
+            </p>
+            <Link href="/book" className="inline-flex items-center justify-center px-6 py-3 rounded-full font-bold text-sm" style={{ background: "oklch(0.72 0.12 75)", color: "oklch(0.22 0.02 160)" }}>
+              Book a free call
+            </Link>
+          </div>
+        </section>
+        <SiteFooter />
+      </div>
+    );
+  }
+
   return (
     <div className="min-h-screen" style={{ background: "oklch(0.97 0.008 10)" }}>
       <SiteNav />
@@ -177,7 +200,7 @@ export default function Enroll() {
       {/* Hero */}
       <section className="py-14 text-center" style={{ background: "oklch(0.22 0.02 160)" }}>
         <div className="container max-w-2xl mx-auto">
-          <span className="badge-gold mb-4 inline-block">Enrollment</span>
+          <span className="badge-gold mb-4 inline-block">Join</span>
           <h1 className="font-bold mb-3" style={{ fontFamily: "'Cormorant Garamond', serif", fontSize: "clamp(2rem, 4vw, 3rem)", color: "oklch(0.97 0.008 10)" }}>
             Join the {PROGRAM.fullName}
           </h1>
@@ -231,7 +254,7 @@ export default function Enroll() {
                   ) : (
                     <div className="text-sm mb-4" style={{ color: "oklch(0.55 0.02 160)" }}>6-week program</div>
                   )}
-                  <p className="text-sm mb-6" style={{ color: "oklch(0.65 0.02 160)" }}>One payment. Full access. Immediate enrollment.</p>
+                  <p className="text-sm mb-6" style={{ color: "oklch(0.65 0.02 160)" }}>One payment. Full access. Start right away.</p>
                   <span className="inline-flex items-center justify-center w-full py-3 rounded-full font-bold text-sm transition-all hover:shadow-lg" style={{ background: "oklch(0.72 0.12 75)", color: "oklch(0.22 0.02 160)" }}>
                     Select — Pay in Full <ArrowRight size={14} className="inline ml-1" />
                   </span>
@@ -299,7 +322,7 @@ export default function Enroll() {
                       type="email"
                       value={checkoutEmail}
                       onChange={(e) => setCheckoutEmail(e.target.value)}
-                      placeholder="Email used for the Belly Reset (for Kickstart pricing)"
+                      placeholder={kickstartToken ? "Email from your Belly Reset welcome" : "Email address"}
                       className="w-full h-11 px-3 rounded-xl border mb-4"
                     />
                     <button

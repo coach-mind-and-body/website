@@ -101,6 +101,9 @@ jspm_packages/
 tmp/
 temp/
 
+# Local email HTML previews (not committed)
+email-previews/
+
 # Database
 *.db
 *.sqlite

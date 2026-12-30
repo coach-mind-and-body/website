@@ -7,6 +7,7 @@ import {
   RAMP_DEFAULT_END,
   RAMP_DEFAULT_START,
 } from "@shared/bellyReset";
+import { KICKSTART_DEFAULT_DEADLINE, REMARKETING_EMAIL_DEFAULTS } from "@shared/bellyResetRemarketing";
 
 type Db = NonNullable<Awaited<ReturnType<typeof getDb>>>;
 
@@ -36,6 +37,9 @@ CREATE TABLE IF NOT EXISTS \`belly_reset_settings\` (
   \`rampStartDate\` date NULL,
   \`rampEndDate\` date NULL,
   \`remarketingEnabled\` boolean NOT NULL DEFAULT false,
+  \`appDownloadUrl\` varchar(1000) NULL,
+  \`facebookGroupUrl\` varchar(1000) NULL,
+  \`kickstartDeadline\` varchar(16) NULL,
   \`updatedAt\` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   PRIMARY KEY (\`id\`)
 )
@@ -166,6 +170,36 @@ CREATE TABLE IF NOT EXISTS \`belly_reset_remarketing_sends\` (
 )
 `;
 
+const CREATE_REMARKET_EMAILS = `
+CREATE TABLE IF NOT EXISTS \`belly_reset_remarketing_emails\` (
+  \`emailKey\` varchar(40) NOT NULL,
+  \`step\` int NOT NULL,
+  \`subject\` varchar(255) NOT NULL,
+  \`preview\` varchar(255) NOT NULL,
+  \`body\` text NOT NULL,
+  \`ctaLabel\` varchar(255) NOT NULL,
+  \`ctaKind\` varchar(24) NOT NULL,
+  \`secondaryCtaLabel\` varchar(255) NULL,
+  \`secondaryCtaKind\` varchar(24) NULL,
+  \`editedAt\` timestamp NULL,
+  \`updatedAt\` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (\`emailKey\`)
+)
+`;
+
+const CREATE_CHRISTMAS_KICKSTART = `
+CREATE TABLE IF NOT EXISTS \`belly_reset_christmas_kickstart\` (
+  \`id\` int AUTO_INCREMENT NOT NULL,
+  \`email\` varchar(320) NOT NULL,
+  \`token\` varchar(64) NOT NULL,
+  \`usedAt\` timestamp NULL,
+  \`createdAt\` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (\`id\`),
+  UNIQUE KEY \`belly_reset_christmas_kickstart_email\` (\`email\`),
+  UNIQUE KEY \`belly_reset_christmas_kickstart_token\` (\`token\`)
+)
+`;
+
 let ready: Promise<void> | null = null;
 
 /** Idempotent Belly Reset tables. Safe on every boot. Remarketing stays off. */
@@ -182,6 +216,8 @@ export async function ensureBellyResetSchema(db: Db): Promise<void> {
       await db.execute(sql.raw(CREATE_GIVEAWAY_ENTRIES));
       await db.execute(sql.raw(CREATE_GIVEAWAY_DRAWS));
       await db.execute(sql.raw(CREATE_REMARKET_SENDS));
+      await db.execute(sql.raw(CREATE_REMARKET_EMAILS));
+      await db.execute(sql.raw(CREATE_CHRISTMAS_KICKSTART));
 
       await runIgnoring(db, "ALTER TABLE `belly_reset_settings` ADD COLUMN `rampStartDate` date NULL");
       await runIgnoring(db, "ALTER TABLE `belly_reset_settings` ADD COLUMN `rampEndDate` date NULL");
@@ -189,6 +225,9 @@ export async function ensureBellyResetSchema(db: Db): Promise<void> {
         db,
         "ALTER TABLE `belly_reset_settings` ADD COLUMN `remarketingEnabled` boolean NOT NULL DEFAULT false"
       );
+      await runIgnoring(db, "ALTER TABLE `belly_reset_settings` ADD COLUMN `appDownloadUrl` varchar(1000) NULL");
+      await runIgnoring(db, "ALTER TABLE `belly_reset_settings` ADD COLUMN `facebookGroupUrl` varchar(1000) NULL");
+      await runIgnoring(db, "ALTER TABLE `belly_reset_settings` ADD COLUMN `kickstartDeadline` varchar(16) NULL");
       for (const col of [
         "ADD COLUMN `paidAt` timestamp NULL",
         "ADD COLUMN `stripeSessionId` varchar(255) NULL",
@@ -208,8 +247,8 @@ export async function ensureBellyResetSchema(db: Db): Promise<void> {
       await runIgnoring(db, "ALTER TABLE `belly_reset_ramp_signups` ADD COLUMN `rampStartedAt` timestamp NULL");
 
       await db.execute(sql`
-        INSERT IGNORE INTO belly_reset_settings (id, startDate, rampStartDate, rampEndDate, remarketingEnabled)
-        VALUES (1, ${BELLY_RESET_DEFAULT_START}, ${RAMP_DEFAULT_START}, ${RAMP_DEFAULT_END}, false)
+        INSERT IGNORE INTO belly_reset_settings (id, startDate, rampStartDate, rampEndDate, remarketingEnabled, kickstartDeadline)
+        VALUES (1, ${BELLY_RESET_DEFAULT_START}, ${RAMP_DEFAULT_START}, ${RAMP_DEFAULT_END}, false, ${KICKSTART_DEFAULT_DEADLINE})
       `);
       await db.execute(sql`
         UPDATE belly_reset_settings
@@ -219,14 +258,39 @@ export async function ensureBellyResetSchema(db: Db): Promise<void> {
       await db.execute(sql`
         UPDATE belly_reset_settings
         SET rampStartDate = COALESCE(rampStartDate, ${RAMP_DEFAULT_START}),
-            rampEndDate = COALESCE(rampEndDate, ${RAMP_DEFAULT_END})
+            rampEndDate = COALESCE(rampEndDate, ${RAMP_DEFAULT_END}),
+            kickstartDeadline = COALESCE(kickstartDeadline, ${KICKSTART_DEFAULT_DEADLINE})
         WHERE id = 1
       `);
+
+      for (const email of REMARKETING_EMAIL_DEFAULTS) {
+        await db.execute(sql`
+          INSERT IGNORE INTO belly_reset_remarketing_emails
+            (emailKey, step, subject, preview, body, ctaLabel, ctaKind, secondaryCtaLabel, secondaryCtaKind)
+          VALUES (
+            ${email.emailKey}, ${email.step}, ${email.subject}, ${email.preview}, ${email.body},
+            ${email.ctaLabel}, ${email.ctaKind}, ${email.secondaryCtaLabel}, ${email.secondaryCtaKind}
+          )
+        `);
+      }
 
       for (const goal of DEFAULT_RAMP_GOALS) {
         await db.execute(sql`
           INSERT IGNORE INTO belly_reset_ramp_goals (dayIndex, subject, body, weekChallenge)
           VALUES (${goal.dayIndex}, ${goal.subject}, ${goal.body}, ${goal.weekChallenge})
+        `);
+        await db.execute(sql`
+          UPDATE belly_reset_ramp_goals
+          SET subject = ${goal.subject}, body = ${goal.body}, weekChallenge = ${goal.weekChallenge}
+          WHERE dayIndex = ${goal.dayIndex}
+            AND (
+              subject LIKE ${"%[PLACEHOLDER%"}
+              OR body LIKE ${"%[PLACEHOLDER%"}
+              OR weekChallenge LIKE ${"%[PLACEHOLDER%"}
+              OR subject LIKE ${"%PLACEHOLDER%"}
+              OR body LIKE ${"%PLACEHOLDER%"}
+              OR weekChallenge LIKE ${"%PLACEHOLDER%"}
+            )
         `);
       }
     })().catch((err) => {
