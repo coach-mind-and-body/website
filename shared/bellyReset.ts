@@ -15,6 +15,17 @@ export const RAMP_DEFAULT_END = "2027-01-17";
 export const RAMP_DAY_COUNT = 14;
 export const REFERRAL_REWARD_AT = 5;
 export const BELLY_RESET_PRODUCT = "belly_reset";
+export const BELLY_RESET_FIRST_NAME_FIELD = "firstname";
+export const BELLY_RESET_UTM_KEYS = [
+  "utm_source",
+  "utm_medium",
+  "utm_campaign",
+  "utm_content",
+  "utm_term",
+] as const;
+
+export type BellyResetUtmKey = (typeof BELLY_RESET_UTM_KEYS)[number];
+export type BellyResetUtmParams = Partial<Record<BellyResetUtmKey, string>>;
 
 export const BELLY_TYPES = [
   "belly-hormone",
@@ -470,6 +481,52 @@ export function checkoutPaymentConfirmed(session: {
   metadata?: { product?: string | null } | null;
 }): boolean {
   return session.metadata?.product === BELLY_RESET_PRODUCT && session.payment_status === "paid";
+}
+
+export function parseBellyResetUtm(input: Record<string, string | null | undefined> | null | undefined): BellyResetUtmParams {
+  const next: BellyResetUtmParams = {};
+  if (!input) return next;
+  for (const key of BELLY_RESET_UTM_KEYS) {
+    const value = input[key]?.trim();
+    if (value) next[key] = value.slice(0, 200);
+  }
+  return next;
+}
+
+function firstToken(value: string | null | undefined): string | null {
+  const token = value?.trim().split(/\s+/)[0]?.trim();
+  return token || null;
+}
+
+/** Prefer Stripe's First name field, then the customer name, then "friend". */
+export function firstNameFromStripeCheckout(session: {
+  custom_fields?: Array<{
+    key?: string | null;
+    text?: { value?: string | null } | null;
+  }> | null;
+  customer_details?: { name?: string | null; individual_name?: string | null } | null;
+  collected_information?: { individual_name?: string | null } | null;
+  metadata?: { customer_name?: string | null } | null;
+}): string {
+  const custom = session.custom_fields?.find((field) => field.key === BELLY_RESET_FIRST_NAME_FIELD)?.text?.value;
+  return (
+    firstToken(custom) ||
+    firstToken(session.collected_information?.individual_name) ||
+    firstToken(session.customer_details?.individual_name) ||
+    firstToken(session.customer_details?.name) ||
+    firstToken(session.metadata?.customer_name) ||
+    "friend"
+  );
+}
+
+export function emailFromStripeCheckout(session: {
+  customer_details?: { email?: string | null } | null;
+  customer_email?: string | null;
+  metadata?: { customer_email?: string | null } | null;
+}): string | null {
+  const email = session.customer_details?.email || session.customer_email || session.metadata?.customer_email;
+  const trimmed = email?.trim().toLowerCase();
+  return trimmed || null;
 }
 
 export function bellyResetPageUrl(opts?: { bellyType?: BellyType | null; ref?: string | null }): string {

@@ -1,7 +1,12 @@
 import Stripe from "stripe";
 import { ENV } from "./_core/env";
 import { BELLY_RESET_PRICE_CENTS } from "@shared/programPricing";
-import { BELLY_RESET_PRODUCT } from "@shared/bellyReset";
+import {
+  BELLY_RESET_FIRST_NAME_FIELD,
+  BELLY_RESET_PRODUCT,
+  parseBellyResetUtm,
+  type BellyResetUtmParams,
+} from "@shared/bellyReset";
 
 export function isBellyResetStripeConfigured(secret = ENV.stripeSecretKey): boolean {
   return Boolean(secret && secret.trim());
@@ -18,17 +23,51 @@ export function getBellyResetStripe(): Stripe {
   return new Stripe(ENV.stripeSecretKey, { apiVersion: "2026-02-25.clover" });
 }
 
-export async function createBellyResetCheckoutSession(opts: {
-  email: string;
-  firstName: string;
+export type BellyResetCheckoutSessionInput = {
+  customerEmail?: string | null;
+  userId?: number | null;
   bellyType?: string | null;
   referralCode?: string | null;
+  utm?: BellyResetUtmParams | null;
   origin: string;
-}): Promise<{ id: string; url: string | null }> {
-  const stripe = getBellyResetStripe();
-  const session = await stripe.checkout.sessions.create({
+};
+
+export function buildBellyResetCheckoutMetadata(opts: BellyResetCheckoutSessionInput): Record<string, string> {
+  const metadata: Record<string, string> = {
+    product: BELLY_RESET_PRODUCT,
+    belly_type: opts.bellyType?.trim() ?? "",
+    referral_code: opts.referralCode?.trim() ?? "",
+    ref: opts.referralCode?.trim() ?? "",
+  };
+  const utm = parseBellyResetUtm(opts.utm ?? undefined);
+  for (const [key, value] of Object.entries(utm)) {
+    if (value) metadata[key] = value;
+  }
+  const email = opts.customerEmail?.trim().toLowerCase();
+  if (email) metadata.customer_email = email;
+  if (opts.userId) metadata.user_id = String(opts.userId);
+  return metadata;
+}
+
+export function buildBellyResetCheckoutSessionParams(
+  opts: BellyResetCheckoutSessionInput
+): Stripe.Checkout.SessionCreateParams {
+  const customerEmail = opts.customerEmail?.trim().toLowerCase() || undefined;
+  const referralCode = opts.referralCode?.trim() || undefined;
+  return {
     mode: "payment",
-    customer_email: opts.email,
+    customer_email: customerEmail,
+    client_reference_id: referralCode || (opts.userId ? String(opts.userId) : undefined),
+    billing_address_collection: "auto",
+    custom_fields: [
+      {
+        key: BELLY_RESET_FIRST_NAME_FIELD,
+        label: { type: "custom", custom: "First name" },
+        type: "text",
+        optional: false,
+        text: { maximum_length: 80 },
+      },
+    ],
     line_items: [
       {
         price_data: {
@@ -42,15 +81,38 @@ export async function createBellyResetCheckoutSession(opts: {
         quantity: 1,
       },
     ],
-    metadata: {
-      product: BELLY_RESET_PRODUCT,
-      customer_email: opts.email,
-      customer_name: opts.firstName,
-      belly_type: opts.bellyType ?? "",
-      referral_code: opts.referralCode ?? "",
-    },
+    metadata: buildBellyResetCheckoutMetadata(opts),
     success_url: `${opts.origin}/belly-reset?paid=1&session_id={CHECKOUT_SESSION_ID}`,
     cancel_url: `${opts.origin}/belly-reset`,
-  });
-  return { id: session.id, url: session.url };
+    consent_collection: { promotions: "auto" },
+    after_expiration: {
+      recovery: {
+        enabled: true,
+        allow_promotion_codes: false,
+      },
+    },
+  };
+}
+
+function withoutAbandonedCheckoutRecovery(
+  params: Stripe.Checkout.SessionCreateParams
+): Stripe.Checkout.SessionCreateParams {
+  const { after_expiration: _recovery, consent_collection: _consent, ...rest } = params;
+  return rest;
+}
+
+export async function createBellyResetCheckoutSession(
+  opts: BellyResetCheckoutSessionInput
+): Promise<{ id: string; url: string | null }> {
+  const stripe = getBellyResetStripe();
+  const params = buildBellyResetCheckoutSessionParams(opts);
+  try {
+    const session = await stripe.checkout.sessions.create(params);
+    return { id: session.id, url: session.url };
+  } catch (err) {
+    console.warn("[Belly Reset] checkout create failed with recovery params; retrying without them");
+    const session = await stripe.checkout.sessions.create(withoutAbandonedCheckoutRecovery(params));
+    if (!session.id) throw err;
+    return { id: session.id, url: session.url };
+  }
 }
