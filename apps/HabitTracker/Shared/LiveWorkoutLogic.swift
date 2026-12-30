@@ -50,6 +50,8 @@ enum LiveWorkoutLogic {
     static let liveWatchStatsEnabledKey = "liveWatchStatsEnabled"
     static let liveWatchStatsDefault = true
     static let watchNotConnectedNote = "Apple Watch not connected"
+    /// WatchConnectivity payload key used when HealthKit mirroring is unavailable.
+    static let companionPacketKey = "liveWorkoutPacket"
 
     /// Default is on. A stored false is the only way this returns false.
     static func liveWatchStatsEnabled(defaults: UserDefaults = .standard) -> Bool {

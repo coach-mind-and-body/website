@@ -79,7 +79,7 @@ struct WorkoutOverlayView: View {
             )
             statBlock(
                 label: "TIME",
-                value: WorkoutClock.label(stats.elapsedSeconds ?? elapsedSeconds),
+                value: WorkoutClock.label(elapsedSeconds),
                 detail: "elapsed",
                 accent: MBRTheme.cream
             )
