@@ -10,7 +10,7 @@ import { enrollUserInSequence } from "../sequences";
 import { metaTrackingInputSchema } from "@shared/metaTracking";
 import { extractMetaParamsFromRequest, metaParamsToStripeMetadata } from "../metaParamBuilder";
 import { reclaimQuote } from "@shared/programPricing";
-import { consumeKickstartLink, getBellyResetEnrollmentStatus, resolveKickstartOffer } from "../bellyReset";
+import { consumeKickstartLink, getBellyResetEnrollmentStatus, isKickstartOfferEnded, resolveKickstartOffer } from "../bellyReset";
 
 async function getKickstartUsed(email: string | null | undefined) {
   const status = await getBellyResetEnrollmentStatus(email);
@@ -63,7 +63,10 @@ export const paymentRouter = router({
     .query(async ({ input, ctx }) => {
       const email = (ctx.user?.email || input?.email || "").toLowerCase().trim();
       const offer = await resolveKickstartOffer({ token: input?.kickstart, email });
-      return reclaimQuote(offer.ok);
+      return {
+        ...reclaimQuote(offer.ok),
+        kickstartExpired: offer.ok === false && offer.reason === "expired",
+      };
     }),
 
   createDepositCheckout: publicProcedure
@@ -92,9 +95,17 @@ export const paymentRouter = router({
         throw new TRPCError({
           code: "FORBIDDEN",
           message:
-            offer.reason === "used"
-              ? "This Kickstart link has already been used."
-              : "This Kickstart link is only for the challenge participant it was sent to.",
+            offer.reason === "expired"
+              ? "This $597 Kickstart offer has ended."
+              : offer.reason === "used"
+                ? "This Kickstart link has already been used."
+                : "This Kickstart link is only for the person it was sent to.",
+        });
+      }
+      if (input.kickstart && (await isKickstartOfferEnded())) {
+        throw new TRPCError({
+          code: "FORBIDDEN",
+          message: "This $597 Kickstart offer has ended.",
         });
       }
       const kickstart = offer.ok;

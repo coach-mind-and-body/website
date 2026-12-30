@@ -31,6 +31,7 @@ export default function Enroll() {
   );
   const fullPrice = quote.data?.fullPrice ?? PROGRAM.fullPrice;
   const balancePrice = quote.data?.balancePrice ?? PROGRAM.balancePrice;
+  const kickstartExpired = !!kickstartToken && quote.data?.kickstartExpired === true;
 
   const { trackInitiateCheckout, trackPurchase, trackViewContent } = useMetaPixel();
   const ga = useGoogleAnalytics();
@@ -169,6 +170,28 @@ export default function Enroll() {
     setPlan(p);
     setStep("pay");
   };
+
+  if (kickstartExpired) {
+    return (
+      <div className="min-h-screen" style={{ background: "oklch(0.97 0.008 10)" }}>
+        <SiteNav />
+        <section className="py-20">
+          <div className="container max-w-xl mx-auto text-center px-4">
+            <h1 className="font-bold mb-4" style={{ fontFamily: "'Cormorant Garamond', serif", fontSize: "clamp(2rem, 4vw, 2.8rem)", color: "oklch(0.22 0.02 160)" }}>
+              This offer has ended
+            </h1>
+            <p className="text-base mb-8" style={{ color: "oklch(0.45 0.02 160)" }}>
+              The private $597 New Year&apos;s Kickstart rate closed Friday, January 29, 2027 at 11:59 PM MT. The 6-week RECLAIM program is still available at the regular price, and we would love to talk it through with you.
+            </p>
+            <Link href="/book" className="inline-flex items-center justify-center px-6 py-3 rounded-full font-bold text-sm" style={{ background: "oklch(0.72 0.12 75)", color: "oklch(0.22 0.02 160)" }}>
+              Book a free call
+            </Link>
+          </div>
+        </section>
+        <SiteFooter />
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen" style={{ background: "oklch(0.97 0.008 10)" }}>

@@ -16,12 +16,15 @@ import {
   getChallengeDayContent,
   listGiveawayEntries,
   listRampGoals,
+  listRemarketingEmails,
   previewRemarketingEmail,
   processRemarketingEmails,
   saveBellyResetCheckins,
   saveBellyResetScorecard,
   savePendingCheckout,
   saveRampGoal,
+  saveRemarketingAdminSettings,
+  saveRemarketingEmail,
   sendRemarketingTest,
   setBellyResetDates,
   setRemarketingEnabled,
@@ -252,11 +255,7 @@ export const bellyResetRouter = router({
       rampGoals: await listRampGoals(),
       giveawayEntries: await listGiveawayEntries(),
       giveawayDraws: await listGiveawayDraws(),
-      remarketingPreview: [
-        await previewRemarketingEmail(0),
-        await previewRemarketingEmail(1),
-        await previewRemarketingEmail(2),
-      ],
+      remarketingEmails: await listRemarketingEmails(),
     };
   }),
 
@@ -314,11 +313,44 @@ export const bellyResetRouter = router({
     .input(z.object({ enabled: z.boolean() }))
     .mutation(async ({ input }) => ({ enabled: await setRemarketingEnabled(input.enabled) })),
 
+  adminPreviewRemarketingEmail: adminProcedure
+    .input(z.object({ step: z.number().int().min(0).max(4) }))
+    .query(async ({ input }) => previewRemarketingEmail(input.step)),
+
+  adminSaveRemarketingEmail: adminProcedure
+    .input(
+      z.object({
+        step: z.number().int().min(0).max(4),
+        subject: z.string().min(1).max(255),
+        preview: z.string().min(1).max(255),
+        body: z.string().min(1),
+        ctaLabel: z.string().min(1).max(255),
+        secondaryCtaLabel: z.string().max(255).nullable().optional(),
+      })
+    )
+    .mutation(async ({ input }) => saveRemarketingEmail(input)),
+
+  adminSaveRemarketingSettings: adminProcedure
+    .input(
+      z.object({
+        appDownloadUrl: z.string().max(1000).optional(),
+        facebookGroupUrl: z.string().max(1000).optional(),
+        kickstartDeadline: z.string().regex(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/).optional(),
+      })
+    )
+    .mutation(async ({ input }) => saveRemarketingAdminSettings(input)),
+
   adminSendRemarketingTest: adminProcedure
-    .input(z.object({ email: z.string().email(), step: z.number().int().min(0).max(2) }))
-    .mutation(async ({ input }) => sendRemarketingTest(input.email, input.step)),
+    .input(z.object({ step: z.number().int().min(0).max(4) }))
+    .mutation(async ({ input, ctx }) => {
+      const to = ctx.user?.email?.trim();
+      if (!to) {
+        throw new TRPCError({ code: "BAD_REQUEST", message: "Your admin account has no email address." });
+      }
+      return sendRemarketingTest(to, input.step);
+    }),
 
   adminSendRemarketingNow: adminProcedure
-    .input(z.object({ step: z.number().int().min(0).max(2).default(0) }))
+    .input(z.object({ step: z.number().int().min(0).max(4).default(0) }))
     .mutation(async ({ input }) => processRemarketingEmails({ forceStep: input.step })),
 });
