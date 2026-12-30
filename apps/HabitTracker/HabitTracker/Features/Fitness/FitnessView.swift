@@ -501,7 +501,7 @@ struct FitnessView: View {
             }
             ScrollView {
                 if !auth.isSignedIn {
-                    Text("YouTube warmups stay open. Full follow-along workouts need a program membership.")
+                    Text("Warmups stay open. Full follow-along workouts are included with 6 Habits in 6 Weeks or a membership.")
                         .font(.caption)
                         .foregroundStyle(HTTheme.muted)
                         .padding(.horizontal, 16)

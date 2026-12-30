@@ -11,13 +11,13 @@ enum APIError: LocalizedError {
 
     var errorDescription: String? {
         switch self {
-        case .notConfigured: return "The app is not configured."
+        case .notConfigured: return "We couldn't reach Mind & Body Reset just now. Please try again."
         case .unauthorized: return "Please sign in again."
-        case .empty: return "Empty response."
+        case .empty: return "We couldn't load that just now. Please try again."
         case .server(let m): return m
-        case .badPayload(let m): return "Unexpected response: \(m)"
-        case .http(let c, let m): return "Server \(c): \(m)"
-        case .network(let e): return e.localizedDescription
+        case .badPayload: return "We couldn't load that just now. Please try again."
+        case .http: return "We couldn't load that just now. Please try again."
+        case .network: return "Please check your connection and try again."
         }
     }
 }

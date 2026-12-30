@@ -30,9 +30,15 @@ struct WorkoutOverlayView: View {
     private var chapterBar: some View {
         HStack(alignment: .center, spacing: 28) {
             VStack(alignment: .leading, spacing: 6) {
+                #if DEBUG
                 Text(demoMode ? "PREVIEW" : "NOW")
                     .font(.caption.weight(.bold))
                     .foregroundStyle(MBRTheme.gold)
+                #else
+                Text("NOW")
+                    .font(.caption.weight(.bold))
+                    .foregroundStyle(MBRTheme.gold)
+                #endif
                 Text(chapterTitle)
                     .font(.title2.weight(.semibold))
                     .foregroundStyle(MBRTheme.cream)

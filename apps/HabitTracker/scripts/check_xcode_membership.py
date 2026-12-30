@@ -57,7 +57,7 @@ PROJECTS = [
             "HabitTrackerWatch/Info.plist",
             "HabitTrackerWatch/HabitTrackerWatch.entitlements",
         },
-        "build": "38",
+        "build": "39",
     },
     {
         "name": "HabitTrackerTV",
@@ -76,7 +76,7 @@ PROJECTS = [
             "HabitTrackerTV/Info.plist",
             "HabitTrackerTV/HabitTrackerTV.entitlements",
         },
-        "build": "37",
+        "build": "39",
     },
 ]
 

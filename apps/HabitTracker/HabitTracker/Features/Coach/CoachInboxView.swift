@@ -537,7 +537,7 @@ struct CoachInboxView: View {
         NavigationStack {
             List {
                 if model.library.isEmpty {
-                    Text("No files in the admin library yet. Add them on the website under File library.")
+                    Text("No files in the library yet. Add them on the website under File library.")
                         .font(.caption)
                         .foregroundStyle(HTTheme.muted)
                 }

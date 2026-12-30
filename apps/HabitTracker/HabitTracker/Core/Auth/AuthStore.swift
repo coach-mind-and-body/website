@@ -78,7 +78,7 @@ final class AuthStore {
         do {
             let res = try await client.login(email: email.trimmingCharacters(in: .whitespaces), password: password)
             guard let tok = res.sessionToken, let u = res.user else {
-                errorMessage = "Sign-in did not return a session. Update the server if this persists."
+                errorMessage = "Sign-in didn't finish. Please try again."
                 return
             }
             await apply(token: tok, user: u)
@@ -92,7 +92,7 @@ final class AuthStore {
         do {
             let res = try await client.signup(name: name, email: email, password: password)
             guard let tok = res.sessionToken, let u = res.user else {
-                errorMessage = "Account created but session missing. Try signing in."
+                errorMessage = "Your account is ready. Please sign in to continue."
                 return
             }
             await apply(token: tok, user: u)
@@ -106,7 +106,7 @@ final class AuthStore {
         do {
             let res = try await client.apple(identityToken: identityToken, name: name)
             guard let tok = res.sessionToken, let u = res.user else {
-                errorMessage = "Apple sign-in did not return a session."
+                errorMessage = "Apple sign-in didn't finish. Please try again."
                 return
             }
             await apply(token: tok, user: u)

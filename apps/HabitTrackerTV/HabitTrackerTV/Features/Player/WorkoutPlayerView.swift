@@ -11,7 +11,9 @@ struct WorkoutPlayerView: View {
     @State private var session = PlaybackSession()
     @State private var loading = true
     @State private var refreshTask: Task<Void, Never>?
+    #if DEBUG
     @State private var demoSimulator = DemoStatsSimulator()
+    #endif
 
     var body: some View {
         ZStack {
@@ -51,10 +53,12 @@ struct WorkoutPlayerView: View {
         }
         .onDisappear {
             refreshTask?.cancel()
+            #if DEBUG
             demoSimulator.stop()
             if demoMode {
                 statsStore.reset()
             }
+            #endif
         }
     }
 
@@ -74,7 +78,7 @@ struct WorkoutPlayerView: View {
             Text(video.title)
                 .font(MBRTheme.title)
                 .foregroundStyle(MBRTheme.cream)
-            Text("This warmup still lives on YouTube. Open it on iPhone or the website. Full follow-along Stream workouts play here on Apple TV.")
+            Text("Watch this one on your iPhone. Full follow-along workouts play here on Apple TV.")
                 .font(.title3)
                 .foregroundStyle(MBRTheme.rose)
                 .multilineTextAlignment(.center)
@@ -107,6 +111,7 @@ struct WorkoutPlayerView: View {
             loading = false
             return
         }
+        #if DEBUG
         if demoMode {
             session.playbackURL = DemoWorkout.sampleHLS
             session.intervals = DemoWorkout.intervals
@@ -114,6 +119,7 @@ struct WorkoutPlayerView: View {
             demoSimulator.start(store: statsStore) { session.currentSeconds }
             return
         }
+        #endif
         await loadPlayback()
     }
 

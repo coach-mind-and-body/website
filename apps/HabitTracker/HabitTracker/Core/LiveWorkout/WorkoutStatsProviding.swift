@@ -1,6 +1,6 @@
 import Foundation
 
-/// Live Watch stats the iPhone UI can read. Heart rate and calories stay on this device.
+/// Live Watch stats the iPhone UI can read. Heart rate and calories stay off the server.
 protocol WorkoutStatsProviding: AnyObject {
     var heartRate: Double? { get }
     var activeCalories: Double { get }

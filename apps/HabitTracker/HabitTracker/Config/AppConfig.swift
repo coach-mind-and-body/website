@@ -12,6 +12,8 @@ enum AppConfig {
     /// Default media receiver until the custom `/cast/receiver` app is registered in the Cast console.
     static let castReceiverAppId = "CC1AD845"
     static let coachName = "Lee Anne"
+    /// Apple TV listens on this Bonjour type for live Watch stats from the iPhone.
+    static let bonjourServiceType = "_mbr-workout._tcp"
     static var deviceId: String {
         if let existing = UserDefaults.standard.string(forKey: "mbr.deviceId") { return existing }
         let id = UUID().uuidString

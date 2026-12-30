@@ -31,8 +31,8 @@ struct MembershipPromptView: View {
 
     private var copy: String {
         if signedInWithoutMembership {
-            return "Full follow-along workouts are included with an active or completed Mind and Body Reset program. You can keep browsing, and this screen will unlock when membership is active."
+            return "Full follow-along workouts are included with 6 Habits in 6 Weeks or an active membership. You can keep browsing, and this screen will open when your access is ready. Visit mindandbodyresetcoach.com to get started."
         }
-        return "Sign in with a program membership to watch full follow-along workouts on Apple TV. Preview mode still lets you try the TV player, chapters, and Watch stats."
+        return "Sign in with 6 Habits in 6 Weeks or a membership to watch full follow-along workouts on Apple TV. Visit mindandbodyresetcoach.com to get started."
     }
 }

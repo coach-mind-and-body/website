@@ -5,7 +5,11 @@ struct RootView: View {
     @State private var library = LibraryViewModel()
     @State private var statsStore = WatchStatsStore()
     @State private var statsListener = WatchStatsListener()
+    #if DEBUG
     @State private var demoMode = UserDefaults.standard.bool(forKey: "mbr.tv.demoMode")
+    #else
+    @State private var demoMode = false
+    #endif
     @State private var showLogin = false
     @State private var playing: PlayingWorkout?
 
@@ -33,9 +37,11 @@ struct RootView: View {
         .preferredColorScheme(.light)
         .task { await auth.restore() }
         .onAppear { statsListener.start(store: statsStore) }
+        #if DEBUG
         .onChange(of: demoMode) { _, value in
             UserDefaults.standard.set(value, forKey: "mbr.tv.demoMode")
         }
+        #endif
         .sheet(isPresented: $showLogin) {
             LoginView(auth: auth)
         }

@@ -89,7 +89,7 @@ enum NotificationService {
         let tonight = UNNotificationAction(identifier: NotificationAction.formTonight, title: "Remind me tonight", options: [])
         let logFood = UNNotificationAction(identifier: NotificationAction.foodLog, title: "Log food", options: [.foreground])
         let scan = UNNotificationAction(identifier: NotificationAction.foodScan, title: "Scan my written log", options: [.foreground])
-        let openAdmin = UNNotificationAction(identifier: NotificationAction.adminOpen, title: "Open in admin", options: [.foreground])
+        let openAdmin = UNNotificationAction(identifier: NotificationAction.adminOpen, title: "Open intake", options: [.foreground])
 
         let categories: [UNNotificationCategory] = [
             UNNotificationCategory(identifier: NotificationCategory.coachMessage, actions: [reply, markRead], intentIdentifiers: [], options: []),
