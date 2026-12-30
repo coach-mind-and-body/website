@@ -1,11 +1,12 @@
 import crypto from "crypto";
 import { and, desc, eq, isNotNull } from "drizzle-orm";
-import { seasonalCampaigns, seasonalCampaignSignups, subscribers } from "../drizzle/schema";
+import { deposits, enrollments, seasonalCampaigns, seasonalCampaignSignups, subscribers, users } from "../drizzle/schema";
 import {
   BELLY_RESET_DEFAULT_START,
   RAMP_DEFAULT_END,
   RAMP_DEFAULT_START,
   BELLY_RESET_DAYS,
+  bellyResetPageUrl,
   checkoutPaymentConfirmed,
   dueBellyResetSteps,
   evaluateKickstartLink,
@@ -27,11 +28,30 @@ import {
   type Scorecard,
 } from "@shared/bellyReset";
 import { CHRISTMAS_SLUG } from "@shared/campaigns";
-import { calendarDateStr, dateToMountainDateStr, todayMountainDateStr } from "../lib/mountainTime";
+import { SITE_URL } from "@shared/brand";
+import { calendarDateStr, dateToMountainDateStr, nowMountain, todayMountainDateStr } from "../lib/mountainTime";
 import { getDb } from "./db";
 import { isEmailOptedOut, sendMarketingEmail } from "./emailMarketing";
 import { BELLY_RESET_REASON_LINE, buildBellyResetEmail } from "./emails/bellyReset";
-import { buildRampUpEmail, buildRemarketingEmail } from "./emails/bellyResetExtras";
+import { buildRampUpEmail } from "./emails/bellyResetExtras";
+import {
+  REMARKETING_REASON_LINE,
+  renderRemarketingEmail,
+  storedFromDefault,
+  type StoredRemarketingEmail,
+} from "./emails/bellyResetRemarketing";
+import {
+  KICKSTART_DEFAULT_DEADLINE,
+  REMARKETING_EMAIL_DEFAULTS,
+  dueRemarketingSteps,
+  emailSendBlockedReason,
+  evaluateChristmasKickstartLink,
+  kickstartOfferEnded,
+  remarketingDefaultByStep,
+  sampleRemarketingMergeValues,
+  type RemarketingCtaKind,
+  type RemarketingMergeValues,
+} from "@shared/bellyResetRemarketing";
 import { ensureBellyResetSchema } from "./ensureBellyResetSchema";
 import {
   bellyResetEmailSends,
@@ -42,6 +62,8 @@ import {
   bellyResetRampSends,
   bellyResetRampSignups,
   bellyResetRemarketingSends,
+  bellyResetRemarketingEmails,
+  bellyResetChristmasKickstart,
   bellyResetSettings,
   bellyResetSignups,
 } from "./bellyResetTables";
@@ -79,6 +101,9 @@ export async function getBellyResetSettings(db?: Db | null) {
       rampStartDate: RAMP_DEFAULT_START,
       rampEndDate: RAMP_DEFAULT_END,
       remarketingEnabled: false,
+      appDownloadUrl: "",
+      facebookGroupUrl: "",
+      kickstartDeadline: KICKSTART_DEFAULT_DEADLINE,
     };
   }
   const [row] = await conn.select().from(bellyResetSettings).where(eq(bellyResetSettings.id, 1)).limit(1);
@@ -87,7 +112,15 @@ export async function getBellyResetSettings(db?: Db | null) {
     rampStartDate: calendarDateStr(row?.rampStartDate) ?? RAMP_DEFAULT_START,
     rampEndDate: calendarDateStr(row?.rampEndDate) ?? RAMP_DEFAULT_END,
     remarketingEnabled: !!row?.remarketingEnabled,
+    appDownloadUrl: row?.appDownloadUrl?.trim() || "",
+    facebookGroupUrl: row?.facebookGroupUrl?.trim() || "",
+    kickstartDeadline: row?.kickstartDeadline?.trim() || KICKSTART_DEFAULT_DEADLINE,
   };
+}
+
+export async function isKickstartOfferEnded(db?: Db | null): Promise<boolean> {
+  const settings = await getBellyResetSettings(db);
+  return kickstartOfferEnded(nowMountain(), settings.kickstartDeadline);
 }
 
 export async function getBellyResetStartDate(db?: Db | null): Promise<string> {
@@ -110,7 +143,16 @@ export async function setBellyResetDates(opts: {
   }
   await db
     .insert(bellyResetSettings)
-    .values({ id: 1, startDate, rampStartDate, rampEndDate, remarketingEnabled: current.remarketingEnabled })
+    .values({
+      id: 1,
+      startDate,
+      rampStartDate,
+      rampEndDate,
+      remarketingEnabled: current.remarketingEnabled,
+      appDownloadUrl: current.appDownloadUrl || null,
+      facebookGroupUrl: current.facebookGroupUrl || null,
+      kickstartDeadline: current.kickstartDeadline,
+    })
     .onDuplicateKeyUpdate({ set: { startDate, rampStartDate, rampEndDate } });
   return getBellyResetSettings(db);
 }
@@ -132,9 +174,48 @@ export async function setRemarketingEnabled(enabled: boolean) {
       rampStartDate: current.rampStartDate,
       rampEndDate: current.rampEndDate,
       remarketingEnabled: enabled,
+      appDownloadUrl: current.appDownloadUrl || null,
+      facebookGroupUrl: current.facebookGroupUrl || null,
+      kickstartDeadline: current.kickstartDeadline,
     })
     .onDuplicateKeyUpdate({ set: { remarketingEnabled: enabled } });
   return enabled;
+}
+
+export async function saveRemarketingAdminSettings(opts: {
+  appDownloadUrl?: string;
+  facebookGroupUrl?: string;
+  kickstartDeadline?: string;
+}) {
+  const db = await readyDb();
+  if (!db) throw new Error("Database unavailable");
+  const current = await getBellyResetSettings(db);
+  const appDownloadUrl = (opts.appDownloadUrl ?? current.appDownloadUrl).trim();
+  const facebookGroupUrl = (opts.facebookGroupUrl ?? current.facebookGroupUrl).trim();
+  const kickstartDeadline = (opts.kickstartDeadline ?? current.kickstartDeadline).trim() || KICKSTART_DEFAULT_DEADLINE;
+  if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(kickstartDeadline)) {
+    throw new Error("Kickstart deadline must be YYYY-MM-DDTHH:MM Mountain Time");
+  }
+  await db
+    .insert(bellyResetSettings)
+    .values({
+      id: 1,
+      startDate: current.startDate,
+      rampStartDate: current.rampStartDate,
+      rampEndDate: current.rampEndDate,
+      remarketingEnabled: current.remarketingEnabled,
+      appDownloadUrl: appDownloadUrl || null,
+      facebookGroupUrl: facebookGroupUrl || null,
+      kickstartDeadline,
+    })
+    .onDuplicateKeyUpdate({
+      set: {
+        appDownloadUrl: appDownloadUrl || null,
+        facebookGroupUrl: facebookGroupUrl || null,
+        kickstartDeadline,
+      },
+    });
+  return getBellyResetSettings(db);
 }
 
 async function mergeSubscriberTags(db: Db, email: string, firstName: string | null, tags: string[]) {
@@ -414,25 +495,44 @@ export async function resolveKickstartOffer(opts: { token?: string | null; email
   if (!opts.token?.trim()) return { ok: false as const, reason: "missing" as const };
   const db = await readyDb();
   if (!db) return { ok: false as const, reason: "missing" as const };
+  if (await isKickstartOfferEnded(db)) return { ok: false as const, reason: "expired" as const };
+
+  const token = opts.token.trim();
   const [row] = await db
     .select()
     .from(bellyResetSignups)
-    .where(eq(bellyResetSignups.kickstartToken, opts.token.trim()))
+    .where(eq(bellyResetSignups.kickstartToken, token))
     .limit(1);
-  const result = evaluateKickstartLink({
-    token: opts.token,
+  if (row) {
+    const result = evaluateKickstartLink({
+      token,
+      email: opts.email,
+      record: {
+        email: row.email,
+        paidAt: row.paidAt,
+        kickstartToken: row.kickstartToken,
+        kickstartUsedAt: row.kickstartUsedAt,
+      },
+    });
+    if (!result.ok) return result;
+    return { ok: true as const, email: row.email, token: row.kickstartToken!, source: "challenge" as const };
+  }
+
+  const [christmas] = await db
+    .select()
+    .from(bellyResetChristmasKickstart)
+    .where(eq(bellyResetChristmasKickstart.token, token))
+    .limit(1);
+  const christmasResult = evaluateChristmasKickstartLink({
+    token,
     email: opts.email,
-    record: row
-      ? {
-          email: row.email,
-          paidAt: row.paidAt,
-          kickstartToken: row.kickstartToken,
-          kickstartUsedAt: row.kickstartUsedAt,
-        }
+    record: christmas
+      ? { email: christmas.email, token: christmas.token, usedAt: christmas.usedAt }
       : null,
+    offerEnded: false,
   });
-  if (!result.ok) return result;
-  return { ok: true as const, email: row!.email, token: row!.kickstartToken! };
+  if (!christmasResult.ok) return christmasResult;
+  return { ok: true as const, email: christmas!.email, token: christmas!.token, source: "christmas" as const };
 }
 
 export async function consumeKickstartLink(opts: { token?: string | null; email?: string | null }) {
@@ -440,11 +540,46 @@ export async function consumeKickstartLink(opts: { token?: string | null; email?
   if (!resolved.ok) return resolved;
   const db = await readyDb();
   if (!db) return { ok: false as const, reason: "missing" as const };
+  if (resolved.source === "christmas") {
+    await db
+      .update(bellyResetChristmasKickstart)
+      .set({ usedAt: new Date() })
+      .where(and(eq(bellyResetChristmasKickstart.token, resolved.token), eq(bellyResetChristmasKickstart.email, resolved.email)));
+    return resolved;
+  }
   await db
     .update(bellyResetSignups)
     .set({ kickstartUsedAt: new Date() })
     .where(and(eq(bellyResetSignups.kickstartToken, resolved.token), eq(bellyResetSignups.email, resolved.email)));
   return resolved;
+}
+
+export async function ensureChristmasKickstartToken(email: string): Promise<string> {
+  const db = await readyDb();
+  if (!db) throw new Error("Database unavailable");
+  const normalized = normEmail(email);
+  const [existing] = await db
+    .select()
+    .from(bellyResetChristmasKickstart)
+    .where(eq(bellyResetChristmasKickstart.email, normalized))
+    .limit(1);
+  if (existing?.token) return existing.token;
+  const token = newKickstartToken();
+  try {
+    await db.insert(bellyResetChristmasKickstart).values({ email: normalized, token });
+    return token;
+  } catch (err) {
+    const text = String(err);
+    if (text.includes("Duplicate") || text.includes("ER_DUP_ENTRY")) {
+      const [again] = await db
+        .select()
+        .from(bellyResetChristmasKickstart)
+        .where(eq(bellyResetChristmasKickstart.email, normalized))
+        .limit(1);
+      if (again?.token) return again.token;
+    }
+    throw err;
+  }
 }
 
 export function getChallengeDayContent(dayNumber: number) {
@@ -783,21 +918,171 @@ async function christmasSignupEmails(db: Db): Promise<{ email: string; firstName
     .where(eq(seasonalCampaignSignups.campaignId, campaign.id));
 }
 
+function asCtaKind(value: string | null | undefined, fallback: RemarketingCtaKind): RemarketingCtaKind {
+  if (value === "belly-reset" || value === "kickstart" || value === "book") return value;
+  return fallback;
+}
+
+async function loadStoredRemarketingEmail(db: Db, step: number): Promise<StoredRemarketingEmail> {
+  const def = remarketingDefaultByStep(step);
+  const [row] = await db
+    .select()
+    .from(bellyResetRemarketingEmails)
+    .where(eq(bellyResetRemarketingEmails.emailKey, def.emailKey))
+    .limit(1);
+  if (!row) return storedFromDefault(def);
+  return {
+    emailKey: def.emailKey,
+    step: def.step,
+    subject: row.subject,
+    preview: row.preview,
+    body: row.body,
+    ctaLabel: row.ctaLabel,
+    ctaKind: asCtaKind(row.ctaKind, def.ctaKind),
+    secondaryCtaLabel: row.secondaryCtaLabel,
+    secondaryCtaKind: row.secondaryCtaKind ? asCtaKind(row.secondaryCtaKind, def.secondaryCtaKind ?? "book") : def.secondaryCtaKind,
+    imageFile: def.imageFile,
+    imageAlt: def.imageAlt,
+    imageWidth: def.imageWidth,
+    imageHeight: def.imageHeight,
+  };
+}
+
+export async function listRemarketingEmails() {
+  const db = await readyDb();
+  const emails = [];
+  for (const def of REMARKETING_EMAIL_DEFAULTS) {
+    const stored = db ? await loadStoredRemarketingEmail(db, def.step) : storedFromDefault(def);
+    emails.push({
+      ...def,
+      subject: stored.subject,
+      preview: stored.preview,
+      body: stored.body,
+      ctaLabel: stored.ctaLabel,
+      secondaryCtaLabel: stored.secondaryCtaLabel,
+    });
+  }
+  return emails;
+}
+
+export async function saveRemarketingEmail(opts: {
+  step: number;
+  subject: string;
+  preview: string;
+  body: string;
+  ctaLabel: string;
+  secondaryCtaLabel?: string | null;
+}) {
+  const db = await readyDb();
+  if (!db) throw new Error("Database unavailable");
+  const def = remarketingDefaultByStep(opts.step);
+  await db
+    .insert(bellyResetRemarketingEmails)
+    .values({
+      emailKey: def.emailKey,
+      step: def.step,
+      subject: opts.subject,
+      preview: opts.preview,
+      body: opts.body,
+      ctaLabel: opts.ctaLabel,
+      ctaKind: def.ctaKind,
+      secondaryCtaLabel: opts.secondaryCtaLabel ?? def.secondaryCtaLabel,
+      secondaryCtaKind: def.secondaryCtaKind,
+      editedAt: new Date(),
+    })
+    .onDuplicateKeyUpdate({
+      set: {
+        subject: opts.subject,
+        preview: opts.preview,
+        body: opts.body,
+        ctaLabel: opts.ctaLabel,
+        secondaryCtaLabel: opts.secondaryCtaLabel ?? def.secondaryCtaLabel,
+        editedAt: new Date(),
+      },
+    });
+  return { success: true as const };
+}
+
+async function mergeValuesFor(opts: {
+  firstName: string | null | undefined;
+  kickstartToken: string;
+  settings: Awaited<ReturnType<typeof getBellyResetSettings>>;
+}): Promise<RemarketingMergeValues> {
+  return {
+    first_name: opts.firstName?.trim() || "friend",
+    kickstart_link: kickstartEnrollUrl(opts.kickstartToken),
+    belly_reset_link: bellyResetPageUrl(),
+    book_link: `${SITE_URL}/book`,
+    app_link: opts.settings.appDownloadUrl,
+    facebook_link: opts.settings.facebookGroupUrl,
+  };
+}
+
 export async function previewRemarketingEmail(step: number) {
-  return buildRemarketingEmail({ firstName: "Friend", step });
+  const db = await readyDb();
+  const stored = db ? await loadStoredRemarketingEmail(db, step) : storedFromDefault(remarketingDefaultByStep(step));
+  const settings = await getBellyResetSettings(db);
+  const values = {
+    ...sampleRemarketingMergeValues(),
+    app_link: settings.appDownloadUrl,
+    facebook_link: settings.facebookGroupUrl,
+  };
+  return renderRemarketingEmail({ email: stored, values });
 }
 
 export async function sendRemarketingTest(to: string, step: number) {
-  const email = buildRemarketingEmail({ firstName: "Friend", step });
+  const rendered = await previewRemarketingEmail(step);
+  const blocked = emailSendBlockedReason(`${rendered.subject}\n${rendered.previewText}\n${rendered.html}\n${rendered.text}`);
+  if (blocked) {
+    return { ok: false as const, skipped: true, error: `Email blocked: ${blocked}` };
+  }
   return sendMarketingEmail({
     to,
     toName: "Friend",
-    subject: `[Test] ${email.subject}`,
-    htmlBody: email.html,
-    textBody: email.text,
+    subject: `[TEST] ${rendered.subject}`,
+    htmlBody: rendered.html,
+    textBody: rendered.text,
     reasonLine: "This is a test of the 12 Days remarketing sequence.",
     tags: [{ name: "campaign", value: "belly_remarketing_test" }],
   });
+}
+
+async function hasBoughtChallenge(db: Db, email: string): Promise<boolean> {
+  const [row] = await db
+    .select({ paidAt: bellyResetSignups.paidAt })
+    .from(bellyResetSignups)
+    .where(eq(bellyResetSignups.email, email))
+    .limit(1);
+  return !!row?.paidAt;
+}
+
+async function hasBoughtReclaim(db: Db, email: string): Promise<boolean> {
+  const [christmas] = await db
+    .select({ usedAt: bellyResetChristmasKickstart.usedAt })
+    .from(bellyResetChristmasKickstart)
+    .where(eq(bellyResetChristmasKickstart.email, email))
+    .limit(1);
+  if (christmas?.usedAt) return true;
+  const [challenge] = await db
+    .select({ kickstartUsedAt: bellyResetSignups.kickstartUsedAt })
+    .from(bellyResetSignups)
+    .where(eq(bellyResetSignups.email, email))
+    .limit(1);
+  if (challenge?.kickstartUsedAt) return true;
+  const [paidDeposit] = await db
+    .select({ id: deposits.id })
+    .from(deposits)
+    .where(and(eq(deposits.clientEmail, email), eq(deposits.status, "paid")))
+    .limit(1);
+  if (paidDeposit) return true;
+  const [user] = await db.select({ id: users.id }).from(users).where(eq(users.email, email)).limit(1);
+  if (!user) return false;
+  const [enrollment] = await db
+    .select({ id: enrollments.id })
+    .from(enrollments)
+    .where(and(eq(enrollments.userId, user.id), eq(enrollments.program, "reclaim")))
+    .limit(1);
+  return !!enrollment;
 }
 
 /** Sends only when admin enabled the sequence. Never runs a blast on deploy by itself. */
@@ -808,42 +1093,57 @@ export async function processRemarketingEmails(opts?: { forceStep?: number }): P
   if (!settings.remarketingEnabled && opts?.forceStep == null) {
     return { sent: 0, skipped: "disabled" };
   }
+  const today = todayMountainDateStr();
+  const nowLocal = nowMountain();
+  const due = opts?.forceStep != null ? [opts.forceStep] : dueRemarketingSteps({ today, nowMountainLocal: nowLocal, sentSteps: [] });
+  if (due.length === 0) return { sent: 0, skipped: "not-due" };
+
   const people = await christmasSignupEmails(db);
   let sent = 0;
   for (const person of people) {
-    for (const step of opts?.forceStep != null ? [opts.forceStep] : [0, 1, 2]) {
+    const email = normEmail(person.email);
+    if (await hasBoughtReclaim(db, email)) continue;
+    if (await hasBoughtChallenge(db, email)) continue;
+    const [sub] = await db
+      .select({ segments: subscribers.segments })
+      .from(subscribers)
+      .where(eq(subscribers.email, email))
+      .limit(1);
+    if (sub && isEmailOptedOut(sub.segments)) continue;
+
+    for (const step of due) {
       const [already] = await db
         .select()
         .from(bellyResetRemarketingSends)
-        .where(and(eq(bellyResetRemarketingSends.email, person.email), eq(bellyResetRemarketingSends.step, step)))
+        .where(and(eq(bellyResetRemarketingSends.email, email), eq(bellyResetRemarketingSends.step, step)))
         .limit(1);
       if (already) continue;
-      if (opts?.forceStep == null && step > 0) {
-        const [prev] = await db
-          .select()
-          .from(bellyResetRemarketingSends)
-          .where(and(eq(bellyResetRemarketingSends.email, person.email), eq(bellyResetRemarketingSends.step, step - 1)))
-          .limit(1);
-        if (!prev) continue;
-        const waitDays = step === 1 ? 2 : 2;
-        const due = new Date(prev.sentAt);
-        due.setDate(due.getDate() + waitDays);
-        if (new Date() < due) continue;
-      }
-      const email = buildRemarketingEmail({ firstName: person.firstName || "Friend", step });
+      const token = await ensureChristmasKickstartToken(email);
+      const stored = await loadStoredRemarketingEmail(db, step);
+      const rendered = renderRemarketingEmail({
+        email: stored,
+        values: await mergeValuesFor({ firstName: person.firstName, kickstartToken: token, settings }),
+      });
+      const blocked = emailSendBlockedReason(`${rendered.subject}\n${rendered.previewText}\n${rendered.html}\n${rendered.text}`);
+      if (blocked) continue;
       const result = await sendMarketingEmail({
-        to: person.email,
-        toName: person.firstName || "Friend",
-        subject: email.subject,
-        htmlBody: email.html,
-        textBody: email.text,
-        reasonLine: "You're receiving this because you signed up for 12 Days of Christmas.",
+        to: email,
+        toName: person.firstName || "friend",
+        subject: rendered.subject,
+        htmlBody: rendered.html,
+        textBody: rendered.text,
+        reasonLine: REMARKETING_REASON_LINE,
         tags: [{ name: "campaign", value: "belly_remarketing" }],
       });
       if (!result.ok && !result.skipped) continue;
-      await db.insert(bellyResetRemarketingSends).values({ email: person.email, step });
+      try {
+        await db.insert(bellyResetRemarketingSends).values({ email, step });
+      } catch (err) {
+        const text = String(err);
+        if (!(text.includes("Duplicate") || text.includes("ER_DUP_ENTRY"))) throw err;
+      }
       sent += 1;
-      if (opts?.forceStep == null) break; // one email a day per person
+      if (opts?.forceStep == null) break;
     }
   }
   return { sent, skipped: "" };

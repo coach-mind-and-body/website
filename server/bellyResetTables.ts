@@ -15,6 +15,9 @@ export const bellyResetSettings = mysqlTable("belly_reset_settings", {
   rampStartDate: date("rampStartDate", { mode: "string" }),
   rampEndDate: date("rampEndDate", { mode: "string" }),
   remarketingEnabled: boolean("remarketingEnabled").notNull().default(false),
+  appDownloadUrl: varchar("appDownloadUrl", { length: 1000 }),
+  facebookGroupUrl: varchar("facebookGroupUrl", { length: 1000 }),
+  kickstartDeadline: varchar("kickstartDeadline", { length: 16 }),
   updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
 });
 
@@ -108,4 +111,26 @@ export const bellyResetRemarketingSends = mysqlTable("belly_reset_remarketing_se
   email: varchar("email", { length: 320 }).notNull(),
   step: int("step").notNull(),
   sentAt: timestamp("sentAt").defaultNow().notNull(),
+});
+
+export const bellyResetRemarketingEmails = mysqlTable("belly_reset_remarketing_emails", {
+  emailKey: varchar("emailKey", { length: 40 }).primaryKey(),
+  step: int("step").notNull(),
+  subject: varchar("subject", { length: 255 }).notNull(),
+  preview: varchar("preview", { length: 255 }).notNull(),
+  body: text("body").notNull(),
+  ctaLabel: varchar("ctaLabel", { length: 255 }).notNull(),
+  ctaKind: varchar("ctaKind", { length: 24 }).notNull(),
+  secondaryCtaLabel: varchar("secondaryCtaLabel", { length: 255 }),
+  secondaryCtaKind: varchar("secondaryCtaKind", { length: 24 }),
+  editedAt: timestamp("editedAt"),
+  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+});
+
+export const bellyResetChristmasKickstart = mysqlTable("belly_reset_christmas_kickstart", {
+  id: int("id").autoincrement().primaryKey(),
+  email: varchar("email", { length: 320 }).notNull().unique(),
+  token: varchar("token", { length: 64 }).notNull().unique(),
+  usedAt: timestamp("usedAt"),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
 });
