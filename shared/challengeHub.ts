@@ -205,3 +205,72 @@ export function facebookGroupVisible(url: string | null | undefined): string | n
   const clean = url?.trim() ?? "";
   return clean ? clean : null;
 }
+
+export const PROGRAM_DISPLAY_NAME = "6 Habits in 6 Weeks";
+export const CHALLENGE_JOIN_BUTTON = "Join the 5-Day Belly Reset, $9.99";
+
+export function hubScreen(paid: boolean): "join" | "member" {
+  return paid ? "member" : "join";
+}
+
+export function joinMyths(days: { dayNumber: number; myth: string }[]) {
+  return days.map((day) => ({ dayNumber: day.dayNumber, myth: day.myth }));
+}
+
+export function programOffer(opts: {
+  kickstartValid: boolean;
+  listPrice: number;
+  kickstartPrice: number;
+  deadlineLabel: string | null;
+}) {
+  if (opts.kickstartValid) {
+    return {
+      kind: "kickstart" as const,
+      price: opts.kickstartPrice,
+      priceLabel: `$${opts.kickstartPrice}`,
+      deadlineLabel: opts.deadlineLabel,
+    };
+  }
+  return {
+    kind: "list" as const,
+    price: opts.listPrice,
+    priceLabel: `$${opts.listPrice.toLocaleString("en-US")}`,
+    deadlineLabel: null,
+  };
+}
+
+export function challengeCheckoutFields(opts: {
+  email: string;
+  firstName: string;
+  userId: number;
+}) {
+  const email = opts.email.trim().toLowerCase();
+  return {
+    customer_email: email,
+    metadata: {
+      product: "belly_reset",
+      customer_email: email,
+      customer_name: opts.firstName.trim() || "Friend",
+      user_id: String(opts.userId),
+      app_account: "1",
+    },
+  };
+}
+
+export function statusRefreshUnlocks(wasPaid: boolean, nowPaid: boolean): boolean {
+  return !wasPaid && nowPaid;
+}
+
+export function formatKickstartDeadlineLabel(deadlineLocal: string): string {
+  const [datePart, timePart] = deadlineLocal.split("T");
+  if (!datePart || !timePart) return "Friday, January 29 at 11:59 PM Mountain";
+  const [year, month, day] = datePart.split("-").map(Number);
+  const [hourRaw, minute] = timePart.split(":").map(Number);
+  const hour = hourRaw ?? 23;
+  const suffix = hour >= 12 ? "PM" : "AM";
+  const hour12 = hour % 12 || 12;
+  const date = new Date(Date.UTC(year, (month ?? 1) - 1, day ?? 1));
+  const weekday = date.toLocaleDateString("en-US", { weekday: "long", timeZone: "UTC" });
+  const monthName = date.toLocaleDateString("en-US", { month: "long", timeZone: "UTC" });
+  return `${weekday}, ${monthName} ${day} at ${hour12}:${String(minute ?? 0).padStart(2, "0")} ${suffix} Mountain`;
+}

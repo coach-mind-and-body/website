@@ -24,11 +24,15 @@ export async function createBellyResetCheckoutSession(opts: {
   bellyType?: string | null;
   referralCode?: string | null;
   origin: string;
+  userId?: number | null;
+  successUrl?: string;
+  cancelUrl?: string;
 }): Promise<{ id: string; url: string | null }> {
   const stripe = getBellyResetStripe();
   const session = await stripe.checkout.sessions.create({
     mode: "payment",
     customer_email: opts.email,
+    client_reference_id: opts.userId ? String(opts.userId) : undefined,
     line_items: [
       {
         price_data: {
@@ -48,9 +52,11 @@ export async function createBellyResetCheckoutSession(opts: {
       customer_name: opts.firstName,
       belly_type: opts.bellyType ?? "",
       referral_code: opts.referralCode ?? "",
+      user_id: opts.userId ? String(opts.userId) : "",
+      app_account: opts.userId ? "1" : "",
     },
-    success_url: `${opts.origin}/belly-reset?paid=1&session_id={CHECKOUT_SESSION_ID}`,
-    cancel_url: `${opts.origin}/belly-reset`,
+    success_url: opts.successUrl ?? `${opts.origin}/belly-reset?paid=1&session_id={CHECKOUT_SESSION_ID}`,
+    cancel_url: opts.cancelUrl ?? `${opts.origin}/belly-reset`,
   });
   return { id: session.id, url: session.url };
 }

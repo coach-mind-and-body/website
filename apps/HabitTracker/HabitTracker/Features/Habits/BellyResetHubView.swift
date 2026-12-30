@@ -29,6 +29,23 @@ struct BellyResetHubState: Codable {
     var kickstartUrl: String?
     var showKickstart: Bool
     var medical: String
+    var priceUsd: Double?
+    var challengeRange: String?
+    var joinMyths: [BellyJoinMyth]?
+    var programName: String?
+    var programOffer: BellyProgramOffer?
+}
+
+struct BellyJoinMyth: Codable, Identifiable {
+    var dayNumber: Int
+    var myth: String
+    var id: Int { dayNumber }
+}
+
+struct BellyProgramOffer: Codable {
+    var kind: String
+    var priceLabel: String
+    var deadlineLabel: String?
 }
 
 struct BellyDaily3Unlock: Codable {
@@ -148,7 +165,11 @@ struct BellyResetHubView: View {
     @State private var errorText: String?
     @State private var score = BellyScore(energy: 5, sleep: 5, cravings: 5, bloating: 5, mood: 5)
     @State private var photoItem: PhotosPickerItem?
+    @State private var checkoutURL: IdentifiedURL?
+    @State private var justJoined = false
+    @State private var joining = false
     @Environment(\.openURL) private var openURL
+    @Environment(\.scenePhase) private var scenePhase
 
     var body: some View {
         NavigationStack {
@@ -158,19 +179,32 @@ struct BellyResetHubView: View {
                         Text(errorText).font(.subheadline).foregroundStyle(HTTheme.muted)
                     }
                     if let state {
-                        statusCard(state)
-                        if let day = state.todayContent, let n = state.dayNumber {
-                            todayCard(state, day: day, dayNumber: n)
+                        if justJoined && state.paid {
+                            HTCard {
+                                Text("You’re in!")
+                                    .font(HTTheme.title)
+                                    .foregroundStyle(HTTheme.forest)
+                                Text("Welcome. Today’s notes and the group are open for you.")
+                                    .font(.subheadline)
+                                    .foregroundStyle(HTTheme.muted)
+                            }
                         }
-                        groupsCard(state)
-                        scoreCard(state)
-                        giveawayCard(state)
-                        if !forms.isEmpty { formsCard }
-                        if state.showKickstart, let url = state.kickstartUrl, let link = URL(string: url) {
-                            kickstartCard(link)
-                        }
-                        if let groupId {
-                            feedCard(groupId)
+                        if state.paid {
+                            statusCard(state)
+                            if let day = state.todayContent, let n = state.dayNumber {
+                                todayCard(state, day: day, dayNumber: n)
+                            }
+                            groupsCard(state)
+                            scoreCard(state)
+                            giveawayCard(state)
+                            if !forms.isEmpty { formsCard }
+                            programCard(state)
+                            if let groupId {
+                                feedCard(groupId)
+                            }
+                        } else {
+                            joinCard(state)
+                            programCard(state)
                         }
                         Text(state.medical)
                             .font(.caption)
@@ -190,9 +224,103 @@ struct BellyResetHubView: View {
                 }
             }
             .task { await load() }
+            .refreshable { await load() }
+            .onChange(of: scenePhase) { _, phase in
+                if phase == .active { Task { await load() } }
+            }
+            .onChange(of: checkoutURL) { _, item in
+                if item == nil { Task { await load() } }
+            }
+            .sheet(item: $checkoutURL) { item in
+                InAppSafari(url: item.url)
+                    .ignoresSafeArea()
+            }
             .onChange(of: photoItem) { _, item in
                 Task { await postPhoto(item) }
             }
+        }
+    }
+
+    private func joinCard(_ state: BellyResetHubState) -> some View {
+        HTCard {
+            AsyncImage(url: AppConfig.apiRoot.appending(path: "belly-reset/belly-reset-hero-lifestyle.webp")) { image in
+                image.resizable().scaledToFill()
+            } placeholder: {
+                HTTheme.cream
+            }
+            .frame(height: 140)
+            .clipped()
+            .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+            Text("With Lee Anne and Sara")
+                .font(.caption.weight(.bold))
+                .foregroundStyle(HTTheme.gold)
+                .textCase(.uppercase)
+            Text("The 5-Day Belly Reset")
+                .font(HTTheme.title)
+                .foregroundStyle(HTTheme.forest)
+            Text("Five days with Lee Anne Chapman and Sara Graham. One myth a day, one small step, and a group of women walking it with you.")
+                .font(.subheadline)
+                .foregroundStyle(HTTheme.muted)
+            Text("\(state.challengeRange ?? "") · $\(String(format: "%.2f", state.priceUsd ?? 9.99))")
+                .font(.subheadline.weight(.semibold))
+                .foregroundStyle(HTTheme.forest)
+            ForEach(state.joinMyths ?? []) { day in
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("Day \(day.dayNumber)")
+                        .font(.caption.weight(.bold))
+                        .foregroundStyle(HTTheme.gold)
+                    Text("“\(day.myth)”")
+                        .font(.subheadline)
+                        .foregroundStyle(HTTheme.forest)
+                    Text("Join now to unlock")
+                        .font(.caption)
+                        .foregroundStyle(HTTheme.muted)
+                }
+                .padding(.vertical, 4)
+            }
+            if !state.rampJoined {
+                Button("Begin the two gentle weeks first") { Task { await joinRamp() } }
+                    .font(.subheadline.weight(.bold))
+                    .foregroundStyle(HTTheme.forest)
+            }
+            Button("Join the 5-Day Belly Reset, $9.99") { Task { await startCheckout("challengeHub.createChallengeCheckout") } }
+                .font(.subheadline.weight(.bold))
+                .foregroundStyle(.white)
+                .padding(.horizontal, 12)
+                .padding(.vertical, 10)
+                .frame(maxWidth: .infinity)
+                .background(HTTheme.forest)
+                .clipShape(Capsule())
+                .disabled(joining)
+            facebookLink(state.facebookGroupUrl)
+        }
+    }
+
+    private func programCard(_ state: BellyResetHubState) -> some View {
+        HTCard {
+            Text(state.programName ?? "6 Habits in 6 Weeks")
+                .font(.headline)
+                .foregroundStyle(HTTheme.forest)
+            Text("Six private coaching sessions with Lee Anne, for the habits you want to keep.")
+                .font(.subheadline)
+                .foregroundStyle(HTTheme.muted)
+            if state.programOffer?.kind == "kickstart" {
+                Text("Your private invitation is \(state.programOffer?.priceLabel ?? ""). Open through \(state.programOffer?.deadlineLabel ?? "").")
+                    .font(.subheadline)
+            } else {
+                Text(state.programOffer?.priceLabel ?? "$1,200")
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(HTTheme.forest)
+            }
+            Button("Join 6 Habits in 6 Weeks") { Task { await startCheckout("challengeHub.createProgramCheckout") } }
+                .font(.subheadline.weight(.bold))
+                .foregroundStyle(.white)
+                .padding(.horizontal, 12)
+                .padding(.vertical, 10)
+                .frame(maxWidth: .infinity)
+                .background(HTTheme.gold)
+                .clipShape(Capsule())
+                .disabled(joining)
         }
     }
 
@@ -457,7 +585,9 @@ struct BellyResetHubView: View {
             return
         }
         do {
+            let wasPaid = state?.paid == true
             state = try await auth.client.query("challengeHub.state")
+            if !wasPaid && state?.paid == true { justJoined = true }
             forms = (try? await auth.client.query("forms.listMine")) ?? []
             errorText = nil
             if groupId == nil {
@@ -471,6 +601,18 @@ struct BellyResetHubView: View {
 
     private func loadFeed(_ id: Int) async {
         feed = (try? await auth.client.query("challengeHub.feed", input: GroupIdInput(groupId: id))) ?? []
+    }
+
+    private func startCheckout(_ path: String) async {
+        joining = true
+        defer { joining = false }
+        guard let session: CheckoutSession = try? await auth.client.mutateEmpty(path),
+              let raw = session.url,
+              let url = URL(string: raw) else {
+            errorText = "Checkout is taking a short pause. Please try again in a little while."
+            return
+        }
+        checkoutURL = IdentifiedURL(url: url)
     }
 
     private func joinRamp() async {
@@ -554,6 +696,7 @@ private struct ReportInput: Encodable { let postId: Int; let reason: String }
 private struct PhotoUpload: Encodable { let mimeType: String; let base64Data: String }
 private struct PhotoURL: Decodable { let url: String }
 private struct LikeResult: Decodable { let liked: Bool }
+private struct CheckoutSession: Decodable { let url: String? }
 private struct EmptyOk: Decodable {
     var success: Bool?
     var fiveForFive: Bool?

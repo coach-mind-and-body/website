@@ -2,6 +2,13 @@ import { describe, expect, it } from "vitest";
 import {
   applyDaily3Toggle,
   memberCopy,
+  challengeCheckoutFields,
+  hubScreen,
+  joinMyths,
+  programOffer,
+  statusRefreshUnlocks,
+  CHALLENGE_JOIN_BUTTON,
+  PROGRAM_DISPLAY_NAME,
   canPostToGroup,
   canSeeGroupFeed,
   canSeePost,
@@ -42,6 +49,50 @@ describe("member-facing copy", () => {
     );
     expect(memberCopy("", "Today’s video is coming soon.")).toBe("Today’s video is coming soon.");
     expect(memberCopy("Fiber Gap Test", "Today’s gentle step is on its way.")).toBe("Fiber Gap Test");
+  });
+});
+
+describe("join view and checkout", () => {
+  it("shows the join view to a non-member and the hub to a paid member", () => {
+    expect(hubScreen(false)).toBe("join");
+    expect(hubScreen(true)).toBe("member");
+    expect(CHALLENGE_JOIN_BUTTON).toBe("Join the 5-Day Belly Reset, $9.99");
+    expect(PROGRAM_DISPLAY_NAME).toBe("6 Habits in 6 Weeks");
+  });
+
+  it("shows myths only on the join view", () => {
+    expect(joinMyths([{ dayNumber: 1, myth: "I just need more protein" }])).toEqual([
+      { dayNumber: 1, myth: "I just need more protein" },
+    ]);
+  });
+
+  it("shows the Kickstart price only with a valid personal token", () => {
+    expect(programOffer({ kickstartValid: false, listPrice: 1200, kickstartPrice: 597, deadlineLabel: "Friday" }).price).toBe(1200);
+    expect(programOffer({ kickstartValid: true, listPrice: 1200, kickstartPrice: 597, deadlineLabel: "Friday, January 29 at 11:59 PM Mountain" })).toEqual({
+      kind: "kickstart",
+      price: 597,
+      priceLabel: "$597",
+      deadlineLabel: "Friday, January 29 at 11:59 PM Mountain",
+    });
+  });
+
+  it("puts the signed-in email and account id on the checkout session", () => {
+    expect(challengeCheckoutFields({ email: "Maya@example.com", firstName: "Maya Chen", userId: 42 })).toEqual({
+      customer_email: "maya@example.com",
+      metadata: {
+        product: "belly_reset",
+        customer_email: "maya@example.com",
+        customer_name: "Maya Chen",
+        user_id: "42",
+        app_account: "1",
+      },
+    });
+  });
+
+  it("unlocks the hub when a status refresh finds payment", () => {
+    expect(statusRefreshUnlocks(false, true)).toBe(true);
+    expect(statusRefreshUnlocks(true, true)).toBe(false);
+    expect(hubScreen(true)).toBe("member");
   });
 });
 

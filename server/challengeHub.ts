@@ -24,8 +24,13 @@ import {
   displayMemberName,
   facebookGroupVisible,
   giveawayAlreadyEntered,
+  formatKickstartDeadlineLabel,
+  hubScreen,
+  joinMyths,
   kickstartLink,
   memberCopy,
+  programOffer,
+  PROGRAM_DISPLAY_NAME,
   memberFallbacks,
   referralLink,
   scorecardBeforeAfter,
@@ -38,12 +43,16 @@ import {
   countPaidReferrals,
   getBellyResetEnrollmentStatus,
   getBellyResetSettings,
+  isKickstartOfferEnded,
+  resolveKickstartOffer,
   listGiveawayDraws,
   listGiveawayEntries,
   listRampGoals,
   saveBellyResetCheckins,
 } from "./bellyReset";
-import { bellyResetGiveawayDraws, bellyResetGiveawayEntries, bellyResetRampSignups, bellyResetSignups } from "./bellyResetTables";
+import { bellyResetChristmasKickstart, bellyResetGiveawayDraws, bellyResetGiveawayEntries, bellyResetRampSignups, bellyResetSignups } from "./bellyResetTables";
+import { BELLY_RESET_PRICE_USD, RECLAIM_KICKSTART_PRICE, RECLAIM_LIST_PRICE } from "@shared/programPricing";
+import { formatBellyResetRange } from "@shared/bellyReset";
 import {
   bellyResetDayContent,
   challengeGroupCheckins,
@@ -597,7 +606,22 @@ export async function getHubState(opts: { email: string | null; userId?: number 
   }
   const before = checkins.scoreDay0 ?? checkins.scoreDay1;
   const afterEnd = today > bellyResetEndDate(settings.startDate);
+  const personal = email ? await personalKickstart(email) : null;
+  const offer = programOffer({
+    kickstartValid: !!personal,
+    listPrice: RECLAIM_LIST_PRICE,
+    kickstartPrice: RECLAIM_KICKSTART_PRICE,
+    deadlineLabel: formatKickstartDeadlineLabel(settings.kickstartDeadline),
+  });
+  const paid = enrollment.paid;
   return {
+    screen: hubScreen(paid),
+    priceUsd: BELLY_RESET_PRICE_USD,
+    challengeRange: formatBellyResetRange(settings.startDate),
+    joinMyths: joinMyths(memberDays),
+    programName: PROGRAM_DISPLAY_NAME,
+    programOffer: offer,
+    programCheckoutUrl: personal ? kickstartLink(personal.token) : "https://mindandbodyresetcoach.com/enroll",
     today,
     startDate: settings.startDate,
     endDate: bellyResetEndDate(settings.startDate),
@@ -609,8 +633,8 @@ export async function getHubState(opts: { email: string | null; userId?: number 
     facebookGroupUrl: facebookGroupVisible(hub.facebookGroupUrl),
     dayNumber,
     unlocked: daily3Unlocked(dayNumber ?? 0),
-    days: memberDays,
-    todayContent: dayNumber ? memberDays.find((day) => day.dayNumber === dayNumber) ?? null : null,
+    days: paid ? memberDays : memberDays.map((day) => ({ ...day, truth: "", practice: "", fuel: "", move: "", reset: "", action: "", videoUrl: "", liveUrl: "" })),
+    todayContent: paid && dayNumber ? memberDays.find((day) => day.dayNumber === dayNumber) ?? null : null,
     checkins,
     scorecard: scorecardBeforeAfter(before, checkins.scoreDay5),
     rampDay,
@@ -623,8 +647,8 @@ export async function getHubState(opts: { email: string | null; userId?: number 
     referralLink: referralLink(enrollment.referralCode),
     paidReferrals,
     kickstartAvailable: !!enrollment.kickstartAvailable && afterEnd,
-    kickstartUrl: enrollment.kickstartAvailable ? kickstartLink(kickstartToken) : null,
-    showKickstart: afterEnd && enrollment.paid,
+    kickstartUrl: personal ? kickstartLink(personal.token) : null,
+    showKickstart: !!personal && (afterEnd || personal.source === "christmas"),
     medical: "This challenge is for education, not medical advice. Talk with your doctor before making big changes.",
   };
 }
@@ -721,6 +745,100 @@ export async function savePushJob(opts: {
     status: opts.status,
   });
   return { success: true as const };
+}
+
+async function personalKickstart(email: string): Promise<{ token: string; source: "challenge" | "christmas" } | null> {
+  if (await isKickstartOfferEnded()) return null;
+  const db = await readyDb();
+  if (!db) return null;
+  const [signup] = await db.select().from(bellyResetSignups).where(eq(bellyResetSignups.email, normEmail(email))).limit(1);
+  if (signup?.kickstartToken) {
+    const resolved = await resolveKickstartOffer({ token: signup.kickstartToken, email });
+    if (resolved.ok) return { token: signup.kickstartToken, source: "challenge" };
+  }
+  const [christmas] = await db
+    .select()
+    .from(bellyResetChristmasKickstart)
+    .where(eq(bellyResetChristmasKickstart.email, normEmail(email)))
+    .limit(1);
+  if (christmas?.token && !christmas.usedAt) {
+    const resolved = await resolveKickstartOffer({ token: christmas.token, email });
+    if (resolved.ok) return { token: christmas.token, source: "christmas" };
+  }
+  return null;
+}
+
+export async function startChallengeCheckout(opts: {
+  email: string;
+  firstName: string;
+  userId: number;
+  origin: string;
+}) {
+  const { createBellyResetCheckoutSession, isBellyResetStripeConfigured, bellyResetCheckoutClosedMessage } = await import("./bellyResetCheckout");
+  const { savePendingCheckout } = await import("./bellyReset");
+  if (!isBellyResetStripeConfigured()) throw new Error(bellyResetCheckoutClosedMessage());
+  const email = normEmail(opts.email);
+  const session = await createBellyResetCheckoutSession({
+    email,
+    firstName: opts.firstName.trim() || "Friend",
+    origin: opts.origin,
+    userId: opts.userId,
+    successUrl: `${opts.origin}/habit-tracker?focus=belly-reset&joined=1&session_id={CHECKOUT_SESSION_ID}`,
+    cancelUrl: `${opts.origin}/habit-tracker?focus=belly-reset`,
+  });
+  await savePendingCheckout({
+    email,
+    firstName: opts.firstName.trim() || "Friend",
+    stripeSessionId: session.id,
+  });
+  return { url: session.url, customerEmail: email, userId: opts.userId };
+}
+
+export async function startProgramCheckout(opts: {
+  email: string;
+  firstName: string;
+  userId: number;
+  origin: string;
+}) {
+  const Stripe = (await import("stripe")).default;
+  const { ENV } = await import("./_core/env");
+  const { reclaimQuote } = await import("@shared/programPricing");
+  if (!ENV.stripeSecretKey?.trim()) throw new Error("Checkout is taking a short pause. Please try again in a little while.");
+  const personal = await personalKickstart(opts.email);
+  const quote = reclaimQuote(!!personal);
+  const stripe = new Stripe(ENV.stripeSecretKey, { apiVersion: "2026-02-25.clover" });
+  const email = normEmail(opts.email);
+  const session = await stripe.checkout.sessions.create({
+    mode: "payment",
+    allow_promotion_codes: true,
+    customer_email: email,
+    client_reference_id: String(opts.userId),
+    line_items: [
+      {
+        price_data: {
+          currency: "usd",
+          unit_amount: quote.fullCents,
+          product_data: {
+            name: personal ? "6 Habits in 6 Weeks — New Year's Kickstart" : "6 Habits in 6 Weeks",
+            description: "Six private coaching sessions with Lee Anne Chapman.",
+          },
+        },
+        quantity: 1,
+      },
+    ],
+    metadata: {
+      plan: "full",
+      kickstart: personal ? "1" : "0",
+      kickstart_token: personal?.token ?? "",
+      user_id: String(opts.userId),
+      customer_email: email,
+      customer_name: opts.firstName.trim() || "Friend",
+      app_account: "1",
+    },
+    success_url: `${opts.origin}/habit-tracker?focus=belly-reset&joined=1&session_id={CHECKOUT_SESSION_ID}`,
+    cancel_url: `${opts.origin}/habit-tracker?focus=belly-reset`,
+  });
+  return { url: session.url, customerEmail: email, userId: opts.userId, kickstart: !!personal };
 }
 
 export { addDaysYmd, userByEmail };

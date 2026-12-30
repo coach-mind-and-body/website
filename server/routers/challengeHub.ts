@@ -53,6 +53,44 @@ export const challengeHubRouter = router({
     })
   ),
 
+  createChallengeCheckout: protectedProcedure.mutation(async ({ ctx }) => {
+    const email = requireEmail(ctx.user.email);
+    const origin = (ctx.req.headers.get("origin") as string) || "https://mindandbodyresetcoach.com";
+    try {
+      const { startChallengeCheckout } = await import("../challengeHub");
+      return await startChallengeCheckout({
+        email,
+        firstName: ctx.user.name || "Friend",
+        userId: ctx.user.id,
+        origin,
+      });
+    } catch (err) {
+      throw new TRPCError({
+        code: "PRECONDITION_FAILED",
+        message: err instanceof Error ? err.message : "Checkout is taking a short pause. Please try again in a little while.",
+      });
+    }
+  }),
+
+  createProgramCheckout: protectedProcedure.mutation(async ({ ctx }) => {
+    const email = requireEmail(ctx.user.email);
+    const origin = (ctx.req.headers.get("origin") as string) || "https://mindandbodyresetcoach.com";
+    try {
+      const { startProgramCheckout } = await import("../challengeHub");
+      return await startProgramCheckout({
+        email,
+        firstName: ctx.user.name || "Friend",
+        userId: ctx.user.id,
+        origin,
+      });
+    } catch (err) {
+      throw new TRPCError({
+        code: "PRECONDITION_FAILED",
+        message: err instanceof Error ? err.message : "Checkout is taking a short pause. Please try again in a little while.",
+      });
+    }
+  }),
+
   joinRamp: protectedProcedure.mutation(async ({ ctx }) => {
     const email = requireEmail(ctx.user.email);
     await enrollRampUp({
