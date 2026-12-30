@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { Droplets, Sparkles } from "lucide-react";
+import { Droplets, Lock, Sparkles } from "lucide-react";
 import {
   BELLY_RESET_CLAIM_KEY,
   BELLY_RESET_COPY,
@@ -38,11 +38,11 @@ const ROSE = "#c47a6a";
 const CREAM = "#FDFBF7";
 
 const DAY_PHOTOS = [
-  { src: "/belly-reset/belly-reset-day1-fiber.webp", alt: "A woman counting fiber-rich foods at a kitchen table" },
-  { src: "/belly-reset/belly-reset-day2-pause.webp", alt: "A woman pausing with a glass of water before opening the pantry" },
-  { src: "/belly-reset/belly-reset-day3-plate.webp", alt: "A full plate with protein, vegetables, avocado, and berries" },
-  { src: "/belly-reset/belly-reset-day4-walk.webp", alt: "A woman walking, then practicing a gentle sit-to-stand" },
-  { src: "/belly-reset/belly-reset-day5-sleep.webp", alt: "A woman setting her phone down before bed" },
+  { src: "/belly-reset/belly-reset-day1-fiber.webp", alt: "A woman at a sunlit kitchen table" },
+  { src: "/belly-reset/belly-reset-day2-pause.webp", alt: "A woman pausing with a glass of water" },
+  { src: "/belly-reset/belly-reset-day3-plate.webp", alt: "A colorful plate of food on a kitchen table" },
+  { src: "/belly-reset/belly-reset-day4-walk.webp", alt: "A woman moving through an easy daily routine" },
+  { src: "/belly-reset/belly-reset-day5-sleep.webp", alt: "A woman winding down in the evening" },
 ] as const;
 
 const STORIES = [
@@ -347,19 +347,33 @@ export default function BellyResetClient({
                       <p className="text-xs font-bold uppercase tracking-wide mb-1" style={{ color: GOLD }}>
                         Day {day.n}
                       </p>
-                      <p className="text-sm mb-1" style={{ color: ROSE }}>
+                      <p className="text-lg sm:text-xl font-bold mb-4" style={{ ...serif, color: GREEN }}>
                         "{day.myth}"
                       </p>
-                      <h3 className="text-xl font-bold mb-2" style={{ ...serif, color: GREEN }}>
-                        {day.truth}
-                      </h3>
-                      <p className="text-sm" style={{ color: "#4a5546" }}>
-                        Today's small action: {day.practice}
-                      </p>
+                      <a
+                        href="#signup"
+                        className="no-print inline-flex min-h-11 items-center gap-2 py-2 text-sm font-semibold"
+                        style={{ color: GOLD }}
+                      >
+                        <Lock size={16} aria-hidden="true" className="shrink-0" />
+                        <span>{BELLY_RESET_COPY.dayUnlock}</span>
+                      </a>
                     </div>
                   </article>
                 );
               })}
+            </div>
+            <div className="mt-8 text-center">
+              <p className="text-sm sm:text-base leading-relaxed mb-5 max-w-2xl mx-auto" style={{ color: "#4a5546" }}>
+                {BELLY_RESET_COPY.dayLockCuriosity}
+              </p>
+              <a
+                href="#signup"
+                className="no-print inline-flex w-full sm:w-auto items-center justify-center rounded-full px-8 py-3.5 font-bold text-white"
+                style={{ background: GOLD }}
+              >
+                {BELLY_RESET_COPY.cta}
+              </a>
             </div>
           </div>
         </section>

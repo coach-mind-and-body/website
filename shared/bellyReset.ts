@@ -490,7 +490,10 @@ export const BELLY_RESET_COPY = {
   hosts:
     "Hosted by Lee Anne Chapman and Sara Graham, Mind and Body Reset. No shame, no restriction, no starting over on Monday.",
   fullness:
-    "These five days are built to help you boost your body's own fullness hormone — with fiber, a full plate, and steadier meals — not a shortcut shot.",
+    "These five days are built to help you work with your body's own fullness signals, not a shortcut shot.",
+  dayUnlock: "Join now to unlock",
+  dayLockCuriosity:
+    "Join to get the truth behind each myth and the one small action that changes it.",
   fiberCaution:
     "Raise fiber slowly and drink water as you go. A sudden jump can leave you bloated and discouraged.",
   medical:
@@ -514,9 +517,9 @@ export const BELLY_RESET_DISCOVERIES = [
 
 export const BELLY_RESET_INCLUDED = [
   { title: "A 10-minute video each day", body: "One myth, the truth, and one small action. Short enough for a real Tuesday." },
-  { title: "The Daily 3: Fuel, Move, Reset", body: "Protein and fiber, a walk or a little strength, and sleep or a mindset pause. Each day adds one piece." },
+  { title: "The Daily 3: Fuel, Move, Reset", body: "Three simple daily check boxes. Each day adds one small piece." },
   { title: "Live kickoff and a Day 5 live", body: "Start together, then come back on Friday to look at how you feel and what comes next." },
-  { title: "A warm community", body: "A place to post your fiber number, your plate, or your walk, with no shame and no starting over on Monday." },
+  { title: "A warm community", body: "A place to post if you'd like, with no shame and no starting over on Monday." },
   { title: "Daily prize drawings", body: "Participate and post, and you're in the drawing. Small gifts for women who show up." },
 ] as const;
 
@@ -540,9 +543,9 @@ export const BELLY_RESET_FAQ = [
 ] as const;
 
 export const BELLY_RESET_TRACK_PREVIEW = [
-  { title: "Fuel", body: "Protein and fiber, so 3pm doesn't send you hunting for snacks." },
-  { title: "Move", body: "A walk or two strength moves. Smarter minutes, not punishment." },
-  { title: "Reset", body: "Sleep, or a 10-minute pause when food noise gets loud." },
+  { title: "Fuel", body: "A simple daily check box for how you fuel your day." },
+  { title: "Move", body: "A simple daily check box for how you move." },
+  { title: "Reset", body: "A simple daily check box for how you reset." },
 ] as const;
 
 export const BELLY_RESET_FEELINGS = ["Energy", "Sleep", "Cravings", "Bloating", "Mood"] as const;
