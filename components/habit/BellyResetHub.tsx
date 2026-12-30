@@ -3,11 +3,104 @@
 import { useEffect, useMemo, useState } from "react";
 import { trpc } from "@/lib/trpc";
 import { SCORECARD_PROMPTS, emptyScorecard, type Scorecard } from "@shared/bellyReset";
+import {
+  JOIN_CARD_BELLY,
+  JOIN_CARD_PROGRAM,
+  PROGRAM_CARD_COPY,
+  bellyResetJoinCardHidden,
+  joinCardStorageKey,
+  programJoinCardHidden,
+} from "@shared/challengeHub";
 import { toast } from "sonner";
 
 const FOREST = "#305927";
 const GOLD = "#ca9c4e";
 const CREAM = "#faf6f1";
+
+export function ChallengeHomePrompts({
+  userId,
+  onOpen,
+  audience,
+}: {
+  userId: number | string;
+  onOpen: () => void;
+  audience: "member" | "join";
+}) {
+  const { data } = trpc.challengeHub.state.useQuery(undefined, { retry: false });
+  const userKey = String(userId);
+  const [bellyDismissed, setBellyDismissed] = useState<string | null>(null);
+  const [programDismissed, setProgramDismissed] = useState(false);
+
+  useEffect(() => {
+    setBellyDismissed(localStorage.getItem(joinCardStorageKey(userKey, JOIN_CARD_BELLY)));
+    setProgramDismissed(localStorage.getItem(joinCardStorageKey(userKey, JOIN_CARD_PROGRAM)) === "1");
+  }, [userKey]);
+
+  if (audience === "member") return data?.paid ? <BellyResetHomeCard onOpen={onOpen} /> : null;
+  if (!data || data.paid) return null;
+
+  const hideBelly = bellyResetJoinCardHidden(bellyDismissed, data?.startDate ?? "");
+  const hideProgram = programJoinCardHidden(programDismissed);
+  if (hideBelly && hideProgram) return null;
+
+  return (
+    <div className="space-y-2" data-join-cards="below-habits">
+      {!hideBelly && (
+        <CompactJoinCard
+          title="The 5-Day Belly Reset"
+          detail="A gentle five days with Lee Anne and Sara."
+          onOpen={onOpen}
+          onDismiss={() => {
+            const start = data?.startDate ?? "";
+            localStorage.setItem(joinCardStorageKey(userKey, JOIN_CARD_BELLY), start);
+            setBellyDismissed(start);
+          }}
+        />
+      )}
+      {!hideProgram && (
+        <CompactJoinCard
+          title="6 Habits in 6 Weeks"
+          detail={PROGRAM_CARD_COPY}
+          onOpen={onOpen}
+          onDismiss={() => {
+            localStorage.setItem(joinCardStorageKey(userKey, JOIN_CARD_PROGRAM), "1");
+            setProgramDismissed(true);
+          }}
+        />
+      )}
+    </div>
+  );
+}
+
+function CompactJoinCard({
+  title,
+  detail,
+  onOpen,
+  onDismiss,
+}: {
+  title: string;
+  detail: string;
+  onOpen: () => void;
+  onDismiss: () => void;
+}) {
+  return (
+    <div className="relative rounded-2xl bg-white px-4 py-3 pr-10" style={{ border: "1px solid #f0e8e4" }}>
+      <button type="button" onClick={onOpen} className="w-full text-left">
+        <p className="text-sm font-bold" style={{ color: FOREST }}>{title}</p>
+        <p className="text-xs mt-0.5" style={{ color: "#5c6758" }}>{detail}</p>
+      </button>
+      <button
+        type="button"
+        aria-label={`Hide ${title}`}
+        onClick={onDismiss}
+        className="absolute top-2 right-2 h-7 w-7 rounded-full text-sm font-bold"
+        style={{ color: "#8a9a8a" }}
+      >
+        ×
+      </button>
+    </div>
+  );
+}
 
 export function BellyResetHomeCard({ onOpen }: { onOpen: () => void }) {
   const { data } = trpc.challengeHub.state.useQuery(undefined, { retry: false });
@@ -293,7 +386,7 @@ export default function BellyResetHub({ onClose }: { onClose: () => void }) {
             <p className="text-sm mt-1">
               {data.programOffer.kind === "kickstart"
                 ? `Your private invitation is ${data.programOffer.priceLabel}. It stays open through ${data.programOffer.deadlineLabel}.`
-                : `Six weeks of coaching with Lee Anne. ${data.programOffer.priceLabel}.`}
+                : `${PROGRAM_CARD_COPY} ${data.programOffer.priceLabel}.`}
             </p>
             <button
               type="button"
@@ -444,7 +537,7 @@ function JoinView({
       <section className="rounded-3xl bg-white p-4 mb-4" style={{ border: "1px solid #f0e8e4" }}>
         <h3 className="text-xl" style={{ fontFamily: "'Cormorant Garamond', serif", color: FOREST }}>{data?.programName ?? "6 Habits in 6 Weeks"}</h3>
         <p className="text-sm mt-2" style={{ color: "#5c6758" }}>
-          Six weeks of coaching with Lee Anne and Sara to build the habits you want to keep.
+          Six weeks of one-on-one coaching to build the habits you want to keep.
         </p>
         <p className="text-sm mt-2" style={{ color: FOREST }}>
           {data?.programOffer?.kind === "kickstart"

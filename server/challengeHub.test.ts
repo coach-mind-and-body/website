@@ -9,6 +9,10 @@ import {
   statusRefreshUnlocks,
   CHALLENGE_JOIN_BUTTON,
   PROGRAM_DISPLAY_NAME,
+  PROGRAM_CARD_COPY,
+  bellyResetJoinCardHidden,
+  joinCardStorageKey,
+  programJoinCardHidden,
   canPostToGroup,
   canSeeGroupFeed,
   canSeePost,
@@ -93,6 +97,36 @@ describe("join view and checkout", () => {
     expect(statusRefreshUnlocks(false, true)).toBe(true);
     expect(statusRefreshUnlocks(true, true)).toBe(false);
     expect(hubScreen(true)).toBe("member");
+  });
+});
+
+describe("home join cards", () => {
+  it("uses one-on-one coaching copy without a session count", () => {
+    expect(PROGRAM_CARD_COPY).toBe("Six weeks of one-on-one coaching to build the habits you want to keep.");
+    expect(PROGRAM_CARD_COPY).not.toMatch(/session/i);
+  });
+
+  it("hides a dismissed card and keeps it hidden for that user", () => {
+    const store = new Map<string, string>();
+    const key = joinCardStorageKey("42", "belly-reset");
+    expect(bellyResetJoinCardHidden(store.get(key), "2027-01-18")).toBe(false);
+    store.set(key, "2027-01-18");
+    expect(bellyResetJoinCardHidden(store.get(key), "2027-01-18")).toBe(true);
+    expect(bellyResetJoinCardHidden(store.get(key), "2027-02-01")).toBe(false);
+    expect(programJoinCardHidden(true)).toBe(true);
+    expect(joinCardStorageKey("42", "belly-reset")).not.toBe(joinCardStorageKey("7", "belly-reset"));
+  });
+
+  it("places non-member join cards below today's habits", async () => {
+    const { readFileSync } = await import("node:fs");
+    const web = readFileSync(new URL("../app/habit-tracker/HabitTrackerClient.tsx", import.meta.url), "utf8");
+    const habitsAt = web.indexOf("habit.title");
+    const joinAt = web.indexOf('audience="join"');
+    expect(habitsAt).toBeGreaterThan(-1);
+    expect(joinAt).toBeGreaterThan(habitsAt);
+    const ios = readFileSync(new URL("../apps/HabitTracker/HabitTracker/Features/Habits/HabitsView.swift", import.meta.url), "utf8");
+    const daily = ios.slice(ios.indexOf("private var dailyScroll"));
+    expect(daily.indexOf("joinHomeCards")).toBeGreaterThan(daily.indexOf("habitsCard"));
   });
 });
 

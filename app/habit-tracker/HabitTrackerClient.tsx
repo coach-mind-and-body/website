@@ -16,7 +16,7 @@ import { calendarDateStr, parseCalendarDate, calculateCurrentStreak } from "@/li
 import { HabitProgressTab } from "./HabitProgressTab";
 import { VictoryListCard } from "@/components/habit/VictoryListCard";
 import ChallengeTodayCard from "@/components/habit/ChallengeTodayCard";
-import BellyResetHub, { BellyResetHomeCard } from "@/components/habit/BellyResetHub";
+import BellyResetHub, { ChallengeHomePrompts } from "@/components/habit/BellyResetHub";
 import { OnboardingPackModal } from "@/components/habit/OnboardingPackModal";
 import { PatternInsightCard } from "@/components/habit/PatternInsightCard";
 import HabitTrackerInstallPrompt from "@/components/HabitTrackerInstallPrompt";
@@ -38,7 +38,7 @@ type LocalNote = {
 };
 
 export default function HabitTrackerClient() {
-  const { isAuthenticated } = useAuth();
+  const { isAuthenticated, user } = useAuth();
   const searchParams = useSearchParams();
   const focusVictories = searchParams?.get("focus") === "victories";
   const focusChallenge = searchParams?.get("focus") === "challenge";
@@ -761,7 +761,9 @@ export default function HabitTrackerClient() {
           </div>
         )}
 
-        {mainTab === "daily" && isAuthenticated && <BellyResetHomeCard onOpen={() => setShowBellyHub(true)} />}
+        {mainTab === "daily" && isAuthenticated && user?.id ? (
+          <ChallengeHomePrompts userId={user.id} audience="member" onOpen={() => setShowBellyHub(true)} />
+        ) : null}
         {mainTab === "daily" && <ChallengeTodayCard />}
         {showBellyHub && <BellyResetHub onClose={() => setShowBellyHub(false)} />}
 
@@ -1098,6 +1100,9 @@ export default function HabitTrackerClient() {
             isAuthenticated={isAuthenticated}
             autoFocus={focusVictories}
           />
+          {isAuthenticated && user?.id ? (
+            <ChallengeHomePrompts userId={user.id} audience="join" onOpen={() => setShowBellyHub(true)} />
+          ) : null}
         </div>
       )}
 

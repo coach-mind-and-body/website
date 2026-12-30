@@ -775,7 +775,6 @@ export async function startChallengeCheckout(opts: {
   origin: string;
 }) {
   const { createBellyResetCheckoutSession, isBellyResetStripeConfigured, bellyResetCheckoutClosedMessage } = await import("./bellyResetCheckout");
-  const { savePendingCheckout } = await import("./bellyReset");
   if (!isBellyResetStripeConfigured()) throw new Error(bellyResetCheckoutClosedMessage());
   const email = normEmail(opts.email);
   const session = await createBellyResetCheckoutSession({
@@ -784,11 +783,6 @@ export async function startChallengeCheckout(opts: {
     userId: opts.userId,
     successUrl: `${opts.origin}/habit-tracker?focus=belly-reset&joined=1&session_id={CHECKOUT_SESSION_ID}`,
     cancelUrl: `${opts.origin}/habit-tracker?focus=belly-reset`,
-  });
-  await savePendingCheckout({
-    email,
-    firstName: opts.firstName.trim() || "Friend",
-    stripeSessionId: session.id,
   });
   return { url: session.url, customerEmail: email, userId: opts.userId };
 }
@@ -819,7 +813,7 @@ export async function startProgramCheckout(opts: {
           unit_amount: quote.fullCents,
           product_data: {
             name: personal ? "6 Habits in 6 Weeks — New Year's Kickstart" : "6 Habits in 6 Weeks",
-            description: "Six weeks of coaching with Lee Anne and Sara to build the habits you want to keep.",
+            description: "Six weeks of one-on-one coaching to build the habits you want to keep.",
           },
         },
         quantity: 1,

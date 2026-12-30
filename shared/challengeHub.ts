@@ -208,6 +208,22 @@ export function facebookGroupVisible(url: string | null | undefined): string | n
 
 export const PROGRAM_DISPLAY_NAME = "6 Habits in 6 Weeks";
 export const CHALLENGE_JOIN_BUTTON = "Join the 5-Day Belly Reset, $9.99";
+export const PROGRAM_CARD_COPY = "Six weeks of one-on-one coaching to build the habits you want to keep.";
+export const JOIN_CARD_BELLY = "belly-reset";
+export const JOIN_CARD_PROGRAM = "six-habits";
+
+export function joinCardStorageKey(userKey: string, card: string): string {
+  return `mbr.join-card.${userKey}.${card}`;
+}
+
+/** Hidden while the dismissed challenge start date is still the current one. A new start date shows it once more. */
+export function bellyResetJoinCardHidden(dismissedStartDate: string | null | undefined, currentStartDate: string): boolean {
+  return !!dismissedStartDate && dismissedStartDate === currentStartDate;
+}
+
+export function programJoinCardHidden(dismissed: boolean): boolean {
+  return dismissed;
+}
 
 export function hubScreen(paid: boolean): "join" | "member" {
   return paid ? "member" : "join";
