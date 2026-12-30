@@ -23,6 +23,7 @@ import {
   referralRewardEarned,
   scorecardTotal,
   tagsForSignup,
+  bellyResetCopyLooksUnfinished,
   type BellyResetCheckins,
   type BellyType,
   type Scorecard,
@@ -290,6 +291,10 @@ export async function sendBellyResetStep(opts: {
     referralCode: opts.referralCode,
     kickstartToken: opts.kickstartToken,
   });
+  if (bellyResetCopyLooksUnfinished(email.subject, email.html, email.text, email.previewText, email.headline)) {
+    console.error("[belly-reset] skipped unfinished challenge email", { step: opts.step, signupId: opts.signupId });
+    return false;
+  }
   const result = await sendMarketingEmail({
     to: opts.email,
     toName: opts.firstName || "Friend",
@@ -715,7 +720,7 @@ export async function enrollRampUp(opts: {
   startImmediately?: boolean;
 }) {
   const db = await readyDb();
-  if (!db) throw new Error("We couldn't save your ramp-up signup. Please try again.");
+  if (!db) throw new Error("We couldn't save your warm-up signup. Please try again.");
   const email = normEmail(opts.email);
   const [existing] = await db.select().from(bellyResetRampSignups).where(eq(bellyResetRampSignups.email, email)).limit(1);
   const startedAt = opts.startImmediately ? new Date() : existing?.rampStartedAt ?? null;
@@ -882,6 +887,10 @@ export async function processRampUpEmails(): Promise<{ sent: number }> {
       .where(and(eq(bellyResetRampSends.signupId, row.id), eq(bellyResetRampSends.dayIndex, dayIndex)))
       .limit(1);
     if (already) continue;
+    if (bellyResetCopyLooksUnfinished(goal.subject, goal.body, goal.weekChallenge)) {
+      console.error("[belly-reset] skipped unfinished warm-up email", { dayIndex, signupId: row.id });
+      continue;
+    }
     const email = buildRampUpEmail({
       firstName: row.firstName || "Friend",
       dayIndex,
@@ -889,6 +898,10 @@ export async function processRampUpEmails(): Promise<{ sent: number }> {
       body: goal.body,
       weekChallenge: goal.weekChallenge,
     });
+    if (bellyResetCopyLooksUnfinished(email.subject, email.html, email.text)) {
+      console.error("[belly-reset] skipped unfinished warm-up email", { dayIndex, signupId: row.id });
+      continue;
+    }
     const result = await sendMarketingEmail({
       to: row.email,
       toName: row.firstName || "Friend",

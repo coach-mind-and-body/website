@@ -1,5 +1,5 @@
 import { SITE_URL } from "./brand";
-import { BELLY_RESET_PRICE_USD, KICKSTART_NAME, RECLAIM_KICKSTART_PRICE, RECLAIM_LIST_PRICE } from "./programPricing";
+import { BELLY_RESET_PRICE_USD } from "./programPricing";
 
 export const BELLY_RESET_PATH = "/belly-reset";
 export const BELLY_RESET_CLAIM_KEY = "mbr_belly_reset_claim";
@@ -111,21 +111,102 @@ export const SCORECARD_PROMPTS: { key: ScorecardKey; label: string }[] = [
   { key: "mood", label: "Mood" },
 ];
 
-export const DEFAULT_RAMP_GOALS: { dayIndex: number; subject: string; body: string; weekChallenge: string }[] =
-  Array.from({ length: RAMP_DAY_COUNT }, (_, i) => {
-    const dayIndex = i + 1;
-    const week1 = dayIndex <= 7;
-    return {
-      dayIndex,
-      subject: `[PLACEHOLDER] Ramp-up Day ${dayIndex}: ${week1 ? "Water week" : "Easy movement week"}`,
-      body: `[PLACEHOLDER — Lee Anne and Sara are still finalizing this.] Today's small goal: ${
-        week1 ? "drink your water." : "take a 10-minute walk."
-      }`,
-      weekChallenge: week1
-        ? "[PLACEHOLDER] Week 1 micro-challenge: Water week — drink a glass of water with each meal."
-        : "[PLACEHOLDER] Week 2 micro-challenge: Easy movement week — a 10-minute walk most days.",
-    };
+const WATER_WEEK = "Week 1: Water week. One small water habit a day.";
+const MOVE_WEEK = "Week 2: Movement week. One small movement habit a day.";
+
+export const DEFAULT_RAMP_GOALS: { dayIndex: number; subject: string; body: string; weekChallenge: string }[] = [
+  {
+    dayIndex: 1,
+    subject: "Warm-up Day 1: a glass of water before coffee",
+    body: "Good morning. Today's small habit: drink a glass of water before your first coffee or tea. That's the whole assignment. We're glad you're here.",
+    weekChallenge: WATER_WEEK,
+  },
+  {
+    dayIndex: 2,
+    subject: "Warm-up Day 2: water with breakfast",
+    body: "Today, pour a glass of water and drink it with breakfast. No measuring contest. Just a kind start to the day.",
+    weekChallenge: WATER_WEEK,
+  },
+  {
+    dayIndex: 3,
+    subject: "Warm-up Day 3: keep a glass nearby at lunch",
+    body: "Set a glass of water by your lunch and drink it while you eat. Small, simple, and easy to repeat tomorrow.",
+    weekChallenge: WATER_WEEK,
+  },
+  {
+    dayIndex: 4,
+    subject: "Warm-up Day 4: an afternoon glass of water",
+    body: "When the afternoon gets busy, pause for a glass of water. One quiet minute for you. That's enough for today.",
+    weekChallenge: WATER_WEEK,
+  },
+  {
+    dayIndex: 5,
+    subject: "Warm-up Day 5: water with dinner",
+    body: "Tonight, drink a glass of water with dinner. You're building a rhythm, not chasing a perfect number.",
+    weekChallenge: WATER_WEEK,
+  },
+  {
+    dayIndex: 6,
+    subject: "Warm-up Day 6: notice how you feel",
+    body: "Keep the water habit going today, and notice one thing: energy, mood, or how your body feels. Curiosity is plenty.",
+    weekChallenge: WATER_WEEK,
+  },
+  {
+    dayIndex: 7,
+    subject: "Warm-up Day 7: you made it through water week",
+    body: "Last day of water week. Drink your water, give yourself credit, and rest. Next week we add a little easy movement.",
+    weekChallenge: WATER_WEEK,
+  },
+  {
+    dayIndex: 8,
+    subject: "Warm-up Day 8: a 10-minute walk",
+    body: "Welcome to movement week. Today, take a 10-minute walk, inside or out. Slow is fine. Showing up is the win.",
+    weekChallenge: MOVE_WEEK,
+  },
+  {
+    dayIndex: 9,
+    subject: "Warm-up Day 9: walk after one meal",
+    body: "After one meal today, take a short walk. Five to ten minutes is enough. Let it feel easy.",
+    weekChallenge: MOVE_WEEK,
+  },
+  {
+    dayIndex: 10,
+    subject: "Warm-up Day 10: two gentle strength moves",
+    body: "Try two gentle strength moves today, like sitting down and standing up from a chair, then a counter push-up. No gym required.",
+    weekChallenge: MOVE_WEEK,
+  },
+  {
+    dayIndex: 11,
+    subject: "Warm-up Day 11: five minutes of stretching",
+    body: "Spend five minutes stretching whatever feels tight: shoulders, hips, or calves. Breathe. Stop while it still feels good.",
+    weekChallenge: MOVE_WEEK,
+  },
+  {
+    dayIndex: 12,
+    subject: "Warm-up Day 12: walk with someone, or with music",
+    body: "Take today's walk with a friend, a partner, the dog, or a favorite song. Movement can feel like company.",
+    weekChallenge: MOVE_WEEK,
+  },
+  {
+    dayIndex: 13,
+    subject: "Warm-up Day 13: move in a way that feels good",
+    body: "Choose any easy movement you enjoy for about 10 minutes. Dance in the kitchen if you want. Kind counts.",
+    weekChallenge: MOVE_WEEK,
+  },
+  {
+    dayIndex: 14,
+    subject: "Warm-up Day 14: look back, then rest",
+    body: "Last warm-up day. Take a short walk or stretch, then look back at these two weeks. You practiced showing up. We're proud of you.",
+    weekChallenge: MOVE_WEEK,
+  },
+];
+
+export function bellyResetCopyLooksUnfinished(...parts: Array<string | null | undefined>): boolean {
+  return parts.some((part) => {
+    const text = part ?? "";
+    return text.includes("[PLACEHOLDER") || text.includes("PLACEHOLDER");
   });
+}
 
 export function isBellyType(value: string | null | undefined): value is BellyType {
   return !!value && (BELLY_TYPES as readonly string[]).includes(value);
@@ -400,17 +481,68 @@ export function bellyResetPageUrl(opts?: { bellyType?: BellyType | null; ref?: s
 }
 
 export const BELLY_RESET_COPY = {
-  headline: `The 5-Day Belly Reset. (It's not what you think.)`,
+  headline: `The 5-Day Belly Reset`,
+  tagline: `It's not what you think.`,
+  promise: `In 5 days, find out what's really behind your belly, your cravings and your 3pm crash, and start shrinking it without eating less. (Hint: it's not what you think.)`,
   subhead: `A 5-day reset for women 45-65 who are doing "everything right" and still can't zip their jeans. No starving, no 5am bootcamps, no starting over Monday.`,
-  cta: `Join the 5-Day Challenge — $${BELLY_RESET_PRICE_USD}`,
+  opening: `You cut calories. You ate more protein. You walked your steps. And your body still changed the rules. What if the problem isn't you, and isn't what you've been told?`,
+  cta: `Start My Belly Reset — $${BELLY_RESET_PRICE_USD}`,
   hosts:
-    "Hosted by LeeAnne Chapman and Sara Graham, Mind and Body Reset. No shame, no restriction, no starting over on Monday.",
+    "Hosted by Lee Anne Chapman and Sara Graham, Mind and Body Reset. No shame, no restriction, no starting over on Monday.",
   fullness:
     "These five days are built to help you boost your body's own fullness hormone — with fiber, a full plate, and steadier meals — not a shortcut shot.",
   fiberCaution:
     "Raise fiber slowly and drink water as you go. A sudden jump can leave you bloated and discouraged.",
   medical:
     "This challenge is for education, not medical advice. Talk with your doctor before making big changes.",
-  giveaway: "Participate and post to get entered in the live-event and daily prize drawings.",
-  kickstart: `${KICKSTART_NAME}: paid challenge participants get 6-week RECLAIM for $${RECLAIM_KICKSTART_PRICE} (list $${RECLAIM_LIST_PRICE.toLocaleString("en-US")}).`,
+  giveaway: "Show up, try the day's small action, and post if you'd like. People who participate and post are entered in the daily prize drawings.",
+  kickstartPublic:
+    "When the five days are done, challenge members receive a special New Year's offer on the 6-week program, sent privately to you.",
+  warmupTitle: "Not ready yet? Start with our free 2-week warm-up",
+  warmupBody:
+    "Two gentle weeks before the challenge. Week 1 is water. Week 2 is easy movement. Join free, and we'll send a small daily note.",
+  checkoutClosed: "Checkout is taking a short pause. Please try again in a little while, or book a free call and we'll help you from there.",
 } as const;
+
+export const BELLY_RESET_DISCOVERIES = [
+  "The missing nutrient that's leaving you hungry at 3pm (it's not protein)",
+  "Why your cravings have nothing to do with willpower",
+  "Why eating more can shrink your belly",
+  "The 30-minute walk that beats 10,000 steps",
+  "The real reason you feel older than you are",
+] as const;
+
+export const BELLY_RESET_INCLUDED = [
+  { title: "A 10-minute video each day", body: "One myth, the truth, and one small action. Short enough for a real Tuesday." },
+  { title: "The Daily 3: Fuel, Move, Reset", body: "Protein and fiber, a walk or a little strength, and sleep or a mindset pause. Each day adds one piece." },
+  { title: "Live kickoff and a Day 5 live", body: "Start together, then come back on Friday to look at how you feel and what comes next." },
+  { title: "A warm community", body: "A place to post your fiber number, your plate, or your walk, with no shame and no starting over on Monday." },
+  { title: "Daily prize drawings", body: "Participate and post, and you're in the drawing. Small gifts for women who show up." },
+] as const;
+
+export const BELLY_RESET_FAQ = [
+  {
+    q: "How much time does this take?",
+    a: "About 10 minutes for the daily video, plus one small action. That's the whole day.",
+  },
+  {
+    q: "What does it cost?",
+    a: `The 5-day challenge is $${BELLY_RESET_PRICE_USD}. The 2-week warm-up is free.`,
+  },
+  {
+    q: "What if I miss a day?",
+    a: "You don't start over on Monday. Watch the video when you can, do the small action, and keep going. Progress over perfect.",
+  },
+  {
+    q: "Is this medical advice?",
+    a: "No. This challenge is for education, not medical advice. If you take medication or have a health condition, talk with your doctor before making big changes.",
+  },
+] as const;
+
+export const BELLY_RESET_TRACK_PREVIEW = [
+  { title: "Fuel", body: "Protein and fiber, so 3pm doesn't send you hunting for snacks." },
+  { title: "Move", body: "A walk or two strength moves. Smarter minutes, not punishment." },
+  { title: "Reset", body: "Sleep, or a 10-minute pause when food noise gets loud." },
+] as const;
+
+export const BELLY_RESET_FEELINGS = ["Energy", "Sleep", "Cravings", "Bloating", "Mood"] as const;
