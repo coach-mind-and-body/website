@@ -282,19 +282,28 @@ export function programOffer(opts: {
   kickstartPrice: number;
   deadlineLabel: string | null;
 }) {
+  const listPriceLabel = `$${opts.listPrice.toLocaleString("en-US")}`;
   if (opts.kickstartValid) {
     return {
       kind: "kickstart" as const,
       price: opts.kickstartPrice,
       priceLabel: `$${opts.kickstartPrice}`,
+      listPriceLabel,
       deadlineLabel: opts.deadlineLabel,
+      challengePriceCopy: "Challenge price, ends Jan 29",
+      gentleDeadline: opts.deadlineLabel
+        ? `This challenge price stays open through ${opts.deadlineLabel}.`
+        : "This challenge price stays open through Friday, January 29 at 11:59 PM Mountain.",
     };
   }
   return {
     kind: "list" as const,
     price: opts.listPrice,
-    priceLabel: `$${opts.listPrice.toLocaleString("en-US")}`,
+    priceLabel: listPriceLabel,
+    listPriceLabel,
     deadlineLabel: null,
+    challengePriceCopy: null,
+    gentleDeadline: null,
   };
 }
 

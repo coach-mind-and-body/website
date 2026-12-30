@@ -24,11 +24,10 @@ export default function Enroll() {
   const [plan, setPlan] = useState<"full" | "deposit">(planParam === "deposit" ? "deposit" : "full");
   const [paymentDone, setPaymentDone] = useState(false);
   const [checkoutEmail, setCheckoutEmail] = useState("");
-  const quote = trpc.payment.quote.useQuery(
-    checkoutEmail.includes("@") || kickstartToken
-      ? { email: checkoutEmail.includes("@") ? checkoutEmail : undefined, kickstart: kickstartToken || undefined }
-      : undefined
-  );
+  const quote = trpc.payment.quote.useQuery({
+    email: checkoutEmail.includes("@") ? checkoutEmail : undefined,
+    kickstart: kickstartToken || undefined,
+  });
   const fullPrice = quote.data?.fullPrice ?? PROGRAM.fullPrice;
   const balancePrice = quote.data?.balancePrice ?? PROGRAM.balancePrice;
   const kickstartExpired = !!kickstartToken && quote.data?.kickstartExpired === true;
@@ -250,7 +249,10 @@ export default function Enroll() {
                   <h3 className="font-bold text-xl mb-2" style={{ fontFamily: "'Cormorant Garamond', serif", color: "oklch(0.97 0.008 10)" }}>Pay in Full</h3>
                   <div className="text-5xl font-bold mb-1" style={{ fontFamily: "'Cormorant Garamond', serif", color: "oklch(0.72 0.12 75)" }}>${fullPrice}</div>
                   {quote.data?.kickstart ? (
-                    <div className="text-sm mb-4" style={{ color: "oklch(0.72 0.12 75)" }}>New Year's Kickstart · list ${PROGRAM.fullPrice}</div>
+                    <div className="text-sm mb-4" style={{ color: "oklch(0.72 0.12 75)" }}>
+                      <span className="line-through mr-2" style={{ color: "oklch(0.60 0.02 160)" }}>${PROGRAM.fullPrice}</span>
+                      Challenge price, ends Jan 29
+                    </div>
                   ) : (
                     <div className="text-sm mb-4" style={{ color: "oklch(0.55 0.02 160)" }}>6-week program</div>
                   )}
@@ -314,8 +316,11 @@ export default function Enroll() {
                           {plan === "deposit" ? `$${PROGRAM.depositPrice} deposit (non-refundable) + $${balancePrice} balance before Session 1` : `Full program — ${PROGRAM.sessionCount} sessions × ${PROGRAM.sessionDurationMins} min`}
                         </p>
                       </div>
-                      <span className="font-bold text-xl" style={{ fontFamily: "'Cormorant Garamond', serif", color: "oklch(0.45 0.12 65)" }}>
+                      <span className="font-bold text-xl text-right" style={{ fontFamily: "'Cormorant Garamond', serif", color: "oklch(0.45 0.12 65)" }}>
                         ${plan === "full" ? fullPrice : PROGRAM.depositPrice}
+                        {plan === "full" && quote.data?.kickstart ? (
+                          <span className="block text-xs font-normal line-through" style={{ color: "oklch(0.55 0.02 160)" }}>${PROGRAM.fullPrice}</span>
+                        ) : null}
                       </span>
                     </div>
                     <input

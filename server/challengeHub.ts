@@ -52,6 +52,7 @@ import {
 } from "./bellyReset";
 import { bellyResetChristmasKickstart, bellyResetGiveawayDraws, bellyResetGiveawayEntries, bellyResetRampSignups, bellyResetSignups } from "./bellyResetTables";
 import { BELLY_RESET_PRICE_USD, RECLAIM_KICKSTART_PRICE, RECLAIM_LIST_PRICE } from "@shared/programPricing";
+import { isKickstartEligible } from "./kickstartEligibility";
 import { formatBellyResetRange } from "@shared/bellyReset";
 import {
   bellyResetDayContent,
@@ -607,8 +608,9 @@ export async function getHubState(opts: { email: string | null; userId?: number 
   const before = checkins.scoreDay0 ?? checkins.scoreDay1;
   const afterEnd = today > bellyResetEndDate(settings.startDate);
   const personal = email ? await personalKickstart(email) : null;
+  const eligibility = await isKickstartEligible({ id: opts.userId, email });
   const offer = programOffer({
-    kickstartValid: !!personal,
+    kickstartValid: eligibility.eligible,
     listPrice: RECLAIM_LIST_PRICE,
     kickstartPrice: RECLAIM_KICKSTART_PRICE,
     deadlineLabel: formatKickstartDeadlineLabel(settings.kickstartDeadline),
@@ -621,7 +623,11 @@ export async function getHubState(opts: { email: string | null; userId?: number 
     joinMyths: joinMyths(memberDays),
     programName: PROGRAM_DISPLAY_NAME,
     programOffer: offer,
-    programCheckoutUrl: personal ? kickstartLink(personal.token) : "https://mindandbodyresetcoach.com/enroll",
+    programCheckoutUrl: eligibility.eligible
+      ? personal
+        ? kickstartLink(personal.token)
+        : "https://mindandbodyresetcoach.com/enroll"
+      : "https://mindandbodyresetcoach.com/enroll",
     today,
     startDate: settings.startDate,
     endDate: bellyResetEndDate(settings.startDate),
@@ -797,8 +803,9 @@ export async function startProgramCheckout(opts: {
   const { ENV } = await import("./_core/env");
   const { reclaimQuote } = await import("@shared/programPricing");
   if (!ENV.stripeSecretKey?.trim()) throw new Error("Checkout is taking a short pause. Please try again in a little while.");
-  const personal = await personalKickstart(opts.email);
-  const quote = reclaimQuote(!!personal);
+  const eligibility = await isKickstartEligible({ id: opts.userId, email: opts.email });
+  const personal = eligibility.eligible ? await personalKickstart(opts.email) : null;
+  const quote = reclaimQuote(eligibility.eligible);
   const stripe = new Stripe(ENV.stripeSecretKey, { apiVersion: "2026-02-25.clover" });
   const email = normEmail(opts.email);
   const session = await stripe.checkout.sessions.create({
@@ -812,7 +819,7 @@ export async function startProgramCheckout(opts: {
           currency: "usd",
           unit_amount: quote.fullCents,
           product_data: {
-            name: personal ? "6 Habits in 6 Weeks — New Year's Kickstart" : "6 Habits in 6 Weeks",
+            name: eligibility.eligible ? "6 Habits in 6 Weeks — New Year's Kickstart" : "6 Habits in 6 Weeks",
             description: "Six weeks of one-on-one coaching to build the habits you want to keep.",
           },
         },
@@ -821,7 +828,7 @@ export async function startProgramCheckout(opts: {
     ],
     metadata: {
       plan: "full",
-      kickstart: personal ? "1" : "0",
+      kickstart: eligibility.eligible ? "1" : "0",
       kickstart_token: personal?.token ?? "",
       user_id: String(opts.userId),
       customer_email: email,
@@ -831,7 +838,7 @@ export async function startProgramCheckout(opts: {
     success_url: `${opts.origin}/habit-tracker?focus=six-habits&joined=1&session_id={CHECKOUT_SESSION_ID}`,
     cancel_url: `${opts.origin}/habit-tracker?focus=six-habits`,
   });
-  return { url: session.url, customerEmail: email, userId: opts.userId, kickstart: !!personal };
+  return { url: session.url, customerEmail: email, userId: opts.userId, kickstart: eligibility.eligible };
 }
 
 export { addDaysYmd, userByEmail };

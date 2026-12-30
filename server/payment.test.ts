@@ -28,7 +28,19 @@ vi.mock("./db", () => ({
     insert: vi.fn().mockReturnValue({
       values: vi.fn().mockResolvedValue(undefined),
     }),
+    select: vi.fn().mockReturnValue({
+      from: vi.fn().mockReturnValue({
+        innerJoin: vi.fn().mockReturnThis(),
+        where: vi.fn().mockReturnValue({
+          limit: vi.fn().mockResolvedValue([]),
+        }),
+      }),
+    }),
   }),
+}));
+
+vi.mock("./ensureBellyResetSchema", () => ({
+  ensureBellyResetSchema: vi.fn(async () => undefined),
 }));
 
 function createPublicContext(): TrpcContext {

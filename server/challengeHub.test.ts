@@ -93,7 +93,10 @@ describe("join view and checkout", () => {
       kind: "kickstart",
       price: 597,
       priceLabel: "$597",
+      listPriceLabel: "$1,200",
       deadlineLabel: "Friday, January 29 at 11:59 PM Mountain",
+      challengePriceCopy: "Challenge price, ends Jan 29",
+      gentleDeadline: "This challenge price stays open through Friday, January 29 at 11:59 PM Mountain.",
     });
   });
 

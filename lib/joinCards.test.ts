@@ -35,6 +35,7 @@ function visibleText(html: string): string {
     .replace(/<[^>]+>/g, " ")
     .replace(/&nbsp;/g, " ")
     .replace(/&#x27;/g, "'")
+    .replace(/&amp;/g, "&")
     .replace(/\s+/g, " ")
     .trim();
 }
@@ -97,6 +98,8 @@ describe("compact join cards and exclusive offer views", () => {
     expect(text).toContain("6 Habits in 6 Weeks");
     expect(text).toContain("Six weeks of one-on-one coaching to build the habits you want to keep.");
     expect(text).toContain("$1,200");
+    expect(text).toContain("Week 1: Discovery & Reset Foundation");
+    expect(text).toContain("Lee Anne Chapman and Sara Graham");
     expect(text).toContain("Join 6 Habits in 6 Weeks");
     expect(text).toContain("Book a free call");
     expect(html).toContain('href="/book"');
@@ -115,7 +118,10 @@ describe("compact join cards and exclusive offer views", () => {
           programOffer: {
             kind: "kickstart",
             priceLabel: "$597",
+            listPriceLabel: "$1,200",
             deadlineLabel: "Friday, January 29 at 11:59 PM Mountain",
+            challengePriceCopy: "Challenge price, ends Jan 29",
+            gentleDeadline: "This challenge price stays open through Friday, January 29 at 11:59 PM Mountain.",
           },
         },
         joining: false,
@@ -123,8 +129,10 @@ describe("compact join cards and exclusive offer views", () => {
       })
     );
     const text = visibleText(html);
-    expect(text).toContain("Your private invitation is $597");
+    expect(text).toContain("$597");
+    expect(text).toContain("$1,200");
+    expect(text).toContain("Challenge price, ends Jan 29");
     expect(text).toContain("Friday, January 29 at 11:59 PM Mountain");
-    expect(text).not.toContain("$1,200");
+    expect(html).toContain("line-through");
   });
 });
