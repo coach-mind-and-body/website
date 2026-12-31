@@ -28,8 +28,20 @@ final class WatchWorkoutManager: NSObject, ObservableObject {
     private var lastMirrorAttemptAt: Date?
     private var lastConnectivitySendAt: Date?
     private var packetSequence = 0
+    private var recoveryInFlight = false
 
     var elapsedLabel: String { LiveWorkoutLogic.formatElapsed(elapsedSeconds) }
+
+    /// Tick and live stats only while a workout session is actually in progress.
+    private var isWorkoutActive: Bool {
+        guard session != nil else { return false }
+        switch phase {
+        case .starting, .running, .paused, .ending, .disconnected, .recovering:
+            return true
+        case .idle, .ended:
+            return false
+        }
+    }
 
     func prepare() {
         activateConnectivity()
@@ -102,6 +114,11 @@ final class WatchWorkoutManager: NSObject, ObservableObject {
             startTicking()
             sendStats()
         } catch {
+            stopTicking()
+            self.session?.end()
+            self.session = nil
+            self.builder = nil
+            startedAt = nil
             statusMessage = "Could not start the Watch workout."
             phase = .idle
         }
@@ -150,37 +167,84 @@ final class WatchWorkoutManager: NSObject, ObservableObject {
     }
 
     private func recoverIfNeeded() {
-        store.recoverActiveWorkoutSession { [weak self] recovered, _ in
-            Task { @MainActor in
-                guard let self, let recovered else { return }
-                self.phase = LiveWorkoutLogic.reduce(self.phase, event: .recover)
-                recovered.delegate = self
-                let builder = recovered.associatedWorkoutBuilder()
-                builder.delegate = self
-                self.session = recovered
-                self.builder = builder
-                self.startedAt = recovered.startDate ?? Date()
-                self.mirrorHealthy = false
-                self.lastMirrorAttemptAt = Date()
-                do {
-                    try await recovered.startMirroringToCompanionDevice()
-                } catch {
-                    self.mirrorHealthy = false
-                }
-                if recovered.state == .paused {
-                    self.phase = .paused
-                } else {
-                    self.phase = .running
-                }
-                self.startTicking()
-                self.sendStats()
-            }
+        guard session == nil, !recoveryInFlight else { return }
+        recoveryInFlight = true
+        Task { @MainActor in
+            defer { self.recoveryInFlight = false }
+            await self.recoverActiveSession()
         }
     }
 
+    private func recoverActiveSession() async {
+        do {
+            guard let recovered = try await store.recoverActiveWorkoutSession() else {
+                return
+            }
+            switch recovered.state {
+            case .ended, .stopped, .notStarted:
+                abandonBrokenRecovery(ending: recovered)
+                return
+            case .running, .paused, .prepared:
+                break
+            @unknown default:
+                abandonBrokenRecovery(ending: recovered)
+                return
+            }
+
+            phase = LiveWorkoutLogic.reduce(phase, event: .recover)
+            recovered.delegate = self
+            let builder = recovered.associatedWorkoutBuilder()
+            builder.delegate = self
+            session = recovered
+            self.builder = builder
+            startedAt = recovered.startDate ?? Date()
+            mirrorHealthy = false
+            lastMirrorAttemptAt = Date()
+            do {
+                try await recovered.startMirroringToCompanionDevice()
+            } catch {
+                mirrorHealthy = false
+            }
+
+            switch recovered.state {
+            case .paused:
+                phase = .paused
+            case .running, .prepared:
+                phase = .running
+            case .ended, .stopped, .notStarted:
+                abandonBrokenRecovery(ending: recovered)
+                return
+            @unknown default:
+                abandonBrokenRecovery(ending: recovered)
+                return
+            }
+            startTicking()
+            sendStats()
+        } catch {
+            abandonBrokenRecovery(ending: nil)
+        }
+    }
+
+    /// Drop a leftover or failed recovery so launch lands on the idle Start screen.
+    private func abandonBrokenRecovery(ending recovered: HKWorkoutSession?) {
+        stopTicking()
+        recovered?.end()
+        session = nil
+        builder = nil
+        startedAt = nil
+        pausedAccumulated = 0
+        pauseBegan = nil
+        elapsedSeconds = 0
+        heartRate = nil
+        activeCalories = 0
+        effort = nil
+        mirrorHealthy = false
+        remirrorInFlight = false
+        phase = .idle
+    }
+
     private func finishSaving() async {
-        tick?.invalidate()
-        tick = nil
+        stopTicking()
         let end = Date()
         session?.end()
         do {
@@ -198,13 +262,24 @@ final class WatchWorkoutManager: NSObject, ObservableObject {
     }
 
     private func startTicking() {
-        tick?.invalidate()
+        stopTicking()
+        guard isWorkoutActive else { return }
         tick = Timer.scheduledTimer(withTimeInterval: 1, repeats: true) { [weak self] _ in
             Task { @MainActor in
-                self?.refreshElapsed()
-                self?.sendStats()
+                guard let self else { return }
+                guard self.isWorkoutActive else {
+                    self.stopTicking()
+                    return
+                }
+                self.refreshElapsed()
+                self.sendStats()
             }
         }
+    }
+
+    private func stopTicking() {
+        tick?.invalidate()
+        tick = nil
     }
 
     private func refreshElapsed() {
