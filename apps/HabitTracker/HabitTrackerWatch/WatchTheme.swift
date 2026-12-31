@@ -10,12 +10,19 @@ enum WatchTheme {
     static let steady = Color(red: 201 / 255, green: 169 / 255, blue: 110 / 255)
     static let strong = Color(red: 230 / 255, green: 115 / 255, blue: 122 / 255)
 
+    /// Cream at reduced opacity. Reads as a soft secondary label on forest and stays above WCAG AA.
+    static let creamSoft = cream.opacity(0.72)
+    /// Gold wash for Pause / Resume on the forest canvas.
+    static let goldTint = gold.opacity(0.32)
+    /// Strong / rose wash for End on the forest canvas.
+    static let strongTint = strong.opacity(0.38)
+
     static func effortColor(_ zone: EffortZone?) -> Color {
         switch zone {
         case .easy: return easy
         case .steady: return steady
         case .strong: return strong
-        case nil: return muted
+        case nil: return creamSoft
         }
     }
 }
